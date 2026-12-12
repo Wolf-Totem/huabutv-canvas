@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func runImageTask(ctx context.Context, input canvasGenerationInput) (map[string]interface{}, error) {

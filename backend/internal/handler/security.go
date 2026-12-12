@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/service"
 
 	"github.com/gin-gonic/gin"
 )

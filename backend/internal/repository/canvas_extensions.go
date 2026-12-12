@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // Canvas 数据访问层扩展

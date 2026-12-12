@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"yingce/backend/internal/payment"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/payment"
+	"huabutv/backend/internal/protocol"
 )
 
 func TestBundledPaymentPluginsMatchHostProviders(t *testing.T) {

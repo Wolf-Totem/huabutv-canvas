@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
-	"yingce/backend/internal/production"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
+	"huabutv/backend/internal/production"
 )
 
 func newDramaMaterialProject(t *testing.T, svc *Service, name string) string {

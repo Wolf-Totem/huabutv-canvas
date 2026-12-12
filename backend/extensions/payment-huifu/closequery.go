@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/extensions/paymentmeta"
+	"huabutv/backend/extensions/paymentmeta"
 )
 
 const huifuCloseQueryPath = "/v2/trade/payment/scanpay/closequery"

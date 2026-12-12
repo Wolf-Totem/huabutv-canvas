@@ -2,13 +2,13 @@ package tools_test
 
 import (
 	"fmt"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/tools"
 	"path/filepath"
 	"strings"
 	"testing"
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/tools"
 )
 
 func TestToolsVisibilityTokensSeedAndReferences(t *testing.T) {

@@ -3,14 +3,14 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
+	"huabutv/backend/internal/repository"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
-	"yingce/backend/internal/repository"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

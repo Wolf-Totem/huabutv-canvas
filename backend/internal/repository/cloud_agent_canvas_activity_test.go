@@ -14,8 +14,8 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
 )
 
 func TestCanvasAgentActivityIndexed(t *testing.T) {

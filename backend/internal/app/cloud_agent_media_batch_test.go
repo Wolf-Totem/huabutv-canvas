@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // agentMediaBatchFixture 在媒体测试画布上加两个视频占位节点，各自连一张已就绪的参考图。

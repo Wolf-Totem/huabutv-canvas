@@ -9,8 +9,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
 )
 
 type dramaCastExtractPayload struct {

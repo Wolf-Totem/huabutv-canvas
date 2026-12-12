@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/outbound/outboundtest"
-	"yingce/backend/internal/storage"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/outbound/outboundtest"
+	"huabutv/backend/internal/storage"
 )
 
 func testReadyResource(provider string) *model.Resource {

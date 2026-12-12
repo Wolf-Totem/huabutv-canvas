@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // requireFFmpegTools 跳过依赖本机 ffmpeg/ffprobe 的用例；纯逻辑用例不经过这里。

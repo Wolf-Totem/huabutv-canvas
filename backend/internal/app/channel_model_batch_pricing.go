@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"yingce/backend/internal/imagebilling"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/imagebilling"
+	"huabutv/backend/internal/model"
 )
 
 func batchRequiredAmounts(capability, billingMode string, referenceVideoBilling bool) []string {

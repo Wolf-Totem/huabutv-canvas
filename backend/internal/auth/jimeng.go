@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"huabutv/backend/internal/kernel"
 	"io"
 	"math"
 	"net/http"
@@ -14,10 +15,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"yingce/backend/internal/kernel"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/outbound"
+	"huabutv/backend/internal/outbound"
 )
 
 const (

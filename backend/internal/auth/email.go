@@ -10,6 +10,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"huabutv/backend/internal/emailtpl"
+	"huabutv/backend/internal/kernel"
 	"log"
 	"log/slog"
 	"math/big"
@@ -22,10 +24,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"yingce/backend/internal/emailtpl"
-	"yingce/backend/internal/kernel"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 
 	"gorm.io/gorm"
 )

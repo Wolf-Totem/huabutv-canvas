@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func agentMediaFixture(t *testing.T) (*Service, *gorm.DB, cloudAgentMediaArgs) {

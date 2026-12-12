@@ -1,8 +1,8 @@
 package ecommerceagent
 
 import (
+	"huabutv/backend/internal/ecommercecatalog"
 	"strings"
-	"yingce/backend/internal/ecommercecatalog"
 )
 
 func init() { StyleLibrary = append(StyleLibrary, productStylePresets()...) }

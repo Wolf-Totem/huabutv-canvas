@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"testing"
 
-	"yingce/backend/internal/hostupdate"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/updaterclient"
+	"huabutv/backend/internal/hostupdate"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/updaterclient"
 )
 
 type sourceUpdateManagerStub struct {

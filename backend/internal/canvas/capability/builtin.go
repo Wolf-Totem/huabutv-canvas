@@ -1,6 +1,6 @@
 package capability
 
-import "yingce/backend/internal/canvas/contract"
+import "huabutv/backend/internal/canvas/contract"
 
 const (
 	maxAgentNodeTitleRunes   = 240

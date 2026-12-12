@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/prompts"
+	"huabutv/backend/internal/prompts"
 )
 
 // previsManualRecipeTopics 是「可原样执行」的完整范例：每节从空模板开始，按顺序执行该节所有 JSON 补丁。

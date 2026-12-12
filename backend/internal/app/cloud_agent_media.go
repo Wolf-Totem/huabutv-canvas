@@ -13,9 +13,9 @@ import (
 	"unicode/utf8"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/canvas"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/canvas"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // The Agent uses the same public catalog as the composer, never a second routing policy.

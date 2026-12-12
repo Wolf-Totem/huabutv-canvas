@@ -5,13 +5,13 @@ import (
 	"context"
 	"encoding/json"
 	"flag"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/service"
 	"log"
 	"os"
 	"time"
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/service"
 )
 
 func main() {

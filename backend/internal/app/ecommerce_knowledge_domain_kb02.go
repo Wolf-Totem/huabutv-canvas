@@ -2,7 +2,7 @@ package app
 
 import (
 	"encoding/json"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // KB02: 营销卖点知识库 - 营销策略、消费心理、卖点提炼方法

@@ -1,6 +1,6 @@
 package ecommerceagent
 
-import "yingce/backend/internal/ecommercecatalog"
+import "huabutv/backend/internal/ecommercecatalog"
 
 func industryDesignProfiles() []ProductDesignProfile {
 	names := map[string][]string{

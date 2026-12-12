@@ -15,7 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // 媒体探测的唯一 ffprobe 入口：宽高（按显示旋转换算）、时长与容器级标签一次读出。

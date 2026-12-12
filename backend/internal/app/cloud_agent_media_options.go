@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"yingce/backend/internal/canvas/contract"
+	"huabutv/backend/internal/canvas/contract"
 )
 
 // Resolve configuration separately from content, graph planning and billed

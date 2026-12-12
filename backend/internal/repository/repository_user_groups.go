@@ -8,7 +8,7 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // ErrUserGroupInUse 表示分组仍有用户，不能删除。

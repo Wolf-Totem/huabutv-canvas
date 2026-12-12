@@ -4,8 +4,8 @@ import (
 	"sync"
 	"testing"
 
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/schema"

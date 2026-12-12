@@ -1,8 +1,8 @@
 package repository
 
 import (
+	"huabutv/backend/internal/model"
 	"strings"
-	"yingce/backend/internal/model"
 )
 
 type CanvasDirectoryEntry struct {

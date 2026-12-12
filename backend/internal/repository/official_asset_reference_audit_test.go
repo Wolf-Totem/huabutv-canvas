@@ -3,9 +3,9 @@ package repository
 import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/model"
 	"reflect"
 	"testing"
-	"yingce/backend/internal/model"
 )
 
 func TestOfficialAssetResourceIDsIncludesAllCharacterMedia(t *testing.T) {

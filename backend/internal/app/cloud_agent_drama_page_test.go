@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	agenttool "yingce/backend/internal/agent/tool"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	agenttool "huabutv/backend/internal/agent/tool"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func cloudAgentDramaPageFixture(t *testing.T) (*Service, *gorm.DB, *CloudAgentPageContext) {

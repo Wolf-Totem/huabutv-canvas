@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func addUnconfiguredBatchModel(t *testing.T, db *gorm.DB, id string) {

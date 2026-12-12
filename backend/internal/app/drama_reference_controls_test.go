@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
+	"huabutv/backend/internal/repository"
 )
 
 func TestDramaReferenceReorderPreservesManualPromptAssetIdentity(t *testing.T) {

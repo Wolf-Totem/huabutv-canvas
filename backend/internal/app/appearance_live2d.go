@@ -11,7 +11,7 @@ import (
 	"strings"
 	"unicode"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const Live2DMaxBytes int64 = 128 << 20

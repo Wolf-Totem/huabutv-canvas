@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestOldModelEditorCannotOverwriteBatchChanges(t *testing.T) {

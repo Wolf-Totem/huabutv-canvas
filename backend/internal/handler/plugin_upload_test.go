@@ -14,11 +14,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"yingce/backend/internal/auth"
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/auth"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/service"
 )
 
 func uploadTestPackage(t *testing.T, manifest string) []byte {

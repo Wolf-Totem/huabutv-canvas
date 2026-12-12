@@ -25,8 +25,8 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // cloudAgentInterjectionContent 插话进入对话的正文格式：前缀是给模型看的结构

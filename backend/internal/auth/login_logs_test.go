@@ -2,11 +2,11 @@ package auth
 
 import (
 	"encoding/json"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 	"strings"
 	"testing"
 	"time"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
 )
 
 func TestLoginLogMasksAttemptedContacts(t *testing.T) {

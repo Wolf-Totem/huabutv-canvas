@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestCuratedGitHubUpdatesKeepLocalPresentationAndLicensedSnapshots(t *testing.T) {

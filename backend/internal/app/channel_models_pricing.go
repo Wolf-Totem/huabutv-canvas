@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"yingce/backend/internal/imagebilling"
-	"yingce/backend/internal/model"
-	protocolcontract "yingce/backend/internal/protocol"
+	"huabutv/backend/internal/imagebilling"
+	"huabutv/backend/internal/model"
+	protocolcontract "huabutv/backend/internal/protocol"
 )
 
 func validateChannelModelTierCapabilities(tiers []model.ChannelModelPriceTier, rawCapabilityConfig string, capability string, protocol string) error {

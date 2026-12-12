@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // agentInterjectionState 取回并解码某个运行的运行态。

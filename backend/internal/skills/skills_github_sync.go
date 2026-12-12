@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/builtin"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/builtin"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 type githubBranchHead struct {

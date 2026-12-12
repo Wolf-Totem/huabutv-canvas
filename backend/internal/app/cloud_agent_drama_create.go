@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/production"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/production"
+	"huabutv/backend/internal/repository"
 )
 
 type cloudAgentDramaProjectCreateArgs struct {

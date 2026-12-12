@@ -1,8 +1,8 @@
 package app
 
 import (
-	"yingce/backend/internal/imagebilling"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/imagebilling"
+	"huabutv/backend/internal/model"
 )
 
 const maxChannelModelTokenPriceMicrocredits = int64(1_000_000) * CreditScale

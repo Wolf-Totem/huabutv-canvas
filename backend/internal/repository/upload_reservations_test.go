@@ -10,7 +10,7 @@ import (
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func uploadReservationTestDB(t *testing.T) (*gorm.DB, *Repository, *Repository) {

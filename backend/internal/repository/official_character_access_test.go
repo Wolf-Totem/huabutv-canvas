@@ -3,8 +3,8 @@ package repository
 import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/model"
 	"testing"
-	"yingce/backend/internal/model"
 )
 
 func TestUserCharacterReferencesResource(t *testing.T) {

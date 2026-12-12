@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
 )
 
 // 线上实际出现的模型合同：只有 16:9 / 9:16 / 1:1 三档像素值，没有 3:4。

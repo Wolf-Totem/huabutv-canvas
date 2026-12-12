@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // videoProcessingMetadataKey 由服务端在 admission 时写入任务 metadata，客户端传入的同名字段会被清除。

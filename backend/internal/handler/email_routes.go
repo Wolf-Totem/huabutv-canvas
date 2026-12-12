@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/service"
 )
 
 func registerEmailRoutes(r *gin.RouterGroup, svc *service.Service) {

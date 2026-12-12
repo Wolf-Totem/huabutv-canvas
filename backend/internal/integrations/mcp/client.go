@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/outbound"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/outbound"
+	"huabutv/backend/internal/repository"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"

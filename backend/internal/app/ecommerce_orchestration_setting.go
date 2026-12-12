@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const ecommerceOrchestrationSettingKey = "ecommerce_agent_orchestration_v1"

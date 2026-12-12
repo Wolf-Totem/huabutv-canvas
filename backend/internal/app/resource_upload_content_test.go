@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func contentUploadHeader(t *testing.T, data []byte) *multipart.FileHeader {

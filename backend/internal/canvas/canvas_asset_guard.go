@@ -2,13 +2,13 @@ package canvas
 
 import (
 	"encoding/json"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/kernel"
 	"net/http"
 	"strconv"
 	"strings"
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/kernel"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 type MediaAssetReference struct {

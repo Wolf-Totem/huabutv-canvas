@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"testing"
 
-	"yingce/backend/builtin"
+	"huabutv/backend/builtin"
 )
 
 func TestCloudAgentStoryboardSkillRowRoundTrip(t *testing.T) {

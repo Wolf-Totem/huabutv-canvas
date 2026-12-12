@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"yingce/backend/internal/prompts"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/prompts"
+	"huabutv/backend/internal/repository"
 )
 
 func cloudAgentPrevisManualTopicIDs() string {

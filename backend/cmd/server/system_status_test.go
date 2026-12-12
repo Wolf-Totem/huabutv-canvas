@@ -5,9 +5,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/service"
 
 	"github.com/gin-gonic/gin"
 )

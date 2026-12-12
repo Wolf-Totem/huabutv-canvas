@@ -10,9 +10,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
-	"yingce/backend/internal/app"
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/app"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/service"
 )
 
 func ecommerceAgentFailure(c *gin.Context, err error) {

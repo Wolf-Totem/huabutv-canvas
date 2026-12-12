@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
 )
 
 func TestPersonalCharacterRetainsOfficialResourcesAfterUnpublish(t *testing.T) {

@@ -3,12 +3,12 @@ package app
 import (
 	"context"
 	"errors"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
 )
 
 const (

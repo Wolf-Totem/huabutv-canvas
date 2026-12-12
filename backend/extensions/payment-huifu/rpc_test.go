@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	plugins "yingce/backend/payment-plugins"
+	plugins "huabutv/backend/payment-plugins"
 )
 
 func TestAlipayDescriptorsUseNativeBrandContract(t *testing.T) {

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"yingce/backend/internal/provider"
-	"yingce/backend/internal/provider/bailian"
+	"huabutv/backend/internal/provider"
+	"huabutv/backend/internal/provider/bailian"
 )
 
 var pluginsInitOnce sync.Once

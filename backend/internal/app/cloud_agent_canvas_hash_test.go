@@ -7,7 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestCloudAgentCanvasHashIgnoresNodeTimestamps(t *testing.T) {

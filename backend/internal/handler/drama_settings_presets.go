@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sync"
 
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/jsonschema-go/jsonschema"

@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	paymentplugins "yingce/backend/payment-plugins"
-	paymentsdk "yingce/backend/payment-sdk"
+	paymentplugins "huabutv/backend/payment-plugins"
+	paymentsdk "huabutv/backend/payment-sdk"
 )
 
 type rpcBusinessErrorProvider struct {

@@ -8,13 +8,13 @@ import (
 	"encoding/hex"
 	"errors"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/emailtpl"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/sms"
 	"strings"
 	"time"
-	"yingce/backend/internal/emailtpl"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/sms"
 )
 
 type VerificationRequest struct {

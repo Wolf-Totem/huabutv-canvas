@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // Validate every resource before response headers. Bytes use the existing

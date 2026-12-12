@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 
 	"github.com/aws/aws-sdk-go/aws/awserr"
 	"github.com/tencentyun/cos-go-sdk-v5"

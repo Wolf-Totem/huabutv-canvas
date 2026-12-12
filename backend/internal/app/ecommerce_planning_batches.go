@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // A detail plan is written as three page ranges at the same time. Output

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func (s *Service) TestAdminChannelModel(ctx context.Context, actor *model.User, channelID string, req ChannelModelRequest) (*AdminChannelModelTestResult, error) {

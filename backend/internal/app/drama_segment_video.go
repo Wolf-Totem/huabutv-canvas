@@ -17,9 +17,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
+	"huabutv/backend/internal/protocol"
 )
 
 const dramaTailReferenceHeader = "以上一段尾帧作为本段的开场参考。"

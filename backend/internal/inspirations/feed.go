@@ -3,8 +3,8 @@ package inspirations
 import (
 	"time"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 // FeedEntry 是公开接口返回的条目，字段与前端 CreationInspiration 对齐；AddedAt 是本站首次收录时间。

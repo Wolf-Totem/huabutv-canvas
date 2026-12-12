@@ -5,8 +5,8 @@ import (
 	"encoding/base64"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/protocol"
 )
 
 func TestOpenAIImageLocalReferencesWithoutPublicURL(t *testing.T) {

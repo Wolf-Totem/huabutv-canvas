@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	mcpintegration "yingce/backend/internal/integrations/mcp"
+	mcpintegration "huabutv/backend/internal/integrations/mcp"
 )
 
 // 工具调用失败的稳定归类（handoff 工作项 B 的第一步：只加分类，不改执行行为）。

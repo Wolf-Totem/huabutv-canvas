@@ -3,7 +3,7 @@ package repository
 import (
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestReferenceVideoLedgerNote(t *testing.T) {

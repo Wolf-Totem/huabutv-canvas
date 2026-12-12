@@ -14,9 +14,9 @@ import (
 
 	_ "golang.org/x/image/webp"
 
-	"yingce/backend/internal/imagebilling"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/imagebilling"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/protocol"
 )
 
 func imageBillingReservation(intent ModelRequestIntent) (int64, int64, error) {

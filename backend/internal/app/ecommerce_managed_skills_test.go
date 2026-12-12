@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/ecommerceskills"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommerceskills"
+	"huabutv/backend/internal/model"
 )
 
 func TestEcommerceManagedSkillSwitchPersistsAndControlsPromptAndKnowledge(t *testing.T) {

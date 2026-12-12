@@ -3,7 +3,7 @@ package repository
 import (
 	"errors"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 var ErrCanvasAgentBusy = errors.New("当前画布已有 Agent 正在执行，请等待结束后再发送")

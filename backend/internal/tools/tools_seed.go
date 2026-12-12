@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 //go:embed seed/tools.json

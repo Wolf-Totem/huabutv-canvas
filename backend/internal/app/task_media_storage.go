@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const mediaStagingBudget int64 = 512 << 20

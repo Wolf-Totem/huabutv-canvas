@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/prompts"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/prompts"
 )
 
 func agentCanvasPatchForOperation(t *testing.T, state cloudAgentRuntime, operation string) map[string]any {

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"huabutv/backend/internal/mediaextension"
 	"log"
 	"net/http"
 	"os"
@@ -11,7 +12,6 @@ import (
 	"strings"
 	"syscall"
 	"time"
-	"yingce/backend/internal/mediaextension"
 )
 
 func main() {

@@ -2,7 +2,7 @@ package app
 
 import (
 	"encoding/json"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // KB03: 高级视觉设计知识库 - 视觉风格、色彩理论、设计原则

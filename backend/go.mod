@@ -1,4 +1,4 @@
-module yingce/backend
+module huabutv/backend
 
 go 1.25.0
 

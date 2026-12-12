@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func legacyInkFixture(t *testing.T) AppearanceSkinTheme {

@@ -11,8 +11,8 @@ import (
 	"time"
 	"unicode"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 const paymentExportLimit = 10_000

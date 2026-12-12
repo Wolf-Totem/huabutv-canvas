@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // SDK 的参数校验发生在 /tool 之前；回填真实失败，保持调用游标与运行时一致。

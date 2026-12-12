@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 
 	"gorm.io/gorm"
 )

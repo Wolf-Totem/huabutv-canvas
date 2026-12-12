@@ -3,7 +3,7 @@ package repository
 import (
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // WalletHistoryEntry is a read projection: one billing order or one standalone credit entry.

@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/canvas/capability"
-	"yingce/backend/internal/canvas/document"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/canvas/capability"
+	"huabutv/backend/internal/canvas/document"
+	"huabutv/backend/internal/repository"
 )
 
 type cloudAgentStructuredProjector func(value any, offset int, precise bool) (any, error)

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/protocol"
 )
 
 // 官方 deepseek-chat 插件的协议 ID 不是 chat-completion，但 create 声明的是 /v1/chat/completions：

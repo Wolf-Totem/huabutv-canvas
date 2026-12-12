@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"yingce/backend/internal/inspirations"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/inspirations"
+	"huabutv/backend/internal/model"
 )
 
 type (

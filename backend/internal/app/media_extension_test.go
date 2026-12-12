@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/mediaextension"
+	"huabutv/backend/internal/model"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -12,9 +15,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/mediaextension"
-	"yingce/backend/internal/model"
 )
 
 func TestMediaR2ProfilesPreserveAliyunAndHideSecrets(t *testing.T) {

@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	mcpintegration "yingce/backend/internal/integrations/mcp"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	mcpintegration "huabutv/backend/internal/integrations/mcp"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func TestMCPAdmissionRejectsForgedOrStaleApprovalWithoutExternalIO(t *testing.T) {

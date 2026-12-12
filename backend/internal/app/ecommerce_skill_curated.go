@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/ecommerceskills"
+	"huabutv/backend/internal/ecommerceskills"
 )
 
 const ecommerceCuratedPrefix = "ecommerce_curated_source."

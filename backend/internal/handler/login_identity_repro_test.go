@@ -11,10 +11,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/service"
 )
 
 func TestLoginIdentityAliasSharesThrottle(t *testing.T) {

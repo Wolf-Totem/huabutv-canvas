@@ -16,7 +16,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // arkPortraitMaxImageBytes 是复制平台素材图片时读取的上限，与方舟单图要求一致。

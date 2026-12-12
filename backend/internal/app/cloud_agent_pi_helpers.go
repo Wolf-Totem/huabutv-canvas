@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // Skills Configuration Builders

@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"gorm.io/gorm"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 const authPolicyKey = "auth_verification_policy"

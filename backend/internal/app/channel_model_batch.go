@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/protocol"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/protocol"
+	"huabutv/backend/internal/repository"
 )
 
 func (s *Service) BatchUpdateAdminChannelModels(actor *model.User, channelID string, requests []BatchChannelModelUpdate) (int, error) {

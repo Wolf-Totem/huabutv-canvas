@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const renderFfmpegEnv = "CANVAS_FFMPEG_PATH"

@@ -15,10 +15,10 @@ import (
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 	_ "modernc.org/sqlite"
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
 )
 
 func mockEcommerceAgentService(t *testing.T) (*Service, *gorm.DB) {

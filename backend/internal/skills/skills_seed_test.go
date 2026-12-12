@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/builtin"
-	"yingce/backend/internal/model"
+	"huabutv/backend/builtin"
+	"huabutv/backend/internal/model"
 
 	"gorm.io/gorm"
 )

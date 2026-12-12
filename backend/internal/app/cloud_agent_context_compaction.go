@@ -7,9 +7,9 @@ import (
 	"sort"
 	"strings"
 
-	"yingce/backend/internal/agentcontext"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/agentcontext"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // cloudAgentContextCompactionOperation 是"压缩历史"这次独立模型调用的任务操作名。

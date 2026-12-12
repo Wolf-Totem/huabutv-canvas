@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"yingce/backend/internal/model"
-	protocolcontract "yingce/backend/internal/protocol"
+	"huabutv/backend/internal/model"
+	protocolcontract "huabutv/backend/internal/protocol"
 )
 
 // ModelCapabilityConfig 是模型能力声明，不包含供应商字段名；协议适配器负责把统一参数映射到上游请求。

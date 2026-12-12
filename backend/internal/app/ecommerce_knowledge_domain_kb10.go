@@ -2,7 +2,7 @@ package app
 
 import (
 	"encoding/json"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // KB10: 商品一致性及质量控制知识库 - 质检标准、一致性控制、常见问题

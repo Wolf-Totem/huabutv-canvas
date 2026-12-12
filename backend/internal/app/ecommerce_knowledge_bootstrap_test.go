@@ -11,8 +11,8 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
 )
 
 // knowledgeTestService runs the production schema migrations on an isolated

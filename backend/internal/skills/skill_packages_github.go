@@ -18,8 +18,8 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/outbound"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/outbound"
 )
 
 type SkillGitHubDiscoverRequest struct {

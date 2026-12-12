@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // referenceVideoQuoteFallbackMillis 是报价阶段不知道参考视频时长时的预估总时长，与视频 Token

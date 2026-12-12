@@ -10,7 +10,7 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // ErrProjectNameConflict 表示同一用户下的项目名称已被占用。

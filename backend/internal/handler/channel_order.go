@@ -2,8 +2,8 @@ package handler
 
 import (
 	"github.com/gin-gonic/gin"
+	"huabutv/backend/internal/service"
 	"net/http"
-	"yingce/backend/internal/service"
 )
 
 func registerChannelOrderRoutes(r *gin.RouterGroup, svc *service.Service) {

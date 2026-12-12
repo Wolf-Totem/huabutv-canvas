@@ -1,8 +1,8 @@
 package app
 
 import (
+	"huabutv/backend/internal/model"
 	"testing"
-	"yingce/backend/internal/model"
 )
 
 func TestRecommendationRequiresConsent(t *testing.T) {

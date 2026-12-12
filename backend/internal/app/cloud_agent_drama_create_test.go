@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	agenttool "yingce/backend/internal/agent/tool"
+	agenttool "huabutv/backend/internal/agent/tool"
 )
 
 func TestCloudAgentDramaProjectCreateSplitsGeneratedNovel(t *testing.T) {

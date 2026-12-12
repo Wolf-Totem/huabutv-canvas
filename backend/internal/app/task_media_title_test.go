@@ -1,9 +1,9 @@
 package app
 
 import (
+	"huabutv/backend/internal/model"
 	"strings"
 	"testing"
-	"yingce/backend/internal/model"
 )
 
 func TestGenerationMediaAssetTitles(t *testing.T) {

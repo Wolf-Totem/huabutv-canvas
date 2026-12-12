@@ -3,10 +3,10 @@ package auth
 import (
 	"encoding/json"
 	"errors"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 	"strings"
 	"time"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
 
 	"gorm.io/gorm"
 )

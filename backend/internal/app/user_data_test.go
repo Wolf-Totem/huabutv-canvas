@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/canvas"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/canvas"
+	"huabutv/backend/internal/model"
 )
 
 func testUserAssetPayload(kind string, extra map[string]any) map[string]any {

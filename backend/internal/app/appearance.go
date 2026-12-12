@@ -16,9 +16,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/outbound"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/outbound"
 
 	"gorm.io/gorm"
 )

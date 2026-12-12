@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func isPublicMediaURL(value string) bool {

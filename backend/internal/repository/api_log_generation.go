@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const APICallLogResourceReferenceKind = "请求生成内容"

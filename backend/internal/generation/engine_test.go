@@ -3,7 +3,7 @@ package generation_test
 import (
 	"testing"
 
-	"yingce/backend/internal/generation"
+	"huabutv/backend/internal/generation"
 )
 
 func TestGenerationPackageHasEngineAndOfficialRegistry(t *testing.T) {

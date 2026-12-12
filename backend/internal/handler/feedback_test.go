@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/app"
-	"yingce/backend/internal/auth"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/app"
+	"huabutv/backend/internal/auth"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/driver/sqlite"

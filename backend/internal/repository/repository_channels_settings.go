@@ -8,7 +8,7 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func (r *Repository) SystemChannels(includeDisabled bool) ([]model.ModelChannel, error) {

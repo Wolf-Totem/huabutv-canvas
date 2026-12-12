@@ -15,7 +15,7 @@ spec.loader.exec_module(tool)
 class OverlayInputsTests(unittest.TestCase):
     def test_release_overlays_explicitly_replace_migrators_and_ship_gway(self):
         scripts = Path(__file__).resolve().parents[1]
-        binaries = {'yingce-backend', 'migrate-schema', 'migrate-sqlite-postgres'}
+        binaries = {'huabutv-backend', 'migrate-schema', 'migrate-sqlite-postgres'}
         for recipe, extra in [('media-extension/Dockerfile', {'canvas-media-cache', 'canvas-media-migrate'}),
                               ('payment-extension/Dockerfile.backend', set())]:
             with self.subTest(recipe=recipe):

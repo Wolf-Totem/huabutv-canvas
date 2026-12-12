@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/protocol"
 )
 
 func TestReferenceTransportInheritanceAndValidation(t *testing.T) {

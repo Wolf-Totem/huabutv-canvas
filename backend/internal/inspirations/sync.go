@@ -10,9 +10,9 @@ import (
 	"net/url"
 	"time"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/outbound"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/outbound"
 )
 
 // StartSyncWorker 启动定时同步：启动后稍等片刻再检查，之后每 10 分钟看一次是否到期。

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // Turn model output into a frozen proposal, restricted to the exact input batch.

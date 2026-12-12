@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"strings"
 
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/ecommerceskills"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/ecommerceskills"
+	"huabutv/backend/internal/model"
 )
 
 // Each direction mode reads different knowledge domains first. The first

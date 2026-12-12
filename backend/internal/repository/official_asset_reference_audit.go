@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
 )
 
 // OfficialAssetResourceIDs includes every shared image and voice sample in a character snapshot.

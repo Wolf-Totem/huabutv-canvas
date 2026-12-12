@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // These are plan-level signals and human review instructions, not image analysis.

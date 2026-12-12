@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // ensureFailedProviderAttemptLogged fills the task-level audit gap only when no

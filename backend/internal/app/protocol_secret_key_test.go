@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // 第二把密钥只看插件 auth.secretField 声明：即梦、腾讯混元、AWS Bedrock 都要 Secret Key，

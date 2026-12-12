@@ -17,9 +17,9 @@ import (
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 	"gorm.io/gorm"
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/storage"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/storage"
 )
 
 const (

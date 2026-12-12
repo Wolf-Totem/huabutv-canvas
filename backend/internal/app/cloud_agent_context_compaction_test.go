@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/agentcontext"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/agentcontext"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // saveCloudAgentCompactionState 用真实保存路径持久化运行状态（消息、事件与检查点同事务），

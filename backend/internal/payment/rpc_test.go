@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"testing"
 
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/protocol"
 )
 
 func TestRPCProviderUsesPaymentV1Contract(t *testing.T) {

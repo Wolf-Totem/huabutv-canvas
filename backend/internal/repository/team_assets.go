@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func (r *Repository) TeamAssetPublicationByKey(teamID, key string) (*model.TeamAssetPublication, error) {

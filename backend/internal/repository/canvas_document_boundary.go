@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 
-	canvasdoc "yingce/backend/internal/canvas/document"
-	"yingce/backend/internal/model"
+	canvasdoc "huabutv/backend/internal/canvas/document"
+	"huabutv/backend/internal/model"
 )
 
 func canonicalizeCreationCanvasBaseline(run *model.CreationRun) error {

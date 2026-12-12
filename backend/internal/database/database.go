@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/logging"
+	"huabutv/backend/internal/logging"
 
 	"github.com/jackc/pgx/v5/stdlib"
 	"gorm.io/driver/postgres"

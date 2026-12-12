@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestOrchestrationCatalogRejectsMissingVisionAndPrivateModel(t *testing.T) {

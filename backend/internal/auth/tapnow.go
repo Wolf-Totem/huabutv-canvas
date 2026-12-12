@@ -4,14 +4,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"huabutv/backend/internal/kernel"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
-	"yingce/backend/internal/kernel"
 
-	"yingce/backend/internal/outbound"
+	"huabutv/backend/internal/outbound"
 )
 
 const (

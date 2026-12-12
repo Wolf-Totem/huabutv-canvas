@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 var ErrMembershipGroupMissing = errors.New("membership group missing")

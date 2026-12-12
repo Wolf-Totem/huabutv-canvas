@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestTokenUsageAmountUsesExactArithmetic(t *testing.T) {

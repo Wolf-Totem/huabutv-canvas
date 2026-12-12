@@ -3,8 +3,8 @@ package main
 import (
 	"os"
 
-	huifu "yingce/backend/extensions/payment-huifu"
-	plugins "yingce/backend/payment-plugins"
+	huifu "huabutv/backend/extensions/payment-huifu"
+	plugins "huabutv/backend/payment-plugins"
 )
 
 func main() {

@@ -2,7 +2,7 @@ package app
 
 import (
 	"encoding/json"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // KB08: 国内外电商平台知识库 - 平台规则、尺寸要求、合规要点

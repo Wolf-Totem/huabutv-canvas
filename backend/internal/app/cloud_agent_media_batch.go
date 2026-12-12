@@ -11,11 +11,11 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	agenttool "yingce/backend/internal/agent/tool"
-	"yingce/backend/internal/canvas/contract"
-	"yingce/backend/internal/canvas/layout"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	agenttool "huabutv/backend/internal/agent/tool"
+	"huabutv/backend/internal/canvas/contract"
+	"huabutv/backend/internal/canvas/layout"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // 批量生成：一次审批覆盖一组占位节点的收费生成。批准后由服务端执行器按并发提交、

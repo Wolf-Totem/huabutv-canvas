@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // ClientAssetPayload 将素材列与内部媒体 payload 组装为前端素材合同。

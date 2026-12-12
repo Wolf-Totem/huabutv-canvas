@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/ecommerceskills"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommerceskills"
+	"huabutv/backend/internal/model"
 )
 
 type ecommerceFixtureTransport func(*http.Request) (*http.Response, error)

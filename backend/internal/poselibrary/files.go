@@ -16,7 +16,7 @@ import (
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 
-	"yingce/backend/internal/kernel"
+	"huabutv/backend/internal/kernel"
 )
 
 const libraryDirName = "pose-library"

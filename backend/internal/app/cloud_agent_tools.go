@@ -4,8 +4,8 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	agenttool "huabutv/backend/internal/agent/tool"
 	"strings"
-	agenttool "yingce/backend/internal/agent/tool"
 )
 
 func cloudAgentCanonical(system string, history []providerTextMessage, prompt string, req CloudAgentRequest) canonicalAgentRequest {

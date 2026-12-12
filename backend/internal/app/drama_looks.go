@@ -3,8 +3,8 @@ package app
 import (
 	"strings"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
 )
 
 // 角色多造型（妆造）：一个角色（DramaCast kind=character, ParentID="")可以有多套造型，

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const AgentAvatarBundleMaxBytes int64 = 128 << 20

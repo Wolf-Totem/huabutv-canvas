@@ -11,9 +11,9 @@ import (
 	"path/filepath"
 	"time"
 
-	huifu "yingce/backend/extensions/payment-huifu"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/payment"
+	huifu "huabutv/backend/extensions/payment-huifu"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/payment"
 )
 
 // ReconcileLegacyHuifuOrder is only called by the offline, explicit-allowlist

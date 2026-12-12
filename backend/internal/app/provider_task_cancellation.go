@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/protocol"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/protocol"
+	"huabutv/backend/internal/repository"
 )
 
 const (

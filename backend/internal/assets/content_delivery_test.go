@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/storage"
+	"huabutv/backend/internal/storage"
 )
 
 func TestNonMediaDeliveryUsesPlatform(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 // IsAdministrator checks current persisted authorization, never a caller's cached role.

@@ -10,7 +10,7 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestCanvasAgentAdmissionAcrossConnections(t *testing.T) {

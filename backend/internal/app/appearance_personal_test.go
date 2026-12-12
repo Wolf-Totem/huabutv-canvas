@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestPersonalAvatarUploadOwnershipAndSiteIsolation(t *testing.T) {

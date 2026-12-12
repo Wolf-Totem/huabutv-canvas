@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestProtocolRequestReferenceDurations(t *testing.T) {

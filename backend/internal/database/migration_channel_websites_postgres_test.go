@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestPostgresChannelWebsiteMigrationUpgradesVersion96(t *testing.T) {

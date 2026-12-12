@@ -4,8 +4,8 @@ import (
 	"errors"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 func (r *Repository) requireAgentHistoryNotCleared(userID, runID string) error {

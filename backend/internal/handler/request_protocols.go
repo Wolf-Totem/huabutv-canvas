@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"yingce/backend/internal/protocol"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/protocol"
+	"huabutv/backend/internal/service"
 )
 
 func registerRequestProtocolRoutes(r *gin.RouterGroup, svc *service.Service) {

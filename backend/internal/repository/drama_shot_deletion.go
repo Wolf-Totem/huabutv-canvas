@@ -1,8 +1,8 @@
 package repository
 
 import (
+	"huabutv/backend/internal/model"
 	"time"
-	"yingce/backend/internal/model"
 )
 
 func (r *Repository) MarkDramaShotDeletion(shot model.DramaShot, deadline time.Time) error {

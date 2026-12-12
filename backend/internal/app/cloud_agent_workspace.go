@@ -10,9 +10,9 @@ import (
 	"unicode/utf8"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/outbound"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/outbound"
+	"huabutv/backend/internal/repository"
 )
 
 //go:embed agent_workspace_pages.json

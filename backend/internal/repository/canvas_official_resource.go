@@ -5,8 +5,8 @@ import (
 	"errors"
 	"strings"
 
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
 
 	"gorm.io/gorm"
 )

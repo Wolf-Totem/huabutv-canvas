@@ -102,6 +102,7 @@ import { useCreationConversationRoute } from "./use-creation-conversation-route"
 import { creationVideoConfig, creationVideoSettings } from "./creation-generation-config";
 import { trackSiteTrafficAction } from "@/services/site-traffic";
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
+import { readComposerPref, readThinkingLevelPrefs, TEXT_STREAMING_PREF_KEY, writeComposerPref, writeThinkingLevelPrefs } from "./creation-page-prefs";
 import { useGlobalConfigStore } from "@/stores/use-global-config-store";
 import type { HomeHallMode } from "@/stores/use-user-store";
 
@@ -111,43 +112,6 @@ const InspirationHall = lazy(() => import("@/pages/inspirations"));
 const DiscoverHall = lazy(() => import("@/pages/discover"));
 const loadCreationRuntime = () => import("./creation-runtime");
 type CreationRuntime = Awaited<ReturnType<typeof loadCreationRuntime>>;
-
-const TEXT_STREAMING_PREF_KEY = "creation.composer.text-streaming";
-// 思考档位按模型分别记住：{ [model]: level }。只存小型 UI 偏好。
-const TEXT_THINKING_LEVELS_PREF_KEY = "creation.composer.text-thinking-levels";
-
-function readThinkingLevelPrefs(): Record<string, ThinkingLevel> {
-    try {
-        const parsed = JSON.parse(window.localStorage.getItem(TEXT_THINKING_LEVELS_PREF_KEY) || "{}") as Record<string, unknown>;
-        return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, ThinkingLevel] => isThinkingLevel(entry[1])));
-    } catch {
-        return {};
-    }
-}
-
-function writeThinkingLevelPrefs(value: Record<string, ThinkingLevel>) {
-    try {
-        window.localStorage.setItem(TEXT_THINKING_LEVELS_PREF_KEY, JSON.stringify(value));
-    } catch {
-        // 存储不可用：仅当前会话生效
-    }
-}
-
-function readComposerPref(key: string, fallback: boolean): boolean {
-    try {
-        const stored = window.localStorage.getItem(key);
-        return stored === null ? fallback : stored === "1";
-    } catch {
-        return fallback;
-    }
-}
-function writeComposerPref(key: string, value: boolean) {
-    try {
-        window.localStorage.setItem(key, value ? "1" : "0");
-    } catch {
-        // 存储不可用（隐私模式/禁用）：仅当前会话生效，忽略
-    }
-}
 
 export default function CreatePage() {
     const { t } = useTranslation();

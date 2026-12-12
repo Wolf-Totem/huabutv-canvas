@@ -3,7 +3,7 @@ package database
 import (
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestMigrateSchemaV25PreservesHistoricalBillingOrders(t *testing.T) {

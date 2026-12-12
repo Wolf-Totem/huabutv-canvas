@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestWechatRoutesRejectMissingBrowserStateAnonymousBindingAndNonAdminSettings(t *testing.T) {

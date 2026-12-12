@@ -299,7 +299,15 @@ const routes: RouteObject[] = [
             },
             {
                 path: "/admin",
-                element: <RequireAuth>{legacyDeferred(<AdminPage />, <WorkspaceRouteLoader />, false)}</RequireAuth>,
+                element: (
+                    <RequireAuth>
+                        {deferred(
+                            <LegacyAntdScope>
+                                <AdminPage />
+                            </LegacyAntdScope>,
+                        )}
+                    </RequireAuth>
+                ),
                 children: [
                     { index: true, element: <AnalyticsPage /> },
                     { path: "traffic", element: <TrafficPage /> },

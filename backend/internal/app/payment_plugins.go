@@ -1,7 +1,7 @@
 package app
 
 import (
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/protocol"
 )
 
 const (

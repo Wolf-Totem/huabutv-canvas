@@ -3,8 +3,8 @@ package app
 import (
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // 短剧作品花费一律按计费订单当前状态计算（见 repository.DramaBillingTotals）：

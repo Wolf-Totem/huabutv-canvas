@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/protocol"
 )
 
 // runDeclarativeProtocolTask 是 JSON manifest 插件的宿主运行时。

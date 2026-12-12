@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/jianying"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/jianying"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

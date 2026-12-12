@@ -8,9 +8,9 @@ import (
 	"os"
 	"time"
 
-	"yingce/backend/internal/app"
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/app"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/repository"
 )
 
 func main() {

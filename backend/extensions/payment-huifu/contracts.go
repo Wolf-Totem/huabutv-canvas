@@ -3,9 +3,9 @@ package paymenthuifu
 import (
 	"errors"
 	"fmt"
+	sdk "huabutv/backend/payment-sdk"
 	"strconv"
 	"strings"
-	sdk "yingce/backend/payment-sdk"
 )
 
 type Config = sdk.Config

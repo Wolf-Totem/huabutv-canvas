@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // Built-in KB01-KB10 knowledge is shipped with the binary and copied into the

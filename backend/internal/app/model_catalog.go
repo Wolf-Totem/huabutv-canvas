@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"time"
 
-	"yingce/backend/internal/imagebilling"
-	"yingce/backend/internal/logging"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/imagebilling"
+	"huabutv/backend/internal/logging"
+	"huabutv/backend/internal/model"
 )
 
 // ModelCatalogSource 标识创作目录来自系统渠道模型。

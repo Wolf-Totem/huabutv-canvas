@@ -3,16 +3,16 @@ package canvas
 import (
 	"encoding/json"
 	"errors"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/repository"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/repository"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestShareOfficialResourceRequiresCanvasReferenceAndOfficialAccess(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func cloudAgentStoryboardCall(t *testing.T, name, callID string, args any) cloudAgentCall {

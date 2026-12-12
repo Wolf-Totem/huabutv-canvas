@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/model"
 )
 
 // Original editorial methods, scoped to categories; these are not SKU claims.

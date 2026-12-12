@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestRenderSaveFailureMessages(t *testing.T) {

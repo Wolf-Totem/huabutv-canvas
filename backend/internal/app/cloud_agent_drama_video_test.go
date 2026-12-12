@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func dramaVideoAgentFixture(t *testing.T, emptyCanvas bool) (*Service, *gorm.DB, cloudAgentMediaArgs) {

@@ -1,9 +1,9 @@
 package service
 
 import (
-	"yingce/backend/internal/app"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/app"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 type UserFeedback = model.UserFeedback

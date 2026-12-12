@@ -3,8 +3,8 @@ package app
 import (
 	"unicode/utf8"
 
-	agenttool "yingce/backend/internal/agent/tool"
-	"yingce/backend/internal/model"
+	agenttool "huabutv/backend/internal/agent/tool"
+	"huabutv/backend/internal/model"
 )
 
 const (

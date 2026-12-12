@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/service"
 )
 
 const oidcStateCookie = "__Host-yingce-oidc-state"

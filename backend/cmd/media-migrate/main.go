@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"huabutv/backend/internal/app"
+	"huabutv/backend/internal/database"
 	"os"
-	"yingce/backend/internal/app"
-	"yingce/backend/internal/database"
 )
 
 func main() {

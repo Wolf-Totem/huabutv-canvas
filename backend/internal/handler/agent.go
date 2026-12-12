@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/service"
 )
 
 // Agent orchestration is durable; the browser stream never drives execution.

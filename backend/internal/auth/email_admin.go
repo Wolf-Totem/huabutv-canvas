@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/emailtpl"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/emailtpl"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // emailLogRetention 控制发送记录保留时长；记录只有元数据，保留 90 天足够排查投诉。

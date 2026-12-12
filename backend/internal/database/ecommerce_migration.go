@@ -4,7 +4,7 @@ package database
 
 import (
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func migrateEcommerceFeature(tx *gorm.DB) error {

@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strings"
 
-	"yingce/backend/internal/hostupdate"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/hostupdate"
+	"huabutv/backend/internal/model"
 )
 
 type UpdateManager interface {

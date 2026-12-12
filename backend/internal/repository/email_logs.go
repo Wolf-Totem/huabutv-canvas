@@ -3,7 +3,7 @@ package repository
 import (
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 type EmailLogFilter struct {

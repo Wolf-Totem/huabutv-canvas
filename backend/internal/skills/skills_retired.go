@@ -1,6 +1,6 @@
 package skills
 
-import "yingce/backend/internal/repository"
+import "huabutv/backend/internal/repository"
 
 var retiredBuiltinSkillIDs = map[repository.BuiltinSkillOrigin][]string{
 	{Owner: "yingce-system", Source: 3}:   {"yingce-image-layer-split", "yingce-image-annotation", "yingce-image-editing", "yingshi-drama-workshop"},

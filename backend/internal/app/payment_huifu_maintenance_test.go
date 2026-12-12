@@ -2,8 +2,8 @@ package app
 
 import (
 	"context"
+	"huabutv/backend/internal/payment"
 	"testing"
-	"yingce/backend/internal/payment"
 )
 
 func TestHuifuOfflineMaintenanceRequiresConfirmationAndPinnedClosingOrder(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/kernel"
+	"huabutv/backend/internal/kernel"
 )
 
 func TestOutboundDNSFailurePreservesCauseWithoutExposingHost(t *testing.T) {

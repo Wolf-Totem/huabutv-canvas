@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"huabutv/backend/internal/protocol"
 	"strings"
 	"time"
-	"yingce/backend/internal/protocol"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // These settings describe reference inputs, independently of output response_format.

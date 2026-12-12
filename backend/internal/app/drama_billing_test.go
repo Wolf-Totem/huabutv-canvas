@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // seedDramaBillingOrder 在 taskProjectID 下建一条带计费订单的已完成任务；taskProjectID 是作品 ID（流水线）或画布 ID（精修）。

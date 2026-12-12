@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // canvas_build_board 把一份分镜脚本一次展开成制作看板。布局是确定性的服务端计算，

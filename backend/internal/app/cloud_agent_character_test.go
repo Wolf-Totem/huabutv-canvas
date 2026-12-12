@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func seedCloudAgentCharacter(t *testing.T, db *gorm.DB, canvasID string) map[string]any {

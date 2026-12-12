@@ -9,9 +9,9 @@ import (
 	"strings"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/eventstream"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/eventstream"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/protocol"
 )
 
 func (s *Service) estimateCallCost(log *model.ApiCallLog) {

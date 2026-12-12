@@ -13,7 +13,7 @@ import (
 	"sort"
 	"strings"
 
-	"yingce/backend/internal/eventstream"
+	"huabutv/backend/internal/eventstream"
 )
 
 func postStreamingAgent(ctx context.Context, config providerConfig, path string, body map[string]interface{}, protocol string, onDelta func(string), onReasoning ...func(string)) (map[string]interface{}, error) {

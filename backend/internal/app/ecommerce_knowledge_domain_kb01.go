@@ -2,7 +2,7 @@ package app
 
 import (
 	"encoding/json"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // KB01: 商品行业知识库 - 产品认知、品类特征、购买决策因素

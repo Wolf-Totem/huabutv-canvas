@@ -3,7 +3,7 @@ package app
 import (
 	"fmt"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const (

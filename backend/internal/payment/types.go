@@ -1,8 +1,8 @@
 package payment
 
 import (
-	"yingce/backend/internal/protocol"
-	paymentsdk "yingce/backend/payment-sdk"
+	"huabutv/backend/internal/protocol"
+	paymentsdk "huabutv/backend/payment-sdk"
 )
 
 type Config = paymentsdk.Config

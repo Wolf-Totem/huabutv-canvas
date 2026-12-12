@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 
 	"github.com/volcengine/volc-sdk-golang/base"
 	"gorm.io/gorm"

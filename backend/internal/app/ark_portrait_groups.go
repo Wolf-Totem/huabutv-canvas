@@ -10,9 +10,9 @@ import (
 
 	"gorm.io/gorm"
 
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // ArkGroupInput 是创建或修改素材组时的名称与说明。

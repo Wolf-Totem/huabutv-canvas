@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/extensions/paymentmeta"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/payment"
+	"huabutv/backend/extensions/paymentmeta"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/payment"
 )
 
 type billRecoveryProvider struct {

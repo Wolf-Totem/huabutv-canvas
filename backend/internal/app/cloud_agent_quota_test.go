@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 func TestUnboundAgentRootsRespectPerUserQuota(t *testing.T) {

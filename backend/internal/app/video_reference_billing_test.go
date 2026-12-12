@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func videoReferenceQuote(t *testing.T, svc *Service, channelID string, modelKey string, references int) *LogicalModelQuote {

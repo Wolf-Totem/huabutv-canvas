@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	agenttool "yingce/backend/internal/agent/tool"
+	agenttool "huabutv/backend/internal/agent/tool"
 )
 
 func TestCloudAgentActionContractDetectsDirectDramaWrite(t *testing.T) {

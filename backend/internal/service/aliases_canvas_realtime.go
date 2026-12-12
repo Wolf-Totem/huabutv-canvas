@@ -1,6 +1,6 @@
 package service
 
-import "yingce/backend/internal/app"
+import "huabutv/backend/internal/app"
 
 type CanvasRealtimeSession = app.CanvasRealtimeSession
 type CanvasPresence = app.CanvasPresence

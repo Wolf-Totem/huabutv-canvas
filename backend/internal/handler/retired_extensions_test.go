@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/service"
 )
 
 func TestRetiredExtensionsAreUnreachableAndHostRoutesRemain(t *testing.T) {

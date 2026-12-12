@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // syncDramaDialogue only patches a uniquely quoted line. Free-form prose is never

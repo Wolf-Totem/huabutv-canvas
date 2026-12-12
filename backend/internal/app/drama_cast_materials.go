@@ -6,8 +6,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
 )
 
 func validDramaCastKind(kind string) bool {

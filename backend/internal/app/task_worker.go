@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
 )
 
 const newAPIChannel2TaskSyncMaxAge = 5 * time.Minute

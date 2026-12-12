@@ -5,8 +5,8 @@ import (
 	"unicode/utf8"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // Publish upstream deltas to the same durable, revisioned transcript used by

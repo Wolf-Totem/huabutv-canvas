@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/service"
 )
 
 func registerChannelModelBatchRoutes(r *gin.RouterGroup, svc *service.Service) {

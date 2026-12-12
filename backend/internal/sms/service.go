@@ -13,10 +13,10 @@ import (
 	"time"
 
 	sender "github.com/casdoor/go-sms-sender"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/outbound"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/outbound"
+	"huabutv/backend/internal/repository"
 )
 
 const Aliyun = "aliyun"

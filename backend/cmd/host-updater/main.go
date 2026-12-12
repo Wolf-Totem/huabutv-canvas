@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"yingce/backend/internal/hostupdate"
+	"huabutv/backend/internal/hostupdate"
 )
 
 func main() {

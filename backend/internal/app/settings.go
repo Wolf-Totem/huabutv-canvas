@@ -18,9 +18,9 @@ import (
 	"syscall"
 	"time"
 
-	"yingce/backend/internal/mediaextension"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/storage"
+	"huabutv/backend/internal/mediaextension"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/storage"
 
 	"gorm.io/gorm"
 )

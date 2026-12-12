@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestCloudAgentMediaCleanupUsesPersistedTaskTarget(t *testing.T) {

@@ -1,10 +1,10 @@
 package app
 
 import (
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/providercatalog"
 	"os"
 	"testing"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/providercatalog"
 )
 
 func TestMetasoCatalogBuild(t *testing.T) {

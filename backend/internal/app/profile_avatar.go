@@ -3,7 +3,7 @@ package app
 import (
 	"mime/multipart"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func (s *Service) UpdateProfileAvatar(actor *model.User, header *multipart.FileHeader) (*AuthUser, error) {

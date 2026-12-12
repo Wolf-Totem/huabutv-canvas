@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func (s *Service) TopupProducts(actor *model.User) ([]model.TopupProduct, error) {

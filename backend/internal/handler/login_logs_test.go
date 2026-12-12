@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/service"
 )
 
 func TestLoginLogsPasswordAndLogoutLifecycle(t *testing.T) {

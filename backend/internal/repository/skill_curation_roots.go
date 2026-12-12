@@ -1,7 +1,7 @@
 package repository
 
 import (
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const UnassignedSkillRoot = "__unassigned__"

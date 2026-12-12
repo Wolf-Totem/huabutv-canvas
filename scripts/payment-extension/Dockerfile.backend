@@ -6,7 +6,7 @@
 ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
 ARG GWAY_SHA256
-COPY --chmod=755 yingce-backend /usr/local/bin/yingce-backend
+COPY --chmod=755 huabutv-backend /usr/local/bin/huabutv-backend
 COPY --chmod=755 migrate-schema /usr/local/bin/migrate-schema
 COPY --chmod=755 migrate-sqlite-postgres /usr/local/bin/migrate-sqlite-postgres
 COPY --chmod=644 gway.yingce-plugin /app/plugin-packages/gway.yingce-plugin

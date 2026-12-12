@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestCloudAgentToolRepairBudgetAndSafety(t *testing.T) {

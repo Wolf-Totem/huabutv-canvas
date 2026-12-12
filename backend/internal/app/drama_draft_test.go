@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // 草稿保存创建页表单，回到创建页可整体替换原文、选章与设置；开工后不能再按草稿修改。

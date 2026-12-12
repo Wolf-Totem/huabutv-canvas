@@ -3,7 +3,7 @@ package app
 import (
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func normalizeChannelModelTags(input []model.ChannelModelTag) ([]model.ChannelModelTag, error) {

@@ -17,10 +17,10 @@ import (
 	"github.com/aws/aws-sdk-go/aws"
 	awss3 "github.com/aws/aws-sdk-go/service/s3"
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/outbound"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/storage"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/outbound"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/storage"
 )
 
 type MediaMigrationItem struct {

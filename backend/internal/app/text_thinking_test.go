@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
-	protocolcontract "yingce/backend/internal/protocol"
+	"huabutv/backend/internal/model"
+	protocolcontract "huabutv/backend/internal/protocol"
 )
 
 func mustThinkingPreset(t *testing.T, preset, wire string) *TextThinkingConfig {

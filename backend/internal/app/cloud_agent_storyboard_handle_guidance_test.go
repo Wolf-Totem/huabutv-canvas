@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // storyboardHandleGuidanceDocument 提供独立分镜夹具，区分素材输入、镜头输出和整表引用。

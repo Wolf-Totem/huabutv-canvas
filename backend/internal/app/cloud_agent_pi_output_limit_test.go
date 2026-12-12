@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
 )
 
 // piOutputLimitFixture 复用现有测试库入口；PostgreSQL 只写独立临时 schema。

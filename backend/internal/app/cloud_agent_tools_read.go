@@ -10,16 +10,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	agenttool "huabutv/backend/internal/agent/tool"
 	"image"
 	"image/color"
 	"image/draw"
 	"image/png"
 	"strings"
 	"time"
-	agenttool "yingce/backend/internal/agent/tool"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // 工具分类统一由 internal/agent/tool 注册表推导，这里只保留 app 内的薄封装。

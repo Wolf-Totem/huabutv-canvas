@@ -7,7 +7,7 @@ import (
 
 	"time"
 
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/service"
 
 	"github.com/gin-gonic/gin"
 )

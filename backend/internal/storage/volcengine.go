@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"yingce/backend/internal/kernel"
+	"huabutv/backend/internal/kernel"
 )
 
 // 火山引擎 TOS 通过官方 S3 兼容域名 tos-s3-<region>.volces.com 读写，复用 AWS SigV4 的

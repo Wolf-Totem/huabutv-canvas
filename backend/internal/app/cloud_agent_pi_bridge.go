@@ -15,8 +15,8 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // canonicalFromRuntimeMessages 把运行时的会话消息（user/assistant/toolResult，

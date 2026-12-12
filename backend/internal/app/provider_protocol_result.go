@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/protocol"
 )
 
 type protocolPollParser func(context.Context, protocol.PollContext, []byte) (protocol.PollResult, error)

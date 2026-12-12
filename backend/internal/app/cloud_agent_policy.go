@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/prompts"
+	"huabutv/backend/internal/prompts"
 )
 
 const (

@@ -2,8 +2,8 @@ package app
 
 import (
 	"context"
-	"yingce/backend/internal/auth"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/auth"
+	"huabutv/backend/internal/model"
 )
 
 type WechatSettingRequest = auth.WechatSettingRequest

@@ -2,7 +2,7 @@ package repository
 
 import (
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // Prevent background updates from overwriting concurrent administrator edits.

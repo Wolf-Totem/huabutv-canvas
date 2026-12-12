@@ -12,13 +12,13 @@ import (
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	huifu "huabutv/backend/extensions/payment-huifu"
+	"huabutv/backend/extensions/paymentmeta"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/payment"
+	"huabutv/backend/internal/protocol"
+	"huabutv/backend/internal/repository"
 	_ "modernc.org/sqlite"
-	huifu "yingce/backend/extensions/payment-huifu"
-	"yingce/backend/extensions/paymentmeta"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/payment"
-	"yingce/backend/internal/protocol"
-	"yingce/backend/internal/repository"
 )
 
 type huifuReceiptProvider struct {

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // TestAgentApprovalLargeCanvasEvent 验证完整审批路径，不只检查事件生成 helper。

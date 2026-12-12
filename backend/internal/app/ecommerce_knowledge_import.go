@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // The allowlist is pinned so a repository owner cannot change what a sync reads.

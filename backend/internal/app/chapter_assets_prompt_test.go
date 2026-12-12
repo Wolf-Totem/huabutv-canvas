@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"yingce/backend/internal/prompts"
+	"huabutv/backend/internal/prompts"
 )
 
 func TestChapterAssetsPromptContract(t *testing.T) {

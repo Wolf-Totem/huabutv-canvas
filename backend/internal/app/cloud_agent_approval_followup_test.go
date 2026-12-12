@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // approvalFollowUpFixture 准备一轮停在审批上的画布写入：模型请求把节点改名，等待用户批准。

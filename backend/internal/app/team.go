@@ -8,8 +8,8 @@ import (
 	"unicode/utf8"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func teamError(status int, reason ErrorReason, message string) *AppError {

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/protocol"
 )
 
 // asyncImageRetryServer 模拟非视频声明式异步任务：轮询依次返回 failures 中的故障，之后成功。

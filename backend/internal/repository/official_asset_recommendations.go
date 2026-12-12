@@ -5,8 +5,8 @@ import (
 	"errors"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"huabutv/backend/internal/model"
 	"strings"
-	"yingce/backend/internal/model"
 )
 
 var ErrOfficialResourceReferenced = errors.New("resource is referenced by official assets")

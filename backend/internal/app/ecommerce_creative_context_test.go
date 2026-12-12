@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/model"
 )
 
 func TestEcommerceCreativeKnowledgeRetrievesReviewedApplicableMethods(t *testing.T) {

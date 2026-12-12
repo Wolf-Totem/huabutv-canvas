@@ -3,7 +3,7 @@ package ecommerceknowledge
 import (
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestBundledKnowledgeMatchesManifest(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/kernel"
+	"huabutv/backend/internal/kernel"
 )
 
 // DeleteCloudAgentConversation removes the user's Agent history while keeping

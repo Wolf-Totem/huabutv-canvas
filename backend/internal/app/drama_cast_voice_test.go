@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
 )
 
 // 角色指定声音样本后，支持参考音频的视频模型在该角色开口的剧情段里带上这段样本。

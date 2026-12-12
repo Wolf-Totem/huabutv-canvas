@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // 旧版经验库只剩用户与管理员的管理接口；Agent 侧的写入、注入与召回已由长期记忆文件取代。

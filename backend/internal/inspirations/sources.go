@@ -16,7 +16,7 @@ import (
 	"time"
 	"unicode"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // 解析规则与 web/scripts/import-inspirations.mjs 保持一致，两边生成的条目 ID 必须相同，前端才能去重。

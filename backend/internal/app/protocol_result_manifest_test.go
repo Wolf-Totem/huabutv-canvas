@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/protocol"
 )
 
 func TestProtocolJSONResultDownloadsReferencedMedia(t *testing.T) {

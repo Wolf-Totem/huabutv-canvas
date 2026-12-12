@@ -1,6 +1,6 @@
 package repository
 
-import "yingce/backend/internal/model"
+import "huabutv/backend/internal/model"
 
 // DramaBillingTotals 是短剧作品按计费订单汇总的花费，每次读取都按订单当前状态重算，历史数据不需要迁移：
 //   - Charged 是已结算订单的实收（actual_amount_microcredits），已扣除差额退回；

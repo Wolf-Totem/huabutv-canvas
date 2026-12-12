@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestMigrateSchemaV14BackfillsRecoveryAcrossBatches(t *testing.T) {

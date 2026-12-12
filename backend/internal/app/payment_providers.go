@@ -16,9 +16,9 @@ import (
 	"strings"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/payment"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/payment"
+	"huabutv/backend/internal/protocol"
 )
 
 func (s *Service) PaymentNotificationResponse(providerID string, success bool) (int, string, string) {

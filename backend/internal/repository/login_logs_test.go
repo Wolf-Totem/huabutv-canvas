@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/model"
 	"path/filepath"
 	"sync"
 	"testing"
 	"time"
-	"yingce/backend/internal/model"
 )
 
 func TestRevokeAuthSessionConcurrentWritesSingleLogout(t *testing.T) {

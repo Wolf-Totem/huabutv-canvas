@@ -10,8 +10,8 @@ import (
 	"unicode/utf8"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/model"
 )
 
 // EcommerceStyleChoice is the style the user confirms: a recommended

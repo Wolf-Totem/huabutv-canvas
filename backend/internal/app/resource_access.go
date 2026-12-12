@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
 )
 
 type ResourceAccessOptions = assets.AccessOptions

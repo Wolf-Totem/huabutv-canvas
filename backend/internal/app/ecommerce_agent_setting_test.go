@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // Directions tasks read the saved project draft before the model check in

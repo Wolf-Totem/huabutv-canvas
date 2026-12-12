@@ -7,8 +7,8 @@ import (
 	"fmt"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // A full transcript quota must not keep terminal batches and their leases alive.

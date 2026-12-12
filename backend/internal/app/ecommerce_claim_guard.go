@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // These conservative checks cover high-risk concrete claims. They are not a

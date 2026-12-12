@@ -1,8 +1,8 @@
 package app
 
 import (
-	agenttool "yingce/backend/internal/agent/tool"
-	"yingce/backend/internal/repository"
+	agenttool "huabutv/backend/internal/agent/tool"
+	"huabutv/backend/internal/repository"
 )
 
 func cloudAgentToolHandlers() map[string]cloudAgentToolHandler {

@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"yingce/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/ecommerceagent"
 )
 
 // Shapes seen from fast vision models: string numbers, list fields as one

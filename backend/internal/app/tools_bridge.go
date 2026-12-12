@@ -1,9 +1,9 @@
 package app
 
 import (
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/tools"
 	"strings"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/tools"
 )
 
 type (

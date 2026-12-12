@@ -9,7 +9,7 @@ import (
 	"strings"
 	"syscall"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // Local failure reasons are separate from provider codes and display messages.

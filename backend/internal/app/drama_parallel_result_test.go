@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestDramaRegeneratedVideoAfterEarlierShotDeletion(t *testing.T) {

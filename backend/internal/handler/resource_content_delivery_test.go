@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/service"
 )
 
 func TestNonMediaDeliveryAttachment(t *testing.T) {

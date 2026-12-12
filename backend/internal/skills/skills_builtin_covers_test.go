@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestBuiltinCoversAppearInCatalogAndSurviveAdminEdits(t *testing.T) {

@@ -4,8 +4,8 @@ import (
 	"errors"
 	"time"
 
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
 )
 
 // ResourceForUser 是 Provider worker 读取资源时必须经过的 service 层归属校验。

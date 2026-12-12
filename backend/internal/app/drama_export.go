@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/jianying"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/jianying"
+	"huabutv/backend/internal/model"
 
 	"gorm.io/gorm"
 )

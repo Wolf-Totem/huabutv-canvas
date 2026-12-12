@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
 	"log/slog"
 	"time"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
 )
 
 func (s *Service) ScheduleDramaShotDeletion(userID, projectID, shotID string) (time.Time, error) {

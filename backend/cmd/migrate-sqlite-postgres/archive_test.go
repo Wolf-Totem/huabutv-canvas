@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
 )
 
 func TestColdHistoryArchiveMigration(t *testing.T) {

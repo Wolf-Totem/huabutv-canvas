@@ -13,8 +13,8 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 func createSkillTestUser(t *testing.T, db *gorm.DB, id string, role model.UserRole, status model.UserStatus) *model.User {

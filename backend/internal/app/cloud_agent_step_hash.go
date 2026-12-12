@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"log/slog"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func cloudAgentCallSnapshotHash(call cloudAgentCall) string {

@@ -9,7 +9,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/service"
 )
 
 func logCanvasOperationsFailure(c *gin.Context, stage string, req *service.CanvasOperationsRequest, err error) {

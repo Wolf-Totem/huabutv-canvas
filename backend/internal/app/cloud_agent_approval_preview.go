@@ -10,10 +10,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/canvas/capability"
-	"yingce/backend/internal/canvas/layout"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/canvas/capability"
+	"huabutv/backend/internal/canvas/layout"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // cloudAgentApprovalPreview is server-authored explanatory data. It never

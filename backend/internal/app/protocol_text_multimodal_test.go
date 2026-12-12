@@ -12,10 +12,10 @@ import (
 	"sync"
 	"testing"
 
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
+	"huabutv/backend/internal/protocol"
 )
 
 // Logical selection and direct system-channel selection must

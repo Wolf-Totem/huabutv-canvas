@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/service"
 )
 
 func registerMembershipRoutes(api, admin *gin.RouterGroup, svc *service.Service) {

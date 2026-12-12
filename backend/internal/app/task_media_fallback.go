@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // 生成作品的本地兜底：平台对象存储写入失败时，作品先存到后端数据目录，任务照常

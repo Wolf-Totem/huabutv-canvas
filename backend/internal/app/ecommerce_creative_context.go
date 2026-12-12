@@ -6,9 +6,9 @@ import (
 	"sort"
 	"strings"
 
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/ecommercecatalog"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/ecommercecatalog"
+	"huabutv/backend/internal/model"
 )
 
 func ecommerceDraftKnowledgeRequest(draft EcommerceDraft) EcommerceCreativeDirectionsRequest {

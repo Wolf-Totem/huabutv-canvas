@@ -8,7 +8,7 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 var ErrProfileAuthorization = errors.New("账号或身份验证状态已变化，请重新登录或验证")

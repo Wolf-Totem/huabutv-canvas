@@ -2,7 +2,7 @@ package database
 
 import (
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func migrateCanvasCollaboration(tx *gorm.DB) error {

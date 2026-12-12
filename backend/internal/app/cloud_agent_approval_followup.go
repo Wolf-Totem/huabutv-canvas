@@ -5,8 +5,8 @@ import (
 	"log"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // 批准审批后的收尾：执行被批准的调用一次，再把结果交回 Pi 恢复运行。

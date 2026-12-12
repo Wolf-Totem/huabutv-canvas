@@ -3,9 +3,9 @@ package app
 import (
 	"context"
 
-	mcpintegration "yingce/backend/internal/integrations/mcp"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	mcpintegration "huabutv/backend/internal/integrations/mcp"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 type MCPTemplateInput = mcpintegration.TemplateInput

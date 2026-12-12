@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"yingce/backend/internal/kernel"
+	"huabutv/backend/internal/kernel"
 
 	"golang.org/x/net/http/httpproxy"
 	"golang.org/x/net/proxy"

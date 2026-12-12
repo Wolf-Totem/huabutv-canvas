@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestRunClaudeTextTaskUsesMessagesAndAPIKeyHeader(t *testing.T) {

@@ -1,7 +1,7 @@
 package app
 
 import (
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 
 	"golang.org/x/sync/errgroup"
 )

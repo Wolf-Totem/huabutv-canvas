@@ -16,12 +16,12 @@ import (
 	"syscall"
 	"time"
 
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/handler"
-	"yingce/backend/internal/logging"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/service"
-	"yingce/backend/internal/updaterclient"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/handler"
+	"huabutv/backend/internal/logging"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/service"
+	"huabutv/backend/internal/updaterclient"
 
 	"github.com/gin-gonic/gin"
 )

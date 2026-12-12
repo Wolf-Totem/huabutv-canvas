@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func seedTransferChannel(t *testing.T, svc *Service, admin *model.User) string {

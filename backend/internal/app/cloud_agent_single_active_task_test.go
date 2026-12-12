@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // 线上复现："invalid Agent checkpoint (runtime validation): Agent runtime has multiple active tasks"。

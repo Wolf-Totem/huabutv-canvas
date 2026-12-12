@@ -11,9 +11,9 @@ import (
 	"sync"
 	"testing"
 
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/ecommercecatalog"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/ecommercecatalog"
+	"huabutv/backend/internal/model"
 )
 
 type acceptanceProduct struct {

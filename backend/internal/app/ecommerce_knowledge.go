@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"yingce/backend/internal/ecommercecatalog"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommercecatalog"
+	"huabutv/backend/internal/model"
 )
 
 type EcommerceCreativeDirectionsRequest struct {

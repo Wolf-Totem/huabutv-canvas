@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"yingce/backend/internal/outbound"
+	"huabutv/backend/internal/outbound"
 )
 
 // Input 是画布生成任务的统一输入合同。

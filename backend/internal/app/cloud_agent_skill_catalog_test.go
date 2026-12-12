@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/skills"
+	"huabutv/backend/internal/skills"
 )
 
 func TestSkillCatalogTextCannotInjectStructure(t *testing.T) {

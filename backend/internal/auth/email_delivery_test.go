@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestBuildMIMEMessageHasRequiredHeadersAndBothParts(t *testing.T) {

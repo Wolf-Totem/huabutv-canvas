@@ -2,8 +2,8 @@ package canvas
 
 import (
 	"encoding/json"
+	"huabutv/backend/internal/model"
 	"testing"
-	"yingce/backend/internal/model"
 )
 
 func TestOwnedOfficialResourceRequiresPublishedOrRetainedReference(t *testing.T) {

@@ -3,8 +3,8 @@ package service
 import (
 	"time"
 
-	"yingce/backend/internal/app"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/app"
+	"huabutv/backend/internal/model"
 )
 
 type (

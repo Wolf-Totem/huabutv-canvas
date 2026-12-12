@@ -6,11 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"huabutv/backend/internal/model"
 	"reflect"
 	"sort"
 	"strings"
 	"time"
-	"yingce/backend/internal/model"
 )
 
 var canvasOperationFields = []string{"title", "projectId", "chatSessions", "activeChatId", "starterMode", "appearance", "backgroundMode", "showImageInfo", "previsScenes", "timeline"}

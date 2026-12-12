@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"yingce/backend/internal/canvas/contract"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/canvas/contract"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func TestCloudAgentImageApprovalTreatsAutomaticQualityAsUnspecified(t *testing.T) {

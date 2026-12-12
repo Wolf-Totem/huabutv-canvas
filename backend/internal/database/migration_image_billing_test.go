@@ -3,9 +3,9 @@ package database
 import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/model"
 	_ "modernc.org/sqlite"
 	"testing"
-	"yingce/backend/internal/model"
 )
 
 func TestImageBillingMigrationAddsOnlyNewColumns(t *testing.T) {

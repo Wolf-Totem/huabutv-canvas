@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // timeline 转写任务输入，由画布提交，字段与前端契约一致。

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const batchProtocolTextConfig = `{"version":1,"text":{"streaming":true,"contextWindowTokens":128000,"maxOutputTokens":16384,"references":{"promptMaxChars":32000}}}`

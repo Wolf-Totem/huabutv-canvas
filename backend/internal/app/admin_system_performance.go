@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	agentruntime "yingce/backend/internal/agent/runtime"
-	"yingce/backend/internal/agent/yingceagent"
-	"yingce/backend/internal/buildinfo"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
-	"yingce/backend/internal/repository"
+	agentruntime "huabutv/backend/internal/agent/runtime"
+	"huabutv/backend/internal/agent/yingceagent"
+	"huabutv/backend/internal/buildinfo"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
+	"huabutv/backend/internal/repository"
 
 	"github.com/redis/go-redis/v9"
 )

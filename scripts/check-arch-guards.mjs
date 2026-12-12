@@ -130,6 +130,12 @@ for (const guard of consolidatedConfigGuards) {
     }
 }
 
+// 8. 锁定后端 Go 模块标识为 huabutv/backend，防止旧模块名回流
+const goModText = fs.readFileSync(path.join(root, "backend/go.mod"), "utf8");
+if (!/^module huabutv\/backend\r?$/m.test(goModText)) {
+    errors.push("backend/go.mod 模块路径必须保持为 module huabutv/backend");
+}
+
 if (errors.length > 0) {
     console.error("架构门禁检查未通过：");
     for (const err of errors) console.error("  - " + err);

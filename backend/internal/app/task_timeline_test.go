@@ -10,10 +10,10 @@ import (
 	"gorm.io/driver/sqlite"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/database"
+	"huabutv/backend/internal/database"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func newTimelineTaskTestService(t *testing.T) (*Service, *gorm.DB) {

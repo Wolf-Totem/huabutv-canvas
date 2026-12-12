@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestCanRunProviderTaskRequiresVideoConfig(t *testing.T) {

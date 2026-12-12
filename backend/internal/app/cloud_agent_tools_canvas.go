@@ -11,7 +11,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/repository"
 )
 
 func cloudAgentSkillPage(version, path, content string, offset int) (any, error) {

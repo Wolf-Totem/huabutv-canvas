@@ -5,8 +5,8 @@ import (
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/model"
 	_ "modernc.org/sqlite"
-	"yingce/backend/internal/model"
 )
 
 func imageBillingTestRepo(t *testing.T) (*Repository, *gorm.DB) {

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/outbound/outboundtest"
+	"huabutv/backend/internal/outbound/outboundtest"
 )
 
 func TestNormalizeVolcengineTOSLocation(t *testing.T) {

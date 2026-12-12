@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	agenttool "yingce/backend/internal/agent/tool"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	agenttool "huabutv/backend/internal/agent/tool"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func cloudAgentToolResult(runID string, state *cloudAgentRuntime, call cloudAgentCall, result any, err error) bool {

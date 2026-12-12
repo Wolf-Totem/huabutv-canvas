@@ -13,9 +13,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
+	"huabutv/backend/internal/protocol"
 )
 
 func dramaReferenceProviderInput(interfaceType string, images []providerMedia, bindings ...dramaReferenceBinding) canvasGenerationInput {

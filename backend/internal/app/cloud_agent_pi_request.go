@@ -8,7 +8,7 @@ import (
 	"context"
 	"log/slog"
 
-	agenttool "yingce/backend/internal/agent/tool"
+	agenttool "huabutv/backend/internal/agent/tool"
 )
 
 // EnhancedPiRequestParams 增强的 Pi 请求参数

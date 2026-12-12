@@ -3,7 +3,7 @@ package repository
 import (
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // ConsumptionLedgerRow 是消费日报需要的账本行；Capability 与 DisplayModel 来自关联订单。

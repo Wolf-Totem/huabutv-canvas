@@ -13,9 +13,9 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/imagebilling"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/imagebilling"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 func (r *Repository) ReserveBillingOrder(order *model.BillingOrder) error {

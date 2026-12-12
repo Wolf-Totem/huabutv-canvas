@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
+	"huabutv/backend/internal/repository"
 )
 
 // 置顶和插入引用按资产身份一次性更新编号、正文和参考顺序。被挤出配额的编号改用资产名。

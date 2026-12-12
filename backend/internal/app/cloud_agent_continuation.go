@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const (

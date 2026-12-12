@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestOfficialRecommendationRetainsCharacterMedia(t *testing.T) {

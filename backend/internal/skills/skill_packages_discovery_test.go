@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/kernel"
+	"huabutv/backend/internal/kernel"
 )
 
 func discoveryTestClient(t *testing.T, tree githubSkillTree) *http.Client {

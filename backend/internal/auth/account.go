@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/emailtpl"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/emailtpl"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 type UserProfile struct {

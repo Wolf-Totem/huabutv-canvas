@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/storage"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/storage"
 )
 
 func TestResourceThumbnailLocalDeliveryAndCleanup(t *testing.T) {

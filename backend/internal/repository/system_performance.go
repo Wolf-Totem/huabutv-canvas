@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"yingce/backend/internal/database"
+	"huabutv/backend/internal/database"
 )
 
 type DatabasePoolStats struct {

@@ -3,7 +3,7 @@ package repository
 import (
 	"errors"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 
 	"gorm.io/gorm"
 )

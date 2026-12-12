@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 //go:embed video_model_presets.json

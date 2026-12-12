@@ -3,7 +3,7 @@ package app
 import (
 	"strings"
 
-	agenttool "yingce/backend/internal/agent/tool"
+	agenttool "huabutv/backend/internal/agent/tool"
 )
 
 type cloudAgentActionContract struct {

@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func (r *Repository) ReadCreationConversationSnapshot(fn func(*Repository) error) error {

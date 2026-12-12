@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func createBatchStoryboard(t *testing.T, svc *Service, text, mode string) DramaSummary {

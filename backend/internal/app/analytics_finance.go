@@ -1,6 +1,6 @@
 package app
 
-import "yingce/backend/internal/model"
+import "huabutv/backend/internal/model"
 
 type AnalyticsFinance struct {
 	SettledOrders       int      `json:"settledOrders"`

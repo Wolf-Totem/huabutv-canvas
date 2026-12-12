@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func seedGroupedProtocolModels(t *testing.T) (*Service, *gorm.DB, *model.User) {

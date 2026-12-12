@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/outbound/outboundtest"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/outbound/outboundtest"
 )
 
 func TestBoundS3ResourcesUseCurrentCDNPolicyFromTheirScope(t *testing.T) {

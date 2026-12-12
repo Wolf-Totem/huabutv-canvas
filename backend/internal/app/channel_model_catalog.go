@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 type ChannelModelsRequest struct {

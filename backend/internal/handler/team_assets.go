@@ -2,7 +2,7 @@ package handler
 
 import (
 	"github.com/gin-gonic/gin"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/service"
 )
 
 func registerTeamAssetRoutes(api *gin.RouterGroup, svc *service.Service) {

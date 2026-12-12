@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	agenttool "yingce/backend/internal/agent/tool"
-	"yingce/backend/internal/model"
+	agenttool "huabutv/backend/internal/agent/tool"
+	"huabutv/backend/internal/model"
 )
 
 func TestCloudAgentNormalizeReferenceMentionsLongestFirstAndCharacterSlots(t *testing.T) {

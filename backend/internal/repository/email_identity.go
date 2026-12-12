@@ -1,9 +1,9 @@
 package repository
 
 import (
-	"yingce/backend/internal/emailidentity"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/emailidentity"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 
 	"gorm.io/gorm"
 )

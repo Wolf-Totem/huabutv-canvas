@@ -1,8 +1,8 @@
 package app
 
 import (
-	"yingce/backend/internal/protocol"
-	"yingce/backend/internal/sms"
+	"huabutv/backend/internal/protocol"
+	"huabutv/backend/internal/sms"
 )
 
 var systemSMSPolicies = map[string]PluginManagementView{

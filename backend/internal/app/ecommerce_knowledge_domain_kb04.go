@@ -2,7 +2,7 @@ package app
 
 import (
 	"encoding/json"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // KB04: 电商主图与详情页排版知识库 - 版式设计、信息架构、移动端适配

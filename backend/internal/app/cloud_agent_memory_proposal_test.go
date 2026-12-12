@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func proposalLesson(t *testing.T, s *Service, userID, topic string) model.AgentLesson {

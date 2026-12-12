@@ -1,8 +1,8 @@
 package app
 
 import (
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/skills"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/skills"
 )
 
 type SkillCuration = skills.SkillCuration

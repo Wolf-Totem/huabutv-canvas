@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/platform"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/platform"
 )
 
 func (s *Service) acquireOperation(ctx context.Context, operation, userID, connectionID string) (func(), error) {

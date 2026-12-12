@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func newTeamWalletTestRepo(t *testing.T) (*Repository, *gorm.DB) {

@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestCloudAgentFullStorageFinishesTerminalMediaBatch(t *testing.T) {

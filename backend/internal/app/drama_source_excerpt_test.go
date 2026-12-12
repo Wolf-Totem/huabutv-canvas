@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
 )
 
 func TestDramaSourceExcerptAcrossPlanningWritingAndReview(t *testing.T) {

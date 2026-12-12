@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"yingce/backend/internal/payment"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/payment"
+	"huabutv/backend/internal/protocol"
 )
 
 const (
@@ -165,6 +165,11 @@ func newPluginRuntime(dataDir string) (*pluginRuntime, error) {
 	return center, nil
 }
 
+func isSupportedPluginPackageFileName(name string) bool {
+	lower := strings.ToLower(strings.TrimSpace(name))
+	return strings.HasSuffix(lower, ".huabutv-plugin") || strings.HasSuffix(lower, ".yingce-plugin")
+}
+
 func (c *pluginRuntime) bootstrapBuiltInPlugins() error {
 	stored, err := c.readRegistry()
 	if err != nil {
@@ -184,7 +189,7 @@ func (c *pluginRuntime) bootstrapBuiltInPlugins() error {
 	}
 	builtInIDs := make(map[string]struct{}, len(entries)+2)
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(strings.ToLower(entry.Name()), ".yingce-plugin") {
+		if entry.IsDir() || !isSupportedPluginPackageFileName(entry.Name()) {
 			continue
 		}
 		official, err := inspectOfficialPluginPackage(filepath.Join(officialDir, entry.Name()))

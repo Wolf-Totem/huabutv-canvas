@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // taskTerminalCoordinator 收敛任务进入终态后的业务策略。

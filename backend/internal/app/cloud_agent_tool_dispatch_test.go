@@ -7,7 +7,7 @@ import (
 	"sort"
 	"testing"
 
-	agenttool "yingce/backend/internal/agent/tool"
+	agenttool "huabutv/backend/internal/agent/tool"
 )
 
 func TestCloudAgentToolTableMatchesRuntimeDispatch(t *testing.T) {

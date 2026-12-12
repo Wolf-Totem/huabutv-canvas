@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
+	"huabutv/backend/internal/repository"
 
 	"github.com/redis/go-redis/v9"
 	"gorm.io/driver/sqlite"

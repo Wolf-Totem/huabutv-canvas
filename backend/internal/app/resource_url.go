@@ -1,6 +1,6 @@
 package app
 
-import "yingce/backend/internal/assets"
+import "huabutv/backend/internal/assets"
 
 func resourceFileURL(id string) string {
 	return assets.FileURL(id)

@@ -9,10 +9,10 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/imagebilling"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/protocol"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/imagebilling"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/protocol"
+	"huabutv/backend/internal/repository"
 )
 
 var logicalModelCodePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{1,79}$`)

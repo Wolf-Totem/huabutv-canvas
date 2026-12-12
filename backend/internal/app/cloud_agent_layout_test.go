@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"testing"
 
-	"yingce/backend/internal/canvas/layout"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/canvas/layout"
+	"huabutv/backend/internal/model"
 )
 
 // layoutFixture 造一张用于整理测试的画布：文本 / 图片 / 视频三类节点挤在同一个角落。

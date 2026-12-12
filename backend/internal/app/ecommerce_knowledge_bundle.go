@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"yingce/backend/internal/ecommerceknowledge"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/ecommerceknowledge"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 const ecommerceKnowledgeBundleReceiptKey = "ecommerce_knowledge_bundle_receipt"

@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestMCPReceiptBudgetAcrossDatabaseConnections(t *testing.T) {

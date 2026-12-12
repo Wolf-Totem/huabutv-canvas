@@ -18,8 +18,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 func readSkillArchiveEntries(dataDir string, packageKey string) (map[string][]byte, error) {

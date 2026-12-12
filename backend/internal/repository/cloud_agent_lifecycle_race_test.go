@@ -14,7 +14,7 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func agentLifecycleRepositories(t *testing.T, driver string) (*Repository, *Repository) {

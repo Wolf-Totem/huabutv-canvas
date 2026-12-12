@@ -1,8 +1,8 @@
 package app
 
 import (
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // cloudAgentStepTimeoutError 是一次画布 Agent 模型调用被单步墙钟掐断时写进任务的说明。

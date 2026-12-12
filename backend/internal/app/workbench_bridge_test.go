@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/workbench"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/workbench"
 )
 
 func TestCreateWorkbenchVideoTaskUsesReferenceModeAndPrice(t *testing.T) {

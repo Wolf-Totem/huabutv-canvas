@@ -7,10 +7,10 @@ import (
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/protocol"
+	"huabutv/backend/internal/repository"
 	_ "modernc.org/sqlite"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/protocol"
-	"yingce/backend/internal/repository"
 )
 
 func imageBillingService(t *testing.T) (*Service, *gorm.DB) {

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/kernel"
+	"huabutv/backend/internal/kernel"
 )
 
 //go:embed seed/recommendations.json

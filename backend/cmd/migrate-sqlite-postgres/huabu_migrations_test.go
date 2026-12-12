@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/database"
+	"huabutv/backend/internal/database"
 )
 
 func TestRetiredExtensionHistoryBlocksIncompleteMigration(t *testing.T) {

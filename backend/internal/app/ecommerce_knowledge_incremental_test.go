@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 type commerceOfflineTransport struct{ requests int }

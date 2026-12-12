@@ -16,7 +16,7 @@ import (
 	"strings"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const (

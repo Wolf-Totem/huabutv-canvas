@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"yingce/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/ecommerceagent"
 )
 
 // Preserve only fully decoded observations. An unfinished string, partial

@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/auth"
-	"yingce/backend/internal/emailtpl"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/auth"
+	"huabutv/backend/internal/emailtpl"
+	"huabutv/backend/internal/model"
 )
 
 // 消费日报按东八区自然日统计，23:59 起发送；23:59 之后的消费计入次日。

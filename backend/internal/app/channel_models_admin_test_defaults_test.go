@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
+	"huabutv/backend/internal/protocol"
 )
 
 func TestAdminChannelModelSendsDeclaredVideoDefaults(t *testing.T) {

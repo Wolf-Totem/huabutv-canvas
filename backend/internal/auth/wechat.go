@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/outbound"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/outbound"
+	"huabutv/backend/internal/repository"
 )
 
 const wechatSettingKey = "wechat_oauth"

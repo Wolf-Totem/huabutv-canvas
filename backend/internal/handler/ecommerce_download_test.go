@@ -1,11 +1,11 @@
 package handler
 
 import (
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/service"
 	"net/http"
 	"testing"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/service"
 )
 
 func TestEcommerceDownloadHTTPRequiresOwnerBeforeSendingBytes(t *testing.T) {

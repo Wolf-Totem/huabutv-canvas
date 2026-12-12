@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // 一级目录排序只影响前台模型选择器的分组顺序，不改变模型归属、价格或调用方式。

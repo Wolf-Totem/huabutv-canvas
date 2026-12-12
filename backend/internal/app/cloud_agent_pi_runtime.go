@@ -5,8 +5,8 @@ import (
 	"os"
 	"strings"
 
-	agentruntime "yingce/backend/internal/agent/runtime"
-	"yingce/backend/internal/agent/yingceagent"
+	agentruntime "huabutv/backend/internal/agent/runtime"
+	"huabutv/backend/internal/agent/yingceagent"
 )
 
 // These aliases keep the app coordinator's request shape stable while the

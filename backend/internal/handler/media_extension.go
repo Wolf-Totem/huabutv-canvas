@@ -2,9 +2,9 @@ package handler
 
 import (
 	"github.com/gin-gonic/gin"
+	"huabutv/backend/internal/service"
 	"net/http"
 	"strconv"
-	"yingce/backend/internal/service"
 )
 
 func RegisterMediaExtensionRoutes(r *gin.RouterGroup, svc *service.Service) {

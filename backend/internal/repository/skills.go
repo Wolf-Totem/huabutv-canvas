@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

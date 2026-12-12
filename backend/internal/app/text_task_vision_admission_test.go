@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func textVisionFixture(t *testing.T, maxImages int) (*Service, model.ModelChannel, model.ChannelModel) {

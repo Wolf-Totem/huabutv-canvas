@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

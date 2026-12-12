@@ -6,10 +6,10 @@ import (
 	"reflect"
 	"testing"
 
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/tools"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/tools"
 )
 
 func TestStoryboardUpgradePreservesExistingToolsAndReferences(t *testing.T) {

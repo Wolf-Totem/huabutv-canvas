@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func agentAvatarBundleTestZIP(t *testing.T, manifest string, files map[string][]byte) []byte {

@@ -13,12 +13,12 @@ import (
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	agenttool "yingce/backend/internal/agent/tool"
-	mcpintegration "yingce/backend/internal/integrations/mcp"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
-	"yingce/backend/internal/repository"
+	agenttool "huabutv/backend/internal/agent/tool"
+	mcpintegration "huabutv/backend/internal/integrations/mcp"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
+	"huabutv/backend/internal/repository"
 )
 
 type mcpTestServer struct {

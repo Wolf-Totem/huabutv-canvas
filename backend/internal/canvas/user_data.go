@@ -4,15 +4,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	canvasdoc "huabutv/backend/internal/canvas/document"
+	"huabutv/backend/internal/kernel"
 	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
-	canvasdoc "yingce/backend/internal/canvas/document"
-	"yingce/backend/internal/kernel"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 
 	"gorm.io/gorm"
 )

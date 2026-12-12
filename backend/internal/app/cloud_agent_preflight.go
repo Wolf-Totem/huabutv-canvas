@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/repository"
 )
 
 // cloudAgentHandleMediaBatchControlFallback 只在调度绕过批次执行器时触发：

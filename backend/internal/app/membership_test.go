@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/payment"
-	"yingce/backend/internal/protocol"
-	paymentplugins "yingce/backend/payment-plugins"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/payment"
+	"huabutv/backend/internal/protocol"
+	paymentplugins "huabutv/backend/payment-plugins"
 )
 
 func TestMembershipPaidLifecycle(t *testing.T) {

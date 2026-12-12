@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // The browser sends one protocol-neutral conversation. Only the selected

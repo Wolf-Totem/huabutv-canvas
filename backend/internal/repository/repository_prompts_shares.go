@@ -4,7 +4,7 @@ package repository
 
 import (
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func (r *Repository) CanvasShareForProject(userID string, projectID string) (*model.CanvasShare, error) {

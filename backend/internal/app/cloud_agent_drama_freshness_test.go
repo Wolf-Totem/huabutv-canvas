@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // 短剧状态要带来源与读取时间：drama_get_context 读库，canvas_get_state 只是画布快照，绑定短剧的节点提示去 drama_get_context 核对。

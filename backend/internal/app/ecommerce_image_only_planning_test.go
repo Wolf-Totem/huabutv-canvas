@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/model"
 )
 
 func TestImageOnlyDetailPlanningUsesObservedCategoryAndPreservesNinePages(t *testing.T) {

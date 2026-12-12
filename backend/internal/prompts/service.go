@@ -1,8 +1,8 @@
 package prompts
 
 import (
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // AdminGate 由组合根注入，避免 prompts → service 回环。

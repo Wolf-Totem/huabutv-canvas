@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	mcpintegration "yingce/backend/internal/integrations/mcp"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	mcpintegration "huabutv/backend/internal/integrations/mcp"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func cloudAgentHandleMCPListTools(_ *repository.Repository, userID string, _ *cloudAgentRuntime, call cloudAgentCall, services ...*Service) (any, error) {

@@ -3,7 +3,7 @@ package app
 import (
 	"time"
 
-	"yingce/backend/internal/storage"
+	"huabutv/backend/internal/storage"
 )
 
 type ossSettingValue = storage.Settings

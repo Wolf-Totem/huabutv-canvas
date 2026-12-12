@@ -3,7 +3,7 @@ package app
 import (
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func (req ChannelRequest) presentationOnly() bool {

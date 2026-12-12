@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"yingce/backend/internal/hostupdate"
+	"huabutv/backend/internal/hostupdate"
 )
 
 func TestSourceRequestsPreserveProtocolAndConflict(t *testing.T) {

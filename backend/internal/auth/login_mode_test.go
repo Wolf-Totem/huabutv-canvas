@@ -3,8 +3,8 @@ package auth
 import (
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func TestLoginModeDefaultsToModal(t *testing.T) {

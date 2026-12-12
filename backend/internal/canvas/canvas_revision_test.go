@@ -5,13 +5,13 @@ import (
 	"errors"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/repository"
 	"net/http"
 	"path/filepath"
 	"testing"
-	"yingce/backend/internal/repository"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 func TestCanvasSaveRevisionContract(t *testing.T) {

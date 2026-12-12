@@ -1,6 +1,6 @@
 package app
 
-import "yingce/backend/internal/model"
+import "huabutv/backend/internal/model"
 
 type ChannelModelProtocolGroup struct {
 	ModelIDs []string `json:"modelIds"`

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/production"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/production"
+	"huabutv/backend/internal/repository"
 )
 
 var dramaStudioViews = []string{"overview", "script", "board", "final", "cast", "inbox", "settings"}

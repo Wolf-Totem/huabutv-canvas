@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestAgentRouteReplacementCannotExpandApprovedCharge(t *testing.T) {

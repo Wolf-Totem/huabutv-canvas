@@ -7,15 +7,15 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/mediaextension"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/storage"
 	"net/http"
 	"net/url"
 	"os"
 	"strings"
 	"time"
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/mediaextension"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/storage"
 )
 
 type MediaPolicy = mediaextension.Policy

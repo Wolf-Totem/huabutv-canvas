@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/repository"
 )
 
 func TestCloudAgentStepOutputBudgetFollowsPolicy(t *testing.T) {

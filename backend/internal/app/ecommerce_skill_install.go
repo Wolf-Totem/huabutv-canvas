@@ -19,10 +19,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"yingce/backend/internal/ecommerceskills"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/outbound"
+	"huabutv/backend/internal/ecommerceskills"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/outbound"
 )
 
 const ecommerceInstalledPrefix = "ecommerce_installed_skill."

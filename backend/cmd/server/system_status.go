@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"sync/atomic"
 
-	"yingce/backend/internal/buildinfo"
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/buildinfo"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"

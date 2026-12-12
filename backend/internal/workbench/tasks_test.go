@@ -3,7 +3,7 @@ package workbench
 import (
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestResolveVideoTaskOperationUsesReferenceRoles(t *testing.T) {

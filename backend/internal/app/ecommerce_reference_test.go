@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func ecommerceReferencePlan() *model.EcommercePlan {

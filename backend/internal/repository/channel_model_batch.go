@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // ChannelModelsForBatchUpdate is called after the ordered website/channel locks.

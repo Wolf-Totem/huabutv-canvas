@@ -4,7 +4,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"yingce/backend/internal/canvas/contract"
+	"huabutv/backend/internal/canvas/contract"
 )
 
 func main() {

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"yingce/backend/internal/canvas/capability"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/canvas/capability"
+	"huabutv/backend/internal/model"
 )
 
 func TestCloudAgentMixedCanvasReadsUnsupportedNodesWithoutGrantingCapabilities(t *testing.T) {

@@ -2,10 +2,10 @@ package auth
 
 import (
 	"fmt"
+	"huabutv/backend/internal/kernel"
 	"strconv"
 	"strings"
 	"time"
-	"yingce/backend/internal/kernel"
 
 	"github.com/google/uuid"
 )

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	agenttool "yingce/backend/internal/agent/tool"
-	"yingce/backend/internal/canvas/layout"
-	"yingce/backend/internal/repository"
+	agenttool "huabutv/backend/internal/agent/tool"
+	"huabutv/backend/internal/canvas/layout"
+	"huabutv/backend/internal/repository"
 )
 
 const (

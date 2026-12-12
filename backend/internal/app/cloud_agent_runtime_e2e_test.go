@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	agentruntime "yingce/backend/internal/agent/runtime"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/prompts"
+	agentruntime "huabutv/backend/internal/agent/runtime"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/prompts"
 )
 
 // 端到端：生产入口 CreateCloudAgentRun → 真实 Node 运行时 → /model 桥接 → 任务 worker →

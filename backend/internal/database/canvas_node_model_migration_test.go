@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	canvasdoc "yingce/backend/internal/canvas/document"
-	"yingce/backend/internal/model"
+	canvasdoc "huabutv/backend/internal/canvas/document"
+	"huabutv/backend/internal/model"
 
 	"gorm.io/gorm"
 )

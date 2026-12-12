@@ -1,6 +1,6 @@
 package service
 
-import "yingce/backend/internal/app"
+import "huabutv/backend/internal/app"
 
 type FeishuFeedbackSettingsInput = app.FeishuFeedbackSettingsInput
 type FeishuFeedbackSettingsView = app.FeishuFeedbackSettingsView

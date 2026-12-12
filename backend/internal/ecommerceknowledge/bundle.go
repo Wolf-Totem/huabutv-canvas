@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"io"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 //go:embed bundle/knowledge.json.gz

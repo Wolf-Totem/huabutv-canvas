@@ -3,7 +3,7 @@ package repository
 import (
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // BillingReviewStats 记录需要人工关注的长期未闭合订单数量。

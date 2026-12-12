@@ -4,10 +4,10 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"huabutv/backend/internal/auth"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/sms"
 	"math/big"
-	"yingce/backend/internal/auth"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/sms"
 )
 
 type SMSChannelRequest = sms.ChannelRequest

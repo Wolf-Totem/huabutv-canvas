@@ -3,7 +3,7 @@ package assets
 import (
 	"io"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 type ResourceStream struct {

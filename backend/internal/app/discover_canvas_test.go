@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
 )
 
 func TestHomeHallModeFeatureAvailabilitySwitch(t *testing.T) {

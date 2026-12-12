@@ -1,9 +1,9 @@
 package canvas
 
 import (
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // Host 由组合根注入，避免 canvas → service 回环。

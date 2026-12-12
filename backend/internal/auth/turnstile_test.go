@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 type turnstileRoundTripper func(*http.Request) (*http.Response, error)

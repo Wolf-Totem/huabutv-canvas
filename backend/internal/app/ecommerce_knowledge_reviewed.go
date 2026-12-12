@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // These are reviewed excerpts, not executable skills or verified platform policy.

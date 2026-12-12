@@ -9,7 +9,7 @@ import (
 	"syscall"
 	"time"
 
-	"yingce/backend/internal/mcpserver"
+	"huabutv/backend/internal/mcpserver"
 )
 
 func main() {

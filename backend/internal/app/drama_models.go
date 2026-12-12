@@ -11,10 +11,10 @@ import (
 
 	"gorm.io/gorm"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
-	"yingce/backend/internal/protocol"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
+	"huabutv/backend/internal/protocol"
+	"huabutv/backend/internal/repository"
 )
 
 var dramaCapabilities = []string{"text", "image", "video"}

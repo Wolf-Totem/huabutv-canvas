@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/protocol"
 )
 
 func TestPluginViewIncludesDocumentationForEveryOfficialProtocol(t *testing.T) {

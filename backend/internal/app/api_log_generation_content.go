@@ -12,8 +12,8 @@ import (
 	"strings"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
 )
 
 const maxGenerationSnapshotBytes = 256 << 10

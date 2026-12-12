@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/production"
+	"huabutv/backend/internal/production"
 )
 
 func TestSegmentWriterUsesNamesForOrdinaryAttachments(t *testing.T) {

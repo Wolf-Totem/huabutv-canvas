@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"yingce/backend/internal/kernel"
+	"huabutv/backend/internal/kernel"
 )
 
 type PresencePoint struct {

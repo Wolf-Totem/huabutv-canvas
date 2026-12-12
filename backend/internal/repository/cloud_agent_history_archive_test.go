@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func archiveTestRun(userID, runID, conversationID string, status string) *model.CloudAgentExecution {

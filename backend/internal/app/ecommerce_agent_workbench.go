@@ -11,9 +11,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/ecommercecatalog"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/ecommercecatalog"
+	"huabutv/backend/internal/model"
 )
 
 const ecommerceProductAnchor = ecommerceagent.ProductAnchor

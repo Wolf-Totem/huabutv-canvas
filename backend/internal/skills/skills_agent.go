@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // AgentSkillCatalogEntry 是 Agent 技能目录与检索使用的技能元数据，不含正文。

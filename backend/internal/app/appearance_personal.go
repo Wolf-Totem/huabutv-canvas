@@ -4,7 +4,7 @@ import (
 	"mime/multipart"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func requirePersonalAppearanceActor(actor *model.User) error {

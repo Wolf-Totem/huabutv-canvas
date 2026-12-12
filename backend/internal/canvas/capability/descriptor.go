@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"yingce/backend/internal/canvas/contract"
+	"huabutv/backend/internal/canvas/contract"
 )
 
 const (

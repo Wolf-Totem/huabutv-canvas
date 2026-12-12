@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/outbound"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/outbound"
 
 	"gorm.io/gorm"
 )

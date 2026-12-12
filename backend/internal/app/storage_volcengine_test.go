@@ -11,8 +11,8 @@ import (
 	"testing"
 
 	"github.com/aws/aws-sdk-go/aws/awserr"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/outbound/outboundtest"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/outbound/outboundtest"
 )
 
 func TestVolcengineTOSSettingFromRequestNormalizesEndpointAndDropsS3Options(t *testing.T) {

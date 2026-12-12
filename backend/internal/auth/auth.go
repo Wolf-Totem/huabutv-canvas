@@ -7,15 +7,15 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/repository"
 	"log"
 	"net/mail"
 	"regexp"
 	"strings"
 	"time"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/repository"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"

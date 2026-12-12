@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func isEcommerceLayoutRole(role string) bool {

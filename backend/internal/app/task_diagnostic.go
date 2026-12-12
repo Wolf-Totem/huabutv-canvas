@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func taskHasAgentOrigin(raw string) bool {

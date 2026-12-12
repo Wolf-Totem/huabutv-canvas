@@ -6,9 +6,9 @@ import (
 	"github.com/aws/aws-sdk-go/aws"
 	awss3 "github.com/aws/aws-sdk-go/service/s3"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/storage"
 	"time"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/storage"
 )
 
 const r2ProfileKey = "oss_profile_r2"

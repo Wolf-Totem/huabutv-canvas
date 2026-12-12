@@ -8,7 +8,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestCloudAgentDramaReadsSelectedSegmentAndReferenceDelivery(t *testing.T) {

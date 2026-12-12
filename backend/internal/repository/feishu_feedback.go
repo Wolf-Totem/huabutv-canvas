@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // FeishuFeedbackUserPrefix distinguishes inbound Feishu messages from normal

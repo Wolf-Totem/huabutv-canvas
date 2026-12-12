@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func isRunningHubInterface(value string) bool {

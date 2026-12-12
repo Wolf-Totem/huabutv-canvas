@@ -1,9 +1,9 @@
 package main
 
 import (
+	huifu "huabutv/backend/extensions/payment-huifu"
+	plugins "huabutv/backend/payment-plugins"
 	"os"
-	huifu "yingce/backend/extensions/payment-huifu"
-	plugins "yingce/backend/payment-plugins"
 )
 
 func main() {

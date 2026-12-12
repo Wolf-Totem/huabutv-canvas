@@ -8,8 +8,8 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/imagebilling"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/imagebilling"
+	"huabutv/backend/internal/model"
 )
 
 // RecordImageBillingUsage persists provider evidence before media downloads.

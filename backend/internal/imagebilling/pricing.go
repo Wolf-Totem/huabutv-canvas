@@ -5,7 +5,7 @@ import (
 	"math"
 	"math/big"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const Mode = "image_usage"

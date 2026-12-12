@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func paymentLimitTestOrder(id, productID string) *model.PaymentOrder {

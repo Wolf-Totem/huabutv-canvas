@@ -4,7 +4,7 @@ import (
 	"math"
 	"time"
 
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/repository"
 )
 
 type SiteTrafficVisitorMix struct {

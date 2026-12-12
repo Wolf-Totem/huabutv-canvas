@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"yingce/backend/internal/canvas/capability"
+	"huabutv/backend/internal/canvas/capability"
 )
 
 func TestCloudAgentVideoFrameToolSchema(t *testing.T) {

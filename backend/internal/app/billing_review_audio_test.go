@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/protocol"
-	"yingce/backend/internal/storage"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/protocol"
+	"huabutv/backend/internal/storage"
 )
 
 func TestResolveAudioOrderFromPersistedOutput(t *testing.T) {

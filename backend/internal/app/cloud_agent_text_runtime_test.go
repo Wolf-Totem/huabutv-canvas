@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func TestCloudAgentReadTextRuntimeReadsResourceOutsideCheckpoint(t *testing.T) {

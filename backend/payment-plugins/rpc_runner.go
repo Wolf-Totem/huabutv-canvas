@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	paymentsdk "yingce/backend/payment-sdk"
+	paymentsdk "huabutv/backend/payment-sdk"
 )
 
 const rpcVersion = "yingce.payment/v1"

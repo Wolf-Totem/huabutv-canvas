@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // taskBillingCoordinator 只负责任务生命周期中的计费状态迁移和核对策略。

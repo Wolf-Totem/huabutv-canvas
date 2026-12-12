@@ -8,8 +8,8 @@ import (
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/model"
 	_ "modernc.org/sqlite"
-	"yingce/backend/internal/model"
 )
 
 func setupBillingPoolTestRepo(t *testing.T) *Repository {

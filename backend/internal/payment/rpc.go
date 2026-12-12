@@ -28,8 +28,8 @@ import (
 	"syscall"
 	"time"
 
-	"yingce/backend/internal/protocol"
-	paymentsdk "yingce/backend/payment-sdk"
+	"huabutv/backend/internal/protocol"
+	paymentsdk "huabutv/backend/payment-sdk"
 )
 
 const (

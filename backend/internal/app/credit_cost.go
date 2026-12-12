@@ -1,9 +1,9 @@
 package app
 
 import (
-	"yingce/backend/internal/imagebilling"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/imagebilling"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 func validateCreditCostPricing(capability, billingMode string, cost model.CreditCostPricing) error {

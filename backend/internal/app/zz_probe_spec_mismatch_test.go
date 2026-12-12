@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func probeRows(t *testing.T, query string) []map[string]any {

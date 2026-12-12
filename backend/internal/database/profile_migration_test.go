@@ -2,8 +2,8 @@ package database
 
 import (
 	"bytes"
+	"huabutv/backend/internal/model"
 	"testing"
-	"yingce/backend/internal/model"
 )
 
 func TestProfileMigrationUpgradesLegacyIdentityRows(t *testing.T) {

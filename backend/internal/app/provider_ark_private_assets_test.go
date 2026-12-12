@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestArkPrivateAssetUsesRegionalArkControlPlane(t *testing.T) {

@@ -3,12 +3,12 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
 	"slices"
 	"strings"
 	"testing"
 	"time"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
 )
 
 func TestDramaStoryboardDefaultsForStoredAndNewProjects(t *testing.T) {

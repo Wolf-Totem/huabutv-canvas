@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/protocol"
 )
 
 func lateResultAdapter(t *testing.T, detached bool) protocol.Adapter {

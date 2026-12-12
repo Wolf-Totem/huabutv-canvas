@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/protocol"
 )
 
 // detachedProviderTaskMaxAge 是分离式回查任务从首次领取起的最长等待时间；超过后不再退回调度，

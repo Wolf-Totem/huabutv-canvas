@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestDramaContinuationFrameUsesLastVisibleFrame(t *testing.T) {

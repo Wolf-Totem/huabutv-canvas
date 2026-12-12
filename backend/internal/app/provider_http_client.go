@@ -20,8 +20,8 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
 )
 
 func postGeminiJSON(ctx context.Context, config providerConfig, path string, body interface{}, target interface{}) error {

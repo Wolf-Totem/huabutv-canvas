@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestTaskDiagnosticKeepsExecutionAndWritebackFailuresSeparate(t *testing.T) {

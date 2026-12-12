@@ -8,11 +8,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/canvas"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/canvas"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 
 	"gorm.io/gorm"
 )

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"yingce/backend/internal/agentcontext"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/agentcontext"
+	"huabutv/backend/internal/model"
 )
 
 // A deterministic checkpoint failure must not be retried forever like a transient DB error.

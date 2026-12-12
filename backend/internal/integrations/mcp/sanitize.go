@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"yingce/backend/internal/kernel"
+	"huabutv/backend/internal/kernel"
 )
 
 type secretRedactor struct {

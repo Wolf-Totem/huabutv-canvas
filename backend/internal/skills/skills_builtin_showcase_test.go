@@ -10,7 +10,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"yingce/backend/builtin"
+	"huabutv/backend/builtin"
 )
 
 func TestBuiltinShowcasePreservesSnakeCaseURL(t *testing.T) {

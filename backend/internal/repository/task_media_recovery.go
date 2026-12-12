@@ -3,7 +3,7 @@ package repository
 import (
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // The existing task lease fences every checkpoint write, including after cancellation.

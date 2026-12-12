@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"yingce/backend/internal/hostupdate"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/hostupdate"
+	"huabutv/backend/internal/service"
 
 	"github.com/gin-gonic/gin"
 )

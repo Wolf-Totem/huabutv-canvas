@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"yingce/backend/internal/ecommercecatalog"
-	"yingce/backend/internal/ecommerceskills"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/ecommercecatalog"
+	"huabutv/backend/internal/ecommerceskills"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 const ecommerceManagedSkillSettingPrefix = "ecommerce_managed_skill."

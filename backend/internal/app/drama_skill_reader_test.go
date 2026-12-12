@@ -8,7 +8,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"yingce/backend/internal/production"
+	"huabutv/backend/internal/production"
 )
 
 func mustIndexDramaSkill(t *testing.T, skill *production.WritingSkill, maxSectionTokens int) *dramaSkillReader {

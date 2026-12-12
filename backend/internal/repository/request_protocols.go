@@ -1,6 +1,6 @@
 package repository
 
-import "yingce/backend/internal/model"
+import "huabutv/backend/internal/model"
 
 func (r *Repository) ChannelModelsForRequestProtocols(ids []string) ([]model.ChannelModel, error) {
 	items := []model.ChannelModel{}

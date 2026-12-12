@@ -6,8 +6,8 @@ import (
 	"gorm.io/gorm"
 	"net/http"
 
-	"yingce/backend/internal/canvas"
-	"yingce/backend/internal/kernel"
+	"huabutv/backend/internal/canvas"
+	"huabutv/backend/internal/kernel"
 )
 
 type CanvasRealtimeSession = canvas.RealtimeSession

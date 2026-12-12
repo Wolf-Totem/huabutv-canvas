@@ -15,9 +15,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	builtinAssets "yingce/backend/builtin"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	builtinAssets "huabutv/backend/builtin"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 var builtinSkillFiles = builtinAssets.FS

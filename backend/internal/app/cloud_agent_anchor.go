@@ -3,8 +3,8 @@ package app
 import (
 	"strings"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 // The anchor records the current request and observable reference candidates.

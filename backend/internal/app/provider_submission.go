@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 type providerSubmissionKeyContext struct{}

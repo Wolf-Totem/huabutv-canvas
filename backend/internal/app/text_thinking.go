@@ -12,8 +12,8 @@ import (
 	"fmt"
 	"strings"
 
-	"yingce/backend/internal/model"
-	protocolcontract "yingce/backend/internal/protocol"
+	"huabutv/backend/internal/model"
+	protocolcontract "huabutv/backend/internal/protocol"
 )
 
 const (

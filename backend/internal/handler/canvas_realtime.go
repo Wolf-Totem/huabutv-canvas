@@ -7,7 +7,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 	"github.com/gin-gonic/gin"
-	"yingce/backend/internal/service"
+	"huabutv/backend/internal/service"
 )
 
 func RegisterCanvasRealtimeRoutes(r *gin.RouterGroup, svc *service.Service) {

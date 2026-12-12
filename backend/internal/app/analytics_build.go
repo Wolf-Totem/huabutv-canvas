@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func normalizeAnalyticsFilter(query AnalyticsQuery) repository.AnalyticsFilter {

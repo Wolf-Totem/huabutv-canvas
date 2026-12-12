@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func seedAgentMemoryWork(t *testing.T, s *Service, owner, id, conversation, title, reply, status string, stamp time.Time) {

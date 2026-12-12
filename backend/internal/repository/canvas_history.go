@@ -6,9 +6,9 @@ import (
 	"slices"
 	"time"
 
-	"yingce/backend/internal/assets"
-	canvasdoc "yingce/backend/internal/canvas/document"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/assets"
+	canvasdoc "huabutv/backend/internal/canvas/document"
+	"huabutv/backend/internal/model"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

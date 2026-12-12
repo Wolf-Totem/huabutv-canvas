@@ -129,7 +129,7 @@ jobs:
           # 现已改为只读清单 + 进程内缓存；若 internal/app 耗时再次明显上涨，先查 newPluginRuntime。
           out="$RUNNER_TEMP/go-tests.jsonl"
           if [ "$SHARD" = rest ]; then
-            packages=$(go list ./... | grep -vx 'yingce/backend/internal/app')
+            packages=$(go list ./... | grep -vx 'huabutv/backend/internal/app')
             # shellcheck disable=SC2086 # 包路径不含空格，按空白展开为多个参数。
             go test -json -timeout=20m $packages | tee "$out"
             exit 0

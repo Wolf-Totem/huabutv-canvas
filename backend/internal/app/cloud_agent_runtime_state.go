@@ -16,8 +16,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/prompts"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/prompts"
 )
 
 const cloudAgentEventPayloadLimit = 128 << 10

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func agentPixelImageFixture(t *testing.T) (*Service, *gorm.DB, cloudAgentMediaArgs) {

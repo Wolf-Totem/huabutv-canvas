@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 type TaskInput struct {

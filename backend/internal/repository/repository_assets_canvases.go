@@ -10,8 +10,8 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	canvasdoc "yingce/backend/internal/canvas/document"
-	"yingce/backend/internal/model"
+	canvasdoc "huabutv/backend/internal/canvas/document"
+	"huabutv/backend/internal/model"
 )
 
 func (r *Repository) Assets(userID string) ([]model.Asset, error) {

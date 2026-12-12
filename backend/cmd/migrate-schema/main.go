@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"yingce/backend/internal/canvas"
-	"yingce/backend/internal/database"
+	"huabutv/backend/internal/canvas"
+	"huabutv/backend/internal/database"
 )
 
 func main() {

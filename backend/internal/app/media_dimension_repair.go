@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // 视频入库时宽高可能未知（旧版本只探测时长），素材文档又曾把 0 改写成 1，素材库因此显示 1×1。

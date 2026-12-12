@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/ecommercecatalog"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/ecommercecatalog"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 const industryTaxonomySourceID = "meiye-industry-taxonomy"

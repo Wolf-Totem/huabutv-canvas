@@ -3,14 +3,14 @@ package auth
 import (
 	"crypto/hmac"
 	"errors"
+	"huabutv/backend/internal/emailtpl"
+	"huabutv/backend/internal/kernel"
 	"log"
 	"strings"
 	"time"
-	"yingce/backend/internal/emailtpl"
-	"yingce/backend/internal/kernel"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 
 	"gorm.io/gorm"
 )

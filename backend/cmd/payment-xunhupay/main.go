@@ -5,7 +5,7 @@ import (
 	"os"
 	"time"
 
-	paymentplugins "yingce/backend/payment-plugins"
+	paymentplugins "huabutv/backend/payment-plugins"
 )
 
 func main() {

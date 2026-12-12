@@ -4,10 +4,10 @@ import (
 	"net/http"
 	"testing"
 
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/integrations/mcp"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/integrations/mcp"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func TestFreshMCPMigrationPublishesCreativeMarketTemplates(t *testing.T) {

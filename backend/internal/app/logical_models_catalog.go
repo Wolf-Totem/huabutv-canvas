@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"yingce/backend/internal/imagebilling"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/imagebilling"
+	"huabutv/backend/internal/model"
 )
 
 // PublicLogicalModels 只发布当前分组可用渠道上的线路；价格按分组换算为实际扣费的微积分。

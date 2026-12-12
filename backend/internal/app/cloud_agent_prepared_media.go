@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/canvas/contract"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/canvas/contract"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 const cloudAgentMediaQuoteLifetime = 30 * time.Minute

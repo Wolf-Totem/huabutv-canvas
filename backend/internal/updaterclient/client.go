@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/hostupdate"
+	"huabutv/backend/internal/hostupdate"
 )
 
 type Client struct {

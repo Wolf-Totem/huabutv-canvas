@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode"
 
-	"yingce/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/ecommerceagent"
 )
 
 // ecommerceDesignMemory remembers the last design variations drawn for a

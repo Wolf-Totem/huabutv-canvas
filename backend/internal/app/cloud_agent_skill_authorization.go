@@ -3,11 +3,11 @@ package app
 import (
 	"strings"
 
-	agenttool "yingce/backend/internal/agent/tool"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/skills"
+	agenttool "huabutv/backend/internal/agent/tool"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/skills"
 )
 
 // RequireSkillAccess shares the skill domain's current database-backed user authorization.

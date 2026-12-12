@@ -18,7 +18,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	agenttool "yingce/backend/internal/agent/tool"
+	agenttool "huabutv/backend/internal/agent/tool"
 )
 
 type cloudAgentSkill struct {

@@ -4,10 +4,10 @@ import (
 	"errors"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"huabutv/backend/internal/model"
 	"slices"
 	"strings"
 	"time"
-	"yingce/backend/internal/model"
 )
 
 var ErrChannelOrderChanged = errors.New("列表已发生变化，请重新打开排序后再保存")

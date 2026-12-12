@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/ecommercecatalog"
-	"yingce/backend/internal/ecommerceskills"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommercecatalog"
+	"huabutv/backend/internal/ecommerceskills"
+	"huabutv/backend/internal/model"
 )
 
 func TestEcommerceUpgradeShipsKnowledgeSkillsAndIndustryWithoutModels(t *testing.T) {

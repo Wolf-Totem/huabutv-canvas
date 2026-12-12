@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/prompts"
+	"huabutv/backend/internal/prompts"
 )
 
 // 说明书只读：manual 不需要 sceneId，未知主题报出可选主题；目录读取和精读都带说明书索引。

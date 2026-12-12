@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func validateTextCapabilityConfig(value *TextCapabilityConfig) error {

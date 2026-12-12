@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const cloudAgentToolAttemptLimit = 3

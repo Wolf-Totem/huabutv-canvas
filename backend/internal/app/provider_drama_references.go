@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"yingce/backend/internal/production"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/production"
+	"huabutv/backend/internal/protocol"
 )
 
 const dramaReferenceBindingsKey = "dramaReferenceBindings"

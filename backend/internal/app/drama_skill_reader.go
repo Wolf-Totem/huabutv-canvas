@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/production"
+	"huabutv/backend/internal/production"
 )
 
 type dramaSkillReader struct {

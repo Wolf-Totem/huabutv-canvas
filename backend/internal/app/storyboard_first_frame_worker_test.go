@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestStoryboardFirstFrameWorkerSendsContinuityWithPersonalTemplate(t *testing.T) {

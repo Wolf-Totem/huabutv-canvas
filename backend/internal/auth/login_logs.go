@@ -2,11 +2,11 @@ package auth
 
 import (
 	"errors"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 	"strings"
 	"time"
 	"unicode"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
 )
 
 type LoginContext struct {

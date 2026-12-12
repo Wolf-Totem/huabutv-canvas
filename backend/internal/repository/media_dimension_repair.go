@@ -3,7 +3,7 @@ package repository
 import (
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // 媒体尺寸补探测的持久化：资源行只在尺寸仍未知时写入，素材文档以读取时的 payload 做 CAS，

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/repository"
 )
 
 func stringPtr(value string) *string { return &value }

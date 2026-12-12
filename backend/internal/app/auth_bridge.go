@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"yingce/backend/internal/auth"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/auth"
+	"huabutv/backend/internal/model"
 )
 
 const SessionCookieName = auth.SessionCookieName

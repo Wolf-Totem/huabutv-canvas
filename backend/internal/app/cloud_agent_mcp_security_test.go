@@ -12,10 +12,10 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	mcpintegration "yingce/backend/internal/integrations/mcp"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
-	"yingce/backend/internal/repository"
+	mcpintegration "huabutv/backend/internal/integrations/mcp"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
+	"huabutv/backend/internal/repository"
 )
 
 func TestMCPPlatformGrantAndArgumentPolicyAreIndependentOfApproval(t *testing.T) {

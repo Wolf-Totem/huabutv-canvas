@@ -1,6 +1,6 @@
 package service
 
-import "yingce/backend/internal/app"
+import "huabutv/backend/internal/app"
 
 // 长期记忆文件与技能推荐的 HTTP 入参/出参。
 type AgentMemoryDocumentView = app.AgentMemoryDocumentView

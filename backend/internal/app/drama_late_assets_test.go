@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/production"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/production"
 )
 
 func setupLateAssetDrama(t *testing.T, media string) (*Service, *fakeDramaBackend, *model.Project, *model.DramaEpisode, model.DramaCast) {

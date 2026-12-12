@@ -2,15 +2,15 @@ package handler
 
 import (
 	"github.com/gin-gonic/gin"
+	"huabutv/backend/internal/auth"
+	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
+	"huabutv/backend/internal/service"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
-	"yingce/backend/internal/auth"
-	"yingce/backend/internal/database"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
-	"yingce/backend/internal/service"
 )
 
 func TestTaskMediaRecoveryHTTPAuthenticationAndOwnership(t *testing.T) {

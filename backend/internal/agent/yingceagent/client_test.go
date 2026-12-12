@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	agentruntime "yingce/backend/internal/agent/runtime"
+	agentruntime "huabutv/backend/internal/agent/runtime"
 )
 
 func TestRemoteRunCallsBridgeAndRejectsBadToken(t *testing.T) {

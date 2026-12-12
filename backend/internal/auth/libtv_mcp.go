@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"strings"
 
-	"yingce/backend/internal/eventstream"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/outbound"
+	"huabutv/backend/internal/eventstream"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/outbound"
 )
 
 const (

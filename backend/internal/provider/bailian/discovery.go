@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"strings"
 
-	"yingce/backend/internal/provider"
+	"huabutv/backend/internal/provider"
 )
 
 // Discovery 阿里云百炼插件

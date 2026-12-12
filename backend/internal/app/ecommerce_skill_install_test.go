@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 type ecommerceSparseZipWriter struct{ file *os.File }

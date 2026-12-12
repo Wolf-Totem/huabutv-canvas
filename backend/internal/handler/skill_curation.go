@@ -3,9 +3,9 @@ package handler
 import (
 	"encoding/json"
 	"github.com/gin-gonic/gin"
+	"huabutv/backend/internal/service"
 	"io"
 	"net/http"
-	"yingce/backend/internal/service"
 )
 
 func registerSkillCurationRoutes(r, admin *gin.RouterGroup, svc *service.Service) {

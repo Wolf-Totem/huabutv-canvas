@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"testing"
 
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/protocol"
 )
 
 func TestPaymentRuntimeCacheUsesCompletePackageDigest(t *testing.T) {

@@ -3,7 +3,7 @@ package app
 import (
 	"time"
 
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/repository"
 )
 
 // earliest只是最早留存证据，不是启用时间，也不保证采集连续；未知历史不能补成真实零。

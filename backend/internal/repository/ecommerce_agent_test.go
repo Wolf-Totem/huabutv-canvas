@@ -8,8 +8,8 @@ import (
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/model"
 	_ "modernc.org/sqlite"
-	"yingce/backend/internal/model"
 )
 
 func ecommerceAgentTestRepository(t *testing.T) *Repository {

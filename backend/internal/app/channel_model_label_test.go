@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestChannelModelLabelSaveAndCatalogPreserveChannelIdentity(t *testing.T) {

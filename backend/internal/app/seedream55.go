@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 const seedream55Model = "doubao-seedream-5-5-261028"

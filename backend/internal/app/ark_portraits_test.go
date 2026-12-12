@@ -19,7 +19,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 type fakeArkPortraitControlPlane struct {

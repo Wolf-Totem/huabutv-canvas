@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yingce/backend/internal/skills"
+	"huabutv/backend/internal/skills"
 )
 
 const (

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 // 记忆快照在建 run 时冻结，每次 Pi 模型请求前作为有来源的数据消息插入：

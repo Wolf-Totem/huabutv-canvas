@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestAppearanceButtonFillRoundTripAndValidation(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"time"
 
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/repository"
 )
 
 // Recovery releases the temporary source FK only after its unfinished private files are gone.

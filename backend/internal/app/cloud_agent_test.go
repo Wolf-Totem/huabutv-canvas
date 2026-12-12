@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func agentTestRequest() CloudAgentRequest {

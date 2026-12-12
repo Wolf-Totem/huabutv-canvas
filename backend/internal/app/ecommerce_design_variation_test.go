@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/ecommerceagent"
 )
 
 func TestEcommerceDesignVariationAvoidsTheLastRunOfADirection(t *testing.T) {

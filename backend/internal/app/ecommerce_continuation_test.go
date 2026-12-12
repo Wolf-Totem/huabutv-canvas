@@ -10,7 +10,7 @@ import (
 	"io"
 	"testing"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 func TestEcommerceContinuationPreservesHistoryAndRejectsForeignTasks(t *testing.T) {

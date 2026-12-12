@@ -3,7 +3,7 @@ package repository
 import (
 	"strings"
 
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/model"
 )
 
 type AdminResourceFilter struct {

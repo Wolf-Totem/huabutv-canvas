@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/platform"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
 )
 
 func TestEcommerceWorkbenchDirectionsWithBuiltinKnowledge(t *testing.T) {

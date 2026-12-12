@@ -8,8 +8,8 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/model"
 )
 
 func (r *Repository) EcommerceAgentRunByKey(userID, key string) (*model.EcommerceAgentRun, error) {

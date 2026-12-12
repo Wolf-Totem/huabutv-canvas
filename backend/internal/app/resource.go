@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 var errInvalidGeneratedDataURL = errors.New("生成内容 data URL 无效")

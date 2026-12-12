@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 )
 
 type wechatTestHost struct{ nopHost }

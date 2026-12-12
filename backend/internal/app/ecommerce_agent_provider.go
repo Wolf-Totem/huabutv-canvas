@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"yingce/backend/internal/ecommerceagent"
-	"yingce/backend/internal/protocol"
+	"huabutv/backend/internal/ecommerceagent"
+	"huabutv/backend/internal/protocol"
 )
 
 type ecommerceProviderConfig struct {

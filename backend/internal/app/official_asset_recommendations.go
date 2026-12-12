@@ -4,12 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/kernel"
+	"huabutv/backend/internal/model"
 	"strings"
 	"time"
 	"unicode/utf8"
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/kernel"
-	"yingce/backend/internal/model"
 )
 
 type OfficialAssetRecommendationDetail struct {

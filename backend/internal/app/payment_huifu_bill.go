@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"gorm.io/gorm"
-	"yingce/backend/extensions/paymentmeta"
-	"yingce/backend/internal/payment"
+	"huabutv/backend/extensions/paymentmeta"
+	"huabutv/backend/internal/payment"
 )
 
 // Huifu's merchant bill includes both installed adapters. Exclude a sibling's

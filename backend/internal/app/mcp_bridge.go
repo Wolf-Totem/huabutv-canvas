@@ -15,9 +15,9 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"yingce/backend/internal/assets"
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/workbench"
+	"huabutv/backend/internal/assets"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/workbench"
 )
 
 const mcpTicketSignatureDomain = "huabu-mcp-ticket-v1\n"

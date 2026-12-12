@@ -3,8 +3,8 @@ package app
 import (
 	"strings"
 
-	"yingce/backend/internal/imagebilling"
-	"yingce/backend/internal/model"
+	"huabutv/backend/internal/imagebilling"
+	"huabutv/backend/internal/model"
 )
 
 // LogicalModelQuote 是创作端当前参数命中的实际供应线路报价。

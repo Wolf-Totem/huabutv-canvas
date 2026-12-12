@@ -9,8 +9,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"yingce/backend/internal/model"
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func TestCloudAgentPiVisionWorkerPreservesImagesWithEmptySystemHistory(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	"yingce/backend/internal/repository"
+	"huabutv/backend/internal/repository"
 )
 
 const (

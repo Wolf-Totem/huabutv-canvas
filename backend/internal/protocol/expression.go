@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"yingce/backend/internal/outbound"
+	"huabutv/backend/internal/outbound"
 )
 
 // Manifest expressions are JSON values with a deliberately small set of
