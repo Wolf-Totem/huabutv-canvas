@@ -13,8 +13,8 @@
 }
 
 .app-workspace-sidebar-navigation > .app-workspace-nav-group + .app-workspace-nav-group {
-    padding-top: var(--space-2);
-    border-top: 1px solid var(--user-border);
+    padding-top: 0;
+    border-top: 0;
 }
 
 .app-workspace-sidebar-brand-row.is-collapsed {

@@ -120,6 +120,16 @@ func (c Config) DBPath() string {
 	return filepath.Join(c.DataDir, "huabu-mcp.db")
 }
 
+// PublicPathPrefix returns any sub-path prefix configured in PublicBaseURL (e.g. "/mcp-service"),
+// or "" when mounted at the origin root (e.g. "https://mcp.huabu.app").
+func (c Config) PublicPathPrefix() string {
+	u, err := url.Parse(strings.TrimSpace(c.PublicBaseURL))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimRight(u.Path, "/")
+}
+
 type TicketPayload struct {
 	UserID      string `json:"uid"`
 	Username    string `json:"username"`

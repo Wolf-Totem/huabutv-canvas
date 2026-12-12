@@ -75,7 +75,7 @@ func (s *Server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     "huabu_mcp_login_state",
 		Value:    state + "|" + base64.RawURLEncoding.EncodeToString([]byte(next)),
-		Path:     "/auth/callback",
+		Path:     s.cfg.PublicPathPrefix() + "/auth/callback",
 		MaxAge:   300,
 		HttpOnly: true,
 		Secure:   s.cfg.SecureCookie,
@@ -107,7 +107,7 @@ func (s *Server) handleAuthCallback(w http.ResponseWriter, r *http.Request) {
 	if decoded, decErr := base64.RawURLEncoding.DecodeString(encodedNext); decErr == nil {
 		next = sanitizeRelativeNext(string(decoded))
 	}
-	http.SetCookie(w, &http.Cookie{Name: "huabu_mcp_login_state", Value: "", Path: "/auth/callback", MaxAge: -1, HttpOnly: true, Secure: s.cfg.SecureCookie})
+	http.SetCookie(w, &http.Cookie{Name: "huabu_mcp_login_state", Value: "", Path: s.cfg.PublicPathPrefix() + "/auth/callback", MaxAge: -1, HttpOnly: true, Secure: s.cfg.SecureCookie})
 
 	now := s.now()
 	payload, err := VerifyBridgeTicket(ticket, s.cfg.BridgeSecret, now)

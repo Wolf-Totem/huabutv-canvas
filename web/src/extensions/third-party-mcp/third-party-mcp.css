@@ -1,8 +1,9 @@
 .huabu-mcp-page {
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 20px 8px 48px;
-    color: var(--foreground);
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 20px 28px 56px;
+    color: var(--user-ink);
 }
 
 .huabu-mcp-hero {
@@ -11,7 +12,11 @@
     align-items: center;
     text-align: center;
     gap: 12px;
-    padding: 12px 0 28px;
+    padding: 16px 24px 28px;
+    margin-bottom: 18px;
+    border-radius: 20px;
+    border: 1px solid var(--jm-border);
+    background: radial-gradient(65% 80% at 50% -10%, rgba(6, 214, 232, 0.14), transparent 72%), var(--jm-surface);
 }
 
 .huabu-mcp-pill {
@@ -78,10 +83,10 @@
 }
 
 .huabu-mcp-card {
-    background: var(--card-surface);
-    border: 1px solid var(--border);
-    border-radius: var(--r-2xl);
-    padding: 20px;
+    background: var(--jm-surface);
+    border: 1px solid var(--jm-border);
+    border-radius: 20px;
+    padding: 22px 24px;
 }
 
 .huabu-mcp-setup-head {

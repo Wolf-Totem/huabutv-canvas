@@ -419,8 +419,9 @@ func validatedMCPCallbackURL(rawRedirect, publicBase string) (*url.URL, error) {
 	if strings.TrimSpace(rawRedirect) == "" {
 		return url.Parse(publicBase + "/auth/callback")
 	}
+	expectedPath := strings.TrimRight(base.Path, "/") + "/auth/callback"
 	target, err := url.Parse(strings.TrimSpace(rawRedirect))
-	if err != nil || target.Scheme != base.Scheme || !strings.EqualFold(target.Host, base.Host) || target.Path != "/auth/callback" {
+	if err != nil || target.Scheme != base.Scheme || !strings.EqualFold(target.Host, base.Host) || target.Path != expectedPath {
 		return nil, errors.New("不允许跳转到未授权的 MCP 回调地址")
 	}
 	return target, nil

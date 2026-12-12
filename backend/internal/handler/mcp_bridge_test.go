@@ -46,6 +46,20 @@ func TestMCPBridgeDormantAndSecurityBoundaries(t *testing.T) {
 		t.Fatalf("unauthenticated authorize status=%d loc=%q", rec.Code, rec.Header().Get("Location"))
 	}
 
+	// Sub-path mounted MCP base URL also validates exact callback path.
+	t.Setenv("CANVAS_MCP_PUBLIC_BASE_URL", "https://app.huabutv.com/mcp-service")
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/mcp-bridge/authorize?redirect=https://app.huabutv.com/mcp-service/auth/callback&state=sub", nil))
+	if rec.Code != http.StatusFound || !strings.HasPrefix(rec.Header().Get("Location"), "/login?next=") {
+		t.Fatalf("sub-path authorize status=%d loc=%q", rec.Code, rec.Header().Get("Location"))
+	}
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/mcp-bridge/authorize?redirect=https://app.huabutv.com/auth/callback&state=sub", nil))
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("sub-path wrong callback status=%d, want 400", rec.Code)
+	}
+	t.Setenv("CANVAS_MCP_PUBLIC_BASE_URL", "https://mcp.huabu.app")
+
 	// Missing secret -> 401.
 	req := httptest.NewRequest(http.MethodGet, "/api/internal/mcp-bridge/account", nil)
 	req.Header.Set("X-MCP-User-ID", "u-1")

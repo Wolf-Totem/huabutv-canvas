@@ -1879,7 +1879,7 @@ export default function CreatePage() {
                             )}
                             {workspaceTeamId ? <CreationRecentCanvases onRequireLogin={() => openAuth()} /> : null}
                             {!workspaceTeamId && effectiveHomeHallMode === "both" ? (
-                                <div className="mx-auto mt-8 flex w-[min(1480px,calc(100%-32px))] items-center justify-between gap-3">
+                                <div className="mt-8 flex w-full items-center justify-between gap-3">
                                     <SegmentedControl
                                         ariaLabel="切换发现广场与灵感大厅"
                                         value={bothActiveHall}

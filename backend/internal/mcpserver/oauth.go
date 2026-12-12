@@ -86,8 +86,9 @@ func (s *Server) handleOAuthAuthorize(w http.ResponseWriter, r *http.Request) {
 	}
 	sess, err := s.readSession(r)
 	if err != nil {
-		next := r.URL.RequestURI()
-		http.Redirect(w, r, "/auth/login?next="+url.QueryEscape(next), http.StatusFound)
+		prefix := s.cfg.PublicPathPrefix()
+		next := prefix + r.URL.RequestURI()
+		http.Redirect(w, r, prefix+"/auth/login?next="+url.QueryEscape(next), http.StatusFound)
 		return
 	}
 

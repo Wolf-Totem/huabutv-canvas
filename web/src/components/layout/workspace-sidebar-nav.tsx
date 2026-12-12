@@ -58,14 +58,33 @@ const COLLAPSED_TITLE_KEYS: Record<string, string> = {
     tasks: "nav.collapsed.tasks",
 };
 
+// 每个导航入口的彩色图标语义色调（对标即梦 AI 彩色图标视觉识别体系）。
+type NavIconTone = "cyan" | "emerald" | "violet" | "blue" | "coral" | "amber" | "rose" | "sky" | "lime" | "teal" | "indigo" | "orange";
+
+const NAV_ICON_TONES: Record<string, NavIconTone> = {
+    home: "cyan",
+    "toolbox-image": "emerald",
+    "toolbox-video": "violet",
+    canvas: "blue",
+    projects: "coral",
+    assets: "amber",
+    ecommerce: "rose",
+    skills: "sky",
+    plugins: "lime",
+    mcp: "teal",
+    tasks: "indigo",
+    teams: "orange",
+    "team-members": "blue",
+    "team-wallet": "amber",
+};
+
 function toolItem(slug: NavigationToolSlug, to: string, t: TFunction): WorkspaceNavItem {
     const tool = navigationTools.find((item) => item.slug === slug);
     return { id: slug, title: tool ? t(tool.labelKey) : slug, icon: tool?.icon, to };
 }
 
 function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boolean): { groups: WorkspaceNavGroup[]; footer: WorkspaceNavItem[] } {
-    // 对标即梦 AI 左侧极简高频导航：探索 / 图片 / 视频 / 画布 / 短剧 / 资产放一级主栏；
-    // 电商、技能、插件、三方 MCP、历史与团队收敛在二级工具分组（窄栏下通过“工具”浮层一键触达）。
+    // 对标即梦 AI 左侧导航：以清晰横杆划分「核心创作」与「生态扩展工具」两组，配合彩色图标与高亮清晰字体。
     const groups: WorkspaceNavGroup[] = [
         {
             items: [
@@ -217,33 +236,34 @@ function NavItem({
     }, [isActive, hasChildren]);
 
     const Icon = item.icon;
+    const iconTone = NAV_ICON_TONES[item.id] ?? "cyan";
     const rowStyle = !collapsed && level ? ({ paddingLeft: `${level * 12 + 8}px` } as CSSProperties) : undefined;
 
     const collapsedTitle = item.collapsedTitle ?? (COLLAPSED_TITLE_KEYS[item.id] ? t(COLLAPSED_TITLE_KEYS[item.id]) : item.title.slice(0, 2));
     const rowContent = (
         <>
-            <span className="app-workspace-nav-main flex min-w-0 items-center gap-2">
+            <span className="app-workspace-nav-main flex min-w-0 items-center gap-2.5">
                 {Icon ? (
-                    <span className="app-workspace-nav-icon" aria-hidden>
-                        <Icon className="size-4 shrink-0" strokeWidth={1.65} />
+                    <span className="app-workspace-nav-icon jm-nav-icon-badge" data-tone={iconTone} aria-hidden>
+                        <Icon className="size-4 shrink-0" strokeWidth={1.9} />
                     </span>
                 ) : (
-                    <span className="size-1.5 shrink-0 rounded-full bg-current opacity-40" aria-hidden />
+                    <span className="size-1.5 shrink-0 rounded-full bg-current opacity-60" aria-hidden />
                 )}
                 <span className="app-workspace-nav-title truncate">{collapsed ? collapsedTitle : item.title}</span>
             </span>
             <span className="app-workspace-nav-meta flex shrink-0 items-center gap-2">
                 {item.shortcut ? <Kbd className="hidden group-hover:inline-flex">{item.shortcut}</Kbd> : null}
-                {item.badge !== undefined ? <span className="flex min-w-5 items-center justify-center rounded-full bg-primary/10 px-2 py-0.5 text-[var(--fs-tiny)] font-medium tabular-nums text-primary">{item.badge}</span> : null}
-                {hasChildren ? <ChevronRight className={cn("size-3.5 shrink-0 text-foreground/40 transition-transform duration-200", isOpen && "rotate-90")} strokeWidth={2} /> : null}
+                {item.badge !== undefined ? <span className="jm-nav-new-pill">{item.badge}</span> : null}
+                {hasChildren ? <ChevronRight className={cn("size-3.5 shrink-0 text-[var(--user-ink-muted)] transition-transform duration-200", isOpen && "rotate-90")} strokeWidth={2} /> : null}
             </span>
         </>
     );
 
     const rowClassName = cn(
-        "app-workspace-nav-link group relative isolate flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--r-md)] px-3 py-2 text-[var(--fs-body)] transition-[color,transform] duration-200 select-none",
+        "app-workspace-nav-link jm-nav-link group relative isolate flex min-h-10 w-full items-center justify-between gap-2 rounded-[11px] px-2.5 py-2 text-[13.5px] transition-[background-color,color] duration-150 select-none",
         collapsed && "is-collapsed",
-        isActive ? "is-active font-medium" : "text-foreground/62 hover:bg-surface-hover hover:text-foreground",
+        isActive ? "is-active font-semibold" : "font-medium",
     );
     const activePill = isActive ? <motion.span layoutId="workspace-nav-active-pill" className="app-workspace-nav-active-pill" aria-hidden transition={reducedMotion ? { duration: 0 } : aceternityMotion.spring.dock} /> : null;
 
@@ -317,17 +337,27 @@ function NavItem({
     );
 }
 
-function NavGroup({ group, activeId, onNavigate, onOpenSearch, onLogout, collapsed }: { group: WorkspaceNavGroup; activeId: string; onNavigate: () => void; onOpenSearch: () => void; onLogout: () => void; collapsed: boolean }) {
+function NavGroup({
+    group,
+    groupIndex,
+    activeId,
+    onNavigate,
+    onOpenSearch,
+    onLogout,
+    collapsed,
+}: {
+    group: WorkspaceNavGroup;
+    groupIndex: number;
+    activeId: string;
+    onNavigate: () => void;
+    onOpenSearch: () => void;
+    onLogout: () => void;
+    collapsed: boolean;
+}) {
     const hasActive = group.items.some((item) => item.id === activeId || (item.id === "settings" && activeId.startsWith("settings:")));
-    const [isOpen, setIsOpen] = useState(true);
-
-    // 激活项所在分组自动展开，保证当前位置可见。
-    useEffect(() => {
-        if (hasActive) setIsOpen(true);
-    }, [hasActive]);
 
     const content = (
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-1">
             {group.items.map((item) => (
                 <NavItem key={item.id} item={item} activeId={activeId} onSelect={onNavigate} onOpenSearch={onOpenSearch} onLogout={onLogout} collapsed={collapsed} />
             ))}
@@ -336,23 +366,27 @@ function NavGroup({ group, activeId, onNavigate, onOpenSearch, onLogout, collaps
 
     const [toolsPopoverOpen, setToolsPopoverOpen] = useState(false);
 
-    // 窄栏（即梦模式）下将二级工具收敛为一个「更多」浮层按钮，保持极简视觉又保留全部入口。
+    // 窄栏（即梦模式）下用清晰横杆分隔核心导航与「更多」扩展工具浮层。
     if (collapsed && group.heading && group.items.length > 0) {
         return (
-            <div className="app-workspace-nav-group flex shrink-0 flex-col items-center pt-1" data-nav-group-heading={group.heading}>
+            <div className="app-workspace-nav-group flex shrink-0 flex-col items-center" data-nav-group-heading={group.heading}>
+                <div className="jm-sidebar-divider is-collapsed" role="separator" aria-hidden="true" />
                 <ShadcnPopover open={toolsPopoverOpen} onOpenChange={setToolsPopoverOpen}>
                     <ShadcnPopoverTrigger asChild>
                         <button type="button" className={cn("jm-rail-item", hasActive && "is-active")} aria-label={group.heading} title={group.heading}>
-                            <Grid2x2 className="size-4 shrink-0" strokeWidth={1.7} />
+                            <span className="jm-nav-icon-badge" data-tone="sky" aria-hidden="true">
+                                <Grid2x2 className="size-4 shrink-0" strokeWidth={1.9} />
+                            </span>
                             <span>更多</span>
                         </button>
                     </ShadcnPopoverTrigger>
-                    <ShadcnPopoverContent side="right" align="start" sideOffset={12} className="w-56 p-2">
-                        <div className="mb-1.5 px-2 text-[11px] font-medium text-[var(--user-ink-soft)]">{group.heading}</div>
-                        <div className="flex flex-col gap-0.5">
+                    <ShadcnPopoverContent side="right" align="start" sideOffset={12} className="w-60 p-2">
+                        <div className="mb-1.5 px-2.5 text-xs font-semibold text-[var(--user-ink)]">{group.heading}</div>
+                        <div className="flex flex-col gap-1">
                             {group.items.map((item) => {
                                 const ItemIcon = item.icon;
                                 const active = activeId === item.id;
+                                const tone = NAV_ICON_TONES[item.id] ?? "cyan";
                                 return item.to ? (
                                     <Link
                                         key={item.id}
@@ -364,7 +398,11 @@ function NavGroup({ group, activeId, onNavigate, onOpenSearch, onLogout, collaps
                                         }}
                                         onPointerEnter={() => preloadWorkspaceRoute(item.to!)}
                                     >
-                                        {ItemIcon ? <ItemIcon className="size-4 shrink-0" strokeWidth={1.7} /> : null}
+                                        {ItemIcon ? (
+                                            <span className="jm-nav-icon-badge" data-tone={tone} aria-hidden="true">
+                                                <ItemIcon className="size-4 shrink-0" strokeWidth={1.9} />
+                                            </span>
+                                        ) : null}
                                         <span className="truncate">{item.title}</span>
                                     </Link>
                                 ) : null;
@@ -376,22 +414,11 @@ function NavGroup({ group, activeId, onNavigate, onOpenSearch, onLogout, collaps
         );
     }
 
-    // 无标题分组（核心导航入口）常驻展示，不做折叠。
-    if (!group.heading || collapsed) {
-        return (
-            <div className="app-workspace-nav-group flex shrink-0 flex-col" data-nav-group-heading={group.heading || ""}>
-                {content}
-            </div>
-        );
-    }
-
+    // 展开态与无标题分组：直接以明显横杆清晰分隔分类，所有入口常驻直达、亮字体高可读。
     return (
-        <div className="app-workspace-nav-group flex shrink-0 flex-col" data-nav-group-heading={group.heading}>
-            <button type="button" onClick={() => setIsOpen((open) => !open)} aria-expanded={isOpen} className="app-workspace-nav-group-toggle select-none">
-                <span className="app-workspace-nav-group-label">{group.heading}</span>
-                <ChevronRight className={cn("size-3.5 shrink-0 text-foreground/35 transition-transform duration-200", isOpen && "rotate-90")} strokeWidth={2} />
-            </button>
-            {isOpen ? <div className="min-h-0 pt-1">{content}</div> : null}
+        <div className="app-workspace-nav-group flex shrink-0 flex-col" data-nav-group-heading={group.heading || ""}>
+            {groupIndex > 0 ? <div className="jm-sidebar-divider" role="separator" aria-hidden="true" /> : null}
+            {content}
         </div>
     );
 }
@@ -476,10 +503,15 @@ export function WorkspaceSidebarNav({ collapsed, onNavigate, onOpenSearch, onExp
                     <div ref={sectionsRef} className="app-workspace-sidebar-sections">
                         <nav className="app-workspace-sidebar-navigation" aria-label={t("nav.sections.create")}>
                             {groups.map((group, index) => (
-                                <NavGroup key={index} group={group} activeId={activeId} onNavigate={onNavigate} onOpenSearch={onOpenSearch} onLogout={() => void handleLogout()} collapsed={collapsed} />
+                                <NavGroup key={index} group={group} groupIndex={index} activeId={activeId} onNavigate={onNavigate} onOpenSearch={onOpenSearch} onLogout={() => void handleLogout()} collapsed={collapsed} />
                             ))}
                         </nav>
-                        {!collapsed && user && !teamId ? <WorkspaceSidebarHistory key={user.id} userId={user.id} onNavigate={onNavigate} /> : null}
+                        {!collapsed && user && !teamId ? (
+                            <>
+                                <div className="jm-sidebar-divider" role="separator" aria-hidden="true" />
+                                <WorkspaceSidebarHistory key={user.id} userId={user.id} onNavigate={onNavigate} />
+                            </>
+                        ) : null}
                     </div>
                 </div>
             </LayoutGroup>
