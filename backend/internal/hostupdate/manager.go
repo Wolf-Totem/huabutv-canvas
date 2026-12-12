@@ -72,7 +72,7 @@ type Manager struct {
 func NewManager(config Config) (*Manager, error) {
 	config.Repository = strings.TrimSpace(config.Repository)
 	if config.Repository == "" {
-		config.Repository = "ddcat-ai/open-ai-canvas"
+		config.Repository = "Wolf-Totem/huabutv-canvas"
 	}
 	if config.InstallDir == "" {
 		config.InstallDir = "/opt/open-ai-canvas"
@@ -290,7 +290,7 @@ func (m *Manager) runUpdate(fromVersion, targetVersion string, sources Sources) 
 
 	m.setPhase(PhasePulling, "拉取目标版本镜像："+sources.description())
 	targetImages := sources.images(m.config.Repository, targetVersion)
-	if err := m.composeWithImages(nextCompose, targetVersion, targetImages, m.config.StepTimeout, nil, "pull", "backend", "web", "yingce-agent"); err != nil {
+	if err := m.composeWithImages(nextCompose, targetVersion, targetImages, m.config.StepTimeout, nil, "pull", "backend", "web", "huabutv-agent"); err != nil {
 		m.failWithoutRollback(PhaseFailed, err)
 		return
 	}
@@ -301,7 +301,7 @@ func (m *Manager) runUpdate(fromVersion, targetVersion string, sources Sources) 
 	}
 
 	m.setPhase(PhaseDraining, "停止 Web、Backend 与 Agent，等待后台任务优雅退出")
-	if err := m.compose(m.composePath(), fromVersion, m.config.StepTimeout, nil, "stop", "web", "backend", "yingce-agent"); err != nil {
+	if err := m.compose(m.composePath(), fromVersion, m.config.StepTimeout, nil, "stop", "web", "backend", "huabutv-agent"); err != nil {
 		m.failBeforeMigration(err, fromVersion)
 		return
 	}
@@ -395,7 +395,7 @@ func (m *Manager) failWithoutRollback(phase Phase, err error) {
 
 // 迁移前只有容器被停止，恢复旧容器即可，不能恢复更早的数据库快照。
 func (m *Manager) failBeforeMigration(cause error, version string) {
-	err := m.compose(m.composePath(), version, m.config.StepTimeout, nil, "start", "backend", "yingce-agent", "web")
+	err := m.compose(m.composePath(), version, m.config.StepTimeout, nil, "start", "backend", "huabutv-agent", "web")
 	if err == nil {
 		err = m.verifyHealthy(version)
 	}
@@ -438,7 +438,7 @@ func (m *Manager) runRollback(targetVersion string, backup Backup, automatic boo
 
 func (m *Manager) restorePreviousVersion(targetVersion string, backup Backup) error {
 	// 只有前置恢复全部成功，才允许旧服务接触恢复后的数据库。
-	if err := m.compose(m.composePath(), targetVersion, 5*time.Minute, nil, "stop", "web", "backend", "yingce-agent"); err != nil {
+	if err := m.compose(m.composePath(), targetVersion, 5*time.Minute, nil, "stop", "web", "backend", "huabutv-agent"); err != nil {
 		return fmt.Errorf("停止待回退服务：%w", err)
 	}
 	if err := replaceFile(m.previousComposePath(), m.composePath(), 0o600); err != nil {

@@ -87,7 +87,7 @@ async function run() {
 
   // 父进程拥有目录生命周期，SIGKILL/OOM 后也能回收。路径只来自受控环境，
   // 不接受请求里的路径；SDK 不读取宿主 HOME 或项目配置。
-  const runDir = process.env.YINGCE_AGENT_RUN_DIR;
+  const runDir = process.env.HUABUTV_AGENT_RUN_DIR || process.env.YINGCE_AGENT_RUN_DIR;
   if (!runDir || !isAbsolute(runDir)) throw new Error("Agent runtime requires a parent-owned temporary directory");
   const directoryInfo = await lstat(runDir);
   if (!directoryInfo.isDirectory() || directoryInfo.isSymbolicLink() || (directoryInfo.mode & 0o077) || (process.getuid && directoryInfo.uid !== process.getuid())) {

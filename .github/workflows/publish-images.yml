@@ -105,7 +105,7 @@ jobs:
             platforms: linux/arm64
             runner: ubuntu-24.04-arm
           - image: huabutv-canvas-agent
-            dockerfile: yingce-agent/Dockerfile
+            dockerfile: huabutv-agent/Dockerfile
             arch: multi
             platforms: linux/amd64,linux/arm64
             runner: ubuntu-24.04

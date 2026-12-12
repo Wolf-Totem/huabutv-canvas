@@ -32,6 +32,7 @@ export function AuthPanel({ view, onViewChange, next, onAuthenticated, variant }
     // 登录与注册是同一个表单；/register 仍保留给推广链接，打开的也是一体表单。
     const themeLoginTitle = useThemePack()?.copy?.loginTitle;
     const title = wechatRegistration ? t("auth.wechat.completeTitle", { defaultValue: "完成微信注册" }) : view === "recovery" ? t("auth.panel.recoveryTitle") : themeLoginTitle || t("auth.panel.loginTitle", { brand });
+    const subtitle = view === "recovery" ? t("auth.panel.recoveryDescription") : !wechatRegistration ? t("auth.panel.tagline") : "";
     const formProps = { settings, next, onAuthenticated, onViewChange };
 
     return (
@@ -40,7 +41,7 @@ export function AuthPanel({ view, onViewChange, next, onAuthenticated, variant }
                 <h2 id={titleId} className="auth-panel-title">
                     {title}
                 </h2>
-                {view === "recovery" ? <p className="auth-panel-description">{t("auth.panel.recoveryDescription")}</p> : null}
+                {subtitle ? <p className="auth-panel-description">{subtitle}</p> : null}
             </header>
             <div key={view} className="auth-panel-body">
                 {wechatRegistration ? (

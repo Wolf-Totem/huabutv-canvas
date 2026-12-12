@@ -6,9 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { createAgentServer } from "../../../yingce-agent/server.mjs";
-import { RunDirectories } from "../../../yingce-agent/run-directories.mjs";
-import { SessionAdmission } from "../../../yingce-agent/session-admission.mjs";
+import { createAgentServer } from "../../../huabutv-agent/server.mjs";
+import { RunDirectories } from "../../../huabutv-agent/run-directories.mjs";
+import { SessionAdmission } from "../../../huabutv-agent/session-admission.mjs";
 
 const token = "test-".repeat(8);
 const runtime = fileURLToPath(new URL("./agent-runtime.mjs", import.meta.url));

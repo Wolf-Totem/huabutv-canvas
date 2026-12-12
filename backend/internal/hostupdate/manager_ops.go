@@ -261,12 +261,12 @@ type deploymentImages struct {
 }
 
 func immutableImageRefs(repository, version string) deploymentImages {
-	owner := strings.SplitN(repository, "/", 2)[0]
+	owner := strings.ToLower(strings.SplitN(repository, "/", 2)[0])
 	tag := strings.TrimPrefix(version, "v")
 	return deploymentImages{
-		backend: "ghcr.io/" + owner + "/open-ai-canvas-backend:" + tag,
-		web:     "ghcr.io/" + owner + "/open-ai-canvas-web:" + tag,
-		agent:   "ghcr.io/" + owner + "/open-ai-canvas-yingce-agent:" + tag,
+		backend: "ghcr.io/" + owner + "/huabutv-canvas-backend:" + tag,
+		web:     "ghcr.io/" + owner + "/huabutv-canvas-web:" + tag,
+		agent:   "ghcr.io/" + owner + "/huabutv-canvas-agent:" + tag,
 	}
 }
 
@@ -298,7 +298,7 @@ func (m *Manager) composeWithImages(composePath, imageTag string, images deploym
 	if err != nil {
 		return err
 	}
-	for _, key := range []string{"CANVAS_BACKEND_IMAGE", "CANVAS_WEB_IMAGE", "CANVAS_YINGCE_AGENT_IMAGE"} {
+	for _, key := range []string{"CANVAS_BACKEND_IMAGE", "CANVAS_WEB_IMAGE", "CANVAS_HUABUTV_AGENT_IMAGE", "CANVAS_YINGCE_AGENT_IMAGE"} {
 		if value := values[key]; value != "" {
 			environment = append(environment, key+"="+value)
 		}
@@ -349,6 +349,10 @@ func (m *Manager) writeComposeEnvOverride(images deploymentImages) (string, erro
 		return "", err
 	}
 	if err := setEnvValue(path, "CANVAS_WEB_IMAGE", images.web); err != nil {
+		cleanup()
+		return "", err
+	}
+	if err := setEnvValue(path, "CANVAS_HUABUTV_AGENT_IMAGE", images.agent); err != nil {
 		cleanup()
 		return "", err
 	}
@@ -405,6 +409,9 @@ func setDeploymentImages(path, version string, images deploymentImages) error {
 	if err := setEnvValue(path, "CANVAS_WEB_IMAGE", images.web); err != nil {
 		return err
 	}
+	if err := setEnvValue(path, "CANVAS_HUABUTV_AGENT_IMAGE", images.agent); err != nil {
+		return err
+	}
 	if err := setEnvValue(path, "CANVAS_YINGCE_AGENT_IMAGE", images.agent); err != nil {
 		return err
 	}
@@ -416,14 +423,14 @@ func ensureAgentToken(path string) error {
 	if err != nil {
 		return err
 	}
-	if len(strings.TrimSpace(values["YINGCE_AGENT_TOKEN"])) >= 32 {
+	if len(strings.TrimSpace(values["HUABUTV_AGENT_TOKEN"])) >= 32 || len(strings.TrimSpace(values["YINGCE_AGENT_TOKEN"])) >= 32 {
 		return nil
 	}
 	token := make([]byte, 32)
 	if _, err := rand.Read(token); err != nil {
 		return fmt.Errorf("生成 Agent 服务凭证：%w", err)
 	}
-	return setEnvValue(path, "YINGCE_AGENT_TOKEN", hex.EncodeToString(token))
+	return setEnvValue(path, "HUABUTV_AGENT_TOKEN", hex.EncodeToString(token))
 }
 
 func (m *Manager) createBackup(version string) (Backup, error) {

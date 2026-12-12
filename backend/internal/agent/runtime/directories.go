@@ -32,12 +32,15 @@ type runDirectory struct {
 }
 
 func createRunDirectory() (*runDirectory, error) {
-	root := os.Getenv("YINGCE_AGENT_TEMP_DIR")
+	root := os.Getenv("HUABUTV_AGENT_TEMP_DIR")
 	if root == "" {
-		root = filepath.Join(os.TempDir(), "yingce-agent-runs")
+		root = os.Getenv("YINGCE_AGENT_TEMP_DIR")
+	}
+	if root == "" {
+		root = filepath.Join(os.TempDir(), "huabutv-agent-runs")
 	}
 	if !filepath.IsAbs(root) {
-		return nil, errors.New("YINGCE_AGENT_TEMP_DIR must be absolute")
+		return nil, errors.New("HUABUTV_AGENT_TEMP_DIR must be absolute")
 	}
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		return nil, err

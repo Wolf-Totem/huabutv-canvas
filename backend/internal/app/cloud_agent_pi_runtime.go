@@ -5,8 +5,8 @@ import (
 	"os"
 	"strings"
 
+	"huabutv/backend/internal/agent/huabutvagent"
 	agentruntime "huabutv/backend/internal/agent/runtime"
-	"huabutv/backend/internal/agent/yingceagent"
 )
 
 // These aliases keep the app coordinator's request shape stable while the
@@ -42,8 +42,15 @@ func runCloudAgentPi(ctx context.Context, request cloudAgentPiProcessRequest, br
 		Features: request.Features, Tools: request.Tools,
 		Compaction: request.Compaction, Permissions: request.Permissions, Model: request.Model,
 	}
-	if endpoint := strings.TrimSpace(os.Getenv("YINGCE_AGENT_URL")); endpoint != "" {
-		return yingceagent.Run(ctx, endpoint, os.Getenv("YINGCE_AGENT_TOKEN"), os.Getenv("YINGCE_AGENT_BRIDGE_HOST"), runtimeRequest, agentruntime.Bridge(bridge))
+	if endpoint := agentEnvValue("HUABUTV_AGENT_URL", "YINGCE_AGENT_URL"); endpoint != "" {
+		return huabutvagent.Run(ctx, endpoint, agentEnvValue("HUABUTV_AGENT_TOKEN", "YINGCE_AGENT_TOKEN"), agentEnvValue("HUABUTV_AGENT_BRIDGE_HOST", "YINGCE_AGENT_BRIDGE_HOST"), runtimeRequest, agentruntime.Bridge(bridge))
 	}
 	return agentruntime.Run(ctx, runtimeRequest, agentruntime.Bridge(bridge))
+}
+
+func agentEnvValue(primary, legacy string) string {
+	if value := strings.TrimSpace(os.Getenv(primary)); value != "" {
+		return value
+	}
+	return strings.TrimSpace(os.Getenv(legacy))
 }

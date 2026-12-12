@@ -2,8 +2,8 @@
 
 set -Eeuo pipefail
 
-INSTALL_DIR="${INSTALL_DIR:-/opt/open-ai-canvas}"
-REPOSITORY="${REPOSITORY:-ddcat-ai/open-ai-canvas}"
+INSTALL_DIR="${INSTALL_DIR:-/opt/huabutv-canvas}"
+REPOSITORY="${REPOSITORY:-Wolf-Totem/huabutv-canvas}"
 SOCKET_DIR="${CANVAS_UPDATER_SOCKET_DIR:-/run/open-ai-canvas-updater}"
 UPDATER_BIN="/usr/local/bin/open-ai-canvas-host-updater"
 UPDATER_ENV="/etc/open-ai-canvas-updater.env"

@@ -53,7 +53,7 @@ type ProcessRequest struct {
 
 // BridgeServer is the per-run callback endpoint. The Node runtime calls it for
 // model, tool, and event steps. Authorization is the bearer token; binding can
-// be loopback for the embedded process or the container network for yingce-agent.
+// be loopback for the embedded process or the container network for huabutv-agent.
 type BridgeServer struct {
 	URL   string
 	Token string
@@ -100,6 +100,7 @@ func Run(ctx context.Context, request ProcessRequest, bridge Bridge) error {
 		"PATH=" + os.Getenv("PATH"),
 		"NODE_ENV=production",
 		"PI_OFFLINE=1",
+		"HUABUTV_AGENT_RUN_DIR=" + directory.path,
 		"YINGCE_AGENT_RUN_DIR=" + directory.path,
 		"HOME=" + directory.path,
 		"TMPDIR=" + directory.path,

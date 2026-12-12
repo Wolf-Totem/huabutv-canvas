@@ -7,29 +7,32 @@
 }
 
 .auth-panel.is-page {
-    padding: var(--space-8);
-    border-radius: var(--r-2xl);
+    padding: 36px 34px 32px;
+    border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+    border-radius: 22px;
     background: var(--auth-card-bg);
-    box-shadow: var(--elevation-card-hover);
+    box-shadow:
+        0 24px 64px -26px rgba(0, 0, 0, 0.48),
+        0 1px 0 0 color-mix(in srgb, var(--foreground) 5%, transparent) inset;
 }
 
 .auth-panel-header {
-    margin-bottom: var(--space-6);
+    margin-bottom: 24px;
 }
 
 .auth-panel-title {
     margin: 0;
-    font-size: var(--fs-title);
+    font-size: 24px;
     font-weight: 600;
-    letter-spacing: var(--ls-title);
-    line-height: var(--lh-heading);
+    letter-spacing: -0.025em;
+    line-height: 1.28;
 }
 
 .auth-panel-description {
-    margin: var(--space-2) 0 0;
+    margin: 8px 0 0;
     color: var(--auth-muted);
-    font-size: var(--fs-ui);
-    line-height: var(--lh-body);
+    font-size: 13.5px;
+    line-height: 1.55;
 }
 
 .auth-panel-body {
@@ -39,6 +42,7 @@
 @keyframes auth-panel-enter {
     from {
         opacity: 0;
+        transform: translateY(4px);
     }
 }
 
@@ -52,11 +56,53 @@
 .auth-form-fields {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: 14px;
 }
 
 .auth-form {
-    gap: var(--space-5);
+    gap: 18px;
+}
+
+/* 精致触感输入框与主按钮：保持明暗双主题与自定义皮肤高对比 */
+.auth-panel input:not([type="checkbox"]):not([type="radio"]) {
+    border-radius: 12px;
+    border-color: color-mix(in srgb, var(--foreground) 13%, transparent);
+    background: color-mix(in srgb, var(--foreground) 3.5%, var(--auth-card-bg));
+    font-size: 14px;
+    transition:
+        border-color 160ms ease-out,
+        background-color 160ms ease-out,
+        box-shadow 160ms ease-out;
+}
+
+.auth-panel input:not([type="checkbox"]):not([type="radio"]):hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--foreground) 24%, transparent);
+}
+
+.auth-panel input:not([type="checkbox"]):not([type="radio"]):focus {
+    border-color: color-mix(in srgb, var(--foreground) 42%, transparent);
+    background: color-mix(in srgb, var(--foreground) 5%, var(--auth-card-bg));
+}
+
+.auth-panel button[type="submit"] {
+    height: 44px;
+    border-radius: 12px;
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition:
+        transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 150ms ease-out,
+        box-shadow 180ms ease-out;
+}
+
+.auth-panel button[type="submit"]:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--foreground) 32%, transparent);
+}
+
+.auth-panel button[type="submit"]:active:not(:disabled) {
+    transform: translateY(0);
 }
 
 .auth-turnstile {
@@ -79,6 +125,10 @@
 }
 
 @media (max-width: 420px) {
+    .auth-panel.is-page {
+        padding: 28px 22px 24px;
+    }
+
     .auth-form-pair {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--space-4);
@@ -88,18 +138,18 @@
 /* --- 方式切换：下划线标签。选中只改颜色与下划线，不改字重。 --- */
 .auth-tabs {
     display: flex;
-    gap: var(--space-8);
+    gap: 24px;
     border-bottom: var(--control-border-width) solid var(--border);
 }
 
 .auth-tab {
     position: relative;
-    padding: 0 0 var(--space-3);
+    padding: 0 0 11px;
     border: 0;
     background: none;
     color: var(--auth-muted);
     cursor: pointer;
-    font-size: var(--fs-body);
+    font-size: 14px;
     font-weight: 500;
     line-height: 1.5;
     white-space: nowrap;
@@ -144,12 +194,14 @@
 .auth-code-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-3);
+    gap: 10px;
 }
 
 /* 倒计时文案长短不同，固定最小宽度避免输入框随秒数跳动。 */
 .auth-code-button {
     min-width: 120px;
+    height: 44px;
+    border-radius: 12px;
     font-variant-numeric: tabular-nums;
 }
 
@@ -157,7 +209,7 @@
 .auth-form-aside {
     display: flex;
     justify-content: flex-end;
-    margin-top: calc(var(--space-2) * -1);
+    margin-top: -4px;
 }
 
 .auth-form-link {
@@ -169,7 +221,7 @@
     color: var(--auth-muted);
     cursor: pointer;
     font: inherit;
-    font-size: var(--fs-caption);
+    font-size: 12.5px;
     transition: color var(--motion-instant) ease-out;
 }
 
@@ -204,7 +256,7 @@
 }
 
 .auth-form-switch {
-    font-size: var(--fs-ui);
+    font-size: 12.5px;
 }
 
 .auth-form-switch .auth-form-link {
@@ -213,7 +265,7 @@
 }
 
 .auth-form-legal {
-    font-size: var(--fs-caption);
+    font-size: 12px;
     line-height: var(--lh-body);
 }
 

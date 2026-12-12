@@ -1435,27 +1435,147 @@ html.dark .app-user-workspace .ant-select-selector {
     color: var(--user-ink);
 }
 
-/* ---------- 7. 登录与注册场景 & 纯黑双栏登录框 ---------- */
+/* ---------- 7. 登录与注册场景 & 影院暗房双栏登录框 ---------- */
 html.dark .auth-scene {
-    background: #0b0b0d;
+    background: #08090c;
+}
+
+.auth-scene .auth-scene-hero {
+    background: #090b10;
+    color: #f6f8fc;
+}
+
+.auth-scene .auth-scene-still {
+    transform: scale(1.01);
+    animation: auth-stage-fade 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.auth-scene .auth-scene-hero-overlay {
+    background: linear-gradient(180deg, rgba(8, 10, 14, 0.62) 0%, rgba(8, 10, 14, 0.14) 38%, rgba(8, 10, 14, 0.76) 74%, rgba(8, 10, 14, 0.94) 100%), linear-gradient(90deg, rgba(8, 10, 14, 0.18) 0%, transparent 65%);
+}
+
+.auth-scene .auth-scene-hero-title {
+    color: #f8f9fc;
+    text-wrap: balance;
+}
+
+.auth-scene .auth-scene-hero-muted {
+    color: rgba(235, 240, 248, 0.78);
 }
 
 .auth-scene .auth-scene-hero-control {
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(10, 12, 18, 0.62);
+    color: #f5f7fb;
+}
+
+.auth-scene .auth-scene-hero-control:hover {
+    background: rgba(16, 20, 28, 0.84);
+}
+
+.auth-scene-frame-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 11px;
     border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(11, 11, 13, 0.68);
-    color: #f5f5f7;
+    border-radius: 999px;
+    background: rgba(10, 12, 18, 0.56);
+    color: rgba(244, 246, 250, 0.86);
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    backdrop-filter: blur(10px);
+}
+
+.auth-scene-capabilities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.auth-scene-capability {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 999px;
+    background: rgba(12, 15, 22, 0.58);
+    color: rgba(245, 247, 252, 0.92);
+    font-size: 12px;
+    font-weight: 500;
+    backdrop-filter: blur(12px);
+}
+
+.auth-scene-reel {
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    max-width: 520px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.auth-scene-reel-thumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.auth-scene-reel-thumb {
+    width: 54px;
+    height: 31px;
+    padding: 0;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    border-radius: 6px;
+    background: #12151e;
+    cursor: pointer;
+    opacity: 0.62;
+    transition:
+        opacity 180ms ease-out,
+        border-color 180ms ease-out,
+        transform 180ms ease-out;
+}
+
+.auth-scene-reel-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.auth-scene-reel-thumb:hover {
+    opacity: 0.9;
+}
+
+.auth-scene-reel-thumb[data-active="true"] {
+    border-color: #ffffff;
+    opacity: 1;
+    transform: translateY(-1px);
+}
+
+.auth-scene-reel-thumb:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.auth-scene-reel-caption {
+    color: rgba(226, 232, 242, 0.78);
+    font-size: 12.5px;
 }
 
 .jm-auth-dialog {
-    border-radius: 18px;
-    border: 1px solid var(--jm-border-strong);
-    background: var(--jm-surface);
-    box-shadow: 0 28px 72px -26px rgba(0, 0, 0, 0.78);
-}
-
-.jm-auth-dialog-aside {
-    background: var(--jm-rail-bg);
-    border-right: 1px solid var(--jm-border);
+    border-radius: 22px;
+    border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+    background: var(--auth-card-bg);
+    box-shadow: 0 32px 84px -28px rgba(0, 0, 0, 0.76);
 }
 
 @media (max-width: 768px) {

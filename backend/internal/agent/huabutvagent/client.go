@@ -1,4 +1,4 @@
-package yingceagent
+package huabutvagent
 
 import (
 	"bytes"
@@ -25,7 +25,7 @@ type Status struct {
 func Inspect(ctx context.Context, endpoint string) (Status, error) {
 	endpoint = strings.TrimRight(strings.TrimSpace(endpoint), "/")
 	if endpoint == "" {
-		return Status{}, fmt.Errorf("YINGCE_AGENT_URL is empty")
+		return Status{}, fmt.Errorf("HUABUTV_AGENT_URL is empty")
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint+"/healthz", nil)
 	if err != nil {
@@ -37,7 +37,7 @@ func Inspect(ctx context.Context, endpoint string) (Status, error) {
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return Status{}, fmt.Errorf("yingce-agent health returned HTTP %d", response.StatusCode)
+		return Status{}, fmt.Errorf("huabutv-agent health returned HTTP %d", response.StatusCode)
 	}
 	var status Status
 	if err := json.NewDecoder(io.LimitReader(response.Body, 4096)).Decode(&status); err != nil {
@@ -50,10 +50,10 @@ func SetLimit(ctx context.Context, endpoint, serviceToken string, limit int) err
 	endpoint = strings.TrimRight(strings.TrimSpace(endpoint), "/")
 	serviceToken = strings.TrimSpace(serviceToken)
 	if endpoint == "" {
-		return fmt.Errorf("YINGCE_AGENT_URL is empty")
+		return fmt.Errorf("HUABUTV_AGENT_URL is empty")
 	}
 	if len(serviceToken) < 32 {
-		return fmt.Errorf("YINGCE_AGENT_TOKEN must contain at least 32 characters")
+		return fmt.Errorf("HUABUTV_AGENT_TOKEN must contain at least 32 characters")
 	}
 	payload, err := json.Marshal(map[string]int{"maxSessions": limit})
 	if err != nil {
@@ -72,12 +72,12 @@ func SetLimit(ctx context.Context, endpoint, serviceToken string, limit int) err
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		detail, _ := io.ReadAll(io.LimitReader(response.Body, 1024))
-		return fmt.Errorf("yingce-agent limit returned HTTP %d: %s", response.StatusCode, strings.TrimSpace(string(detail)))
+		return fmt.Errorf("huabutv-agent limit returned HTTP %d: %s", response.StatusCode, strings.TrimSpace(string(detail)))
 	}
 	return nil
 }
 
-// Run executes one Agent session on the independent yingce-agent service.
+// Run executes one Agent session on the independent huabutv-agent service.
 // The Go process keeps the bridge, billing, and tool execution. A configured
 // remote endpoint never falls back to an embedded Node process: doing so can
 // run the same step twice.
@@ -85,10 +85,10 @@ func Run(ctx context.Context, endpoint, serviceToken, bridgeHost string, request
 	endpoint = strings.TrimRight(strings.TrimSpace(endpoint), "/")
 	serviceToken = strings.TrimSpace(serviceToken)
 	if endpoint == "" {
-		return fmt.Errorf("YINGCE_AGENT_URL is empty")
+		return fmt.Errorf("HUABUTV_AGENT_URL is empty")
 	}
 	if len(serviceToken) < 32 {
-		return fmt.Errorf("YINGCE_AGENT_TOKEN must contain at least 32 characters")
+		return fmt.Errorf("HUABUTV_AGENT_TOKEN must contain at least 32 characters")
 	}
 	server, err := agentruntime.StartBridge("0.0.0.0:0", bridgeHost, bridge)
 	if err != nil {
@@ -109,12 +109,12 @@ func Run(ctx context.Context, endpoint, serviceToken, bridgeHost string, request
 	httpRequest.Header.Set("Content-Type", "application/json")
 	response, err := remoteClient.Do(httpRequest)
 	if err != nil {
-		return fmt.Errorf("call yingce-agent: %w", err)
+		return fmt.Errorf("call huabutv-agent: %w", err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		detail, _ := io.ReadAll(io.LimitReader(response.Body, 4096))
-		return fmt.Errorf("yingce-agent returned HTTP %d: %s", response.StatusCode, strings.TrimSpace(string(detail)))
+		return fmt.Errorf("huabutv-agent returned HTTP %d: %s", response.StatusCode, strings.TrimSpace(string(detail)))
 	}
 	return agentruntime.ReadOutput(response.Body)
 }

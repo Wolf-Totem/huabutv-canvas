@@ -16,7 +16,7 @@ function processAlive(pid) {
 }
 
 export class RunDirectories {
-  constructor({ root = process.env.YINGCE_AGENT_TEMP_DIR || join(tmpdir(), "yingce-agent-runs"), orphanTTL = 24 * 60 * 60 * 1000, onError = console.error } = {}) {
+  constructor({ root = process.env.HUABUTV_AGENT_TEMP_DIR || process.env.YINGCE_AGENT_TEMP_DIR || join(tmpdir(), "huabutv-agent-runs"), orphanTTL = 24 * 60 * 60 * 1000, onError = console.error } = {}) {
     this.root = root;
     this.orphanTTL = orphanTTL;
     this.onError = onError;
@@ -25,7 +25,7 @@ export class RunDirectories {
   }
 
   async initialize() {
-    if (!isAbsolute(this.root)) throw new Error("YINGCE_AGENT_TEMP_DIR must be absolute");
+    if (!isAbsolute(this.root)) throw new Error("HUABUTV_AGENT_TEMP_DIR must be absolute");
     await mkdir(this.root, { recursive: true, mode: 0o700 });
     const info = await lstat(this.root);
     if (!info.isDirectory() || info.isSymbolicLink() || (info.mode & 0o077) || (process.getuid && info.uid !== process.getuid())) {

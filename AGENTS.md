@@ -36,9 +36,9 @@ CANVAS_BACKEND_DATA_DIR=../.local/project-workbench-debug go run ./cmd/server
 cd web && bun run dev
 ```
 
-本地开发不设置 `YINGCE_AGENT_URL` 时，后端在本进程内启动 Node，无需单独启动 yingce-agent。
+本地开发不设置 `HUABUTV_AGENT_URL`（或 `YINGCE_AGENT_URL`）时，后端在本进程内启动 Node，无需单独启动 huabutv-agent。
 
-生产 Compose 设置 `YINGCE_AGENT_URL` 后只调用 yingce-agent 容器。远程服务失败时不要回退到内嵌进程，否则同一步可能执行两次。不要删除 `yingce-agent/` 或把它从发布流程里撤掉。
+生产 Compose 设置 `HUABUTV_AGENT_URL` 后只调用 huabutv-agent 容器。远程服务失败时不要回退到内嵌进程，否则同一步可能执行两次。不要删除 `huabutv-agent/` 或把它从发布流程里撤掉。
 
 ---
 
@@ -140,7 +140,7 @@ cd web && bun run dev
 - 会话中使用的临时文件统一放在仓库根目录的 `.local/tmp/`，包括临时脚本、生成的图片和视频、下载素材及中间产物。需要时创建该目录，用户明确指定存放位置时按其要求执行。
 - 宿主机开发：`backend/` 运行 `CANVAS_BACKEND_DATA_DIR=../.local/project-workbench-debug go run ./cmd/server`，`web/` 使用 Bun 和 Vite；不要用 pnpm/npm 覆盖同一套 `node_modules`，也不要提交 `pnpm-lock.yaml` 或 `package-lock.json`。Docker 热更新使用 `docker-compose.dev.yml`；本地构建运行使用 `docker-compose.local.yml`。
 - 部署 huabua 定制版，先按唯一手册核对有效 Compose、版本、持久卷和制品摘要，在隔离副本试还原并验证。全新纯官方部署才使用对应 Release、`docker-compose.deploy.yml` 和 Host Updater，按同一版本固定镜像及更新器。定制生产须保留防官方镜像覆盖的保护。
-- 生产 Compose 使用 `docker-compose.deploy.yml`（PostgreSQL、Redis、migrate、yingce-agent、backend、web）。源码构建可叠加 `docker-compose.build.yml`，但本地镜像不由 Host Updater 管理；`scripts/install-server.sh` 不安装更新器，不能当作在线更新安装入口。公网只暴露 web 的 `CANVAS_HTTP_PORT`（默认 `3000`），backend `8080` 留在 Compose 网络内。
+- 生产 Compose 使用 `docker-compose.deploy.yml`（PostgreSQL、Redis、migrate、huabutv-agent、backend、web）。源码构建可叠加 `docker-compose.build.yml`，但本地镜像不由 Host Updater 管理；`scripts/install-server.sh` 不安装更新器，不能当作在线更新安装入口。公网只暴露 web 的 `CANVAS_HTTP_PORT`（默认 `3000`），backend `8080` 留在 Compose 网络内。
 - 诊断已有部署时，依据实际 Compose 文件、容器镜像、数据库驱动、数据挂载和 Host Updater 状态分别报告。源码构建不等于 local，SQLite 不证明使用了 `docker-compose.local.yml`，自定义文件名也不证明采用了任何仓库编排。已有 SQLite/自定义部署须先备份、迁移和验证，再转为受管部署；不要直接覆盖原 Compose 或数据卷。
 - 默认不启动 dev server；只有用户明确要求浏览器预览或联调时才启动，并先确认端口、数据目录和现有进程。
 - 健康检查只能证明入口可用，不能替代登录、SSE、任务生成和资源访问验证。
@@ -179,7 +179,7 @@ cd web && bun run dev
 
 ### 二开与主程序更新（必须）
 
-1. 维护范围限汇付支付、请求协议和 R2 媒体分发。官方短剧、画布 AI Agent、独立 yingce-agent、MCP、推广和账户权限沿用主程序。代理分销与分镜直导的运行模块、路由、独立前端和部署脚本退出恢复清单。
+1. 维护范围限汇付支付、请求协议和 R2 媒体分发。官方短剧、画布 AI Agent、独立 huabutv-agent、MCP、推广和账户权限沿用主程序。代理分销与分镜直导的运行模块、路由、独立前端和部署脚本退出恢复清单。
 2. 先比较旧官方基线、清理后的定制树、新官方 Release。按官方 v1.9.0 处理新视频报价和预留，移除二开成本阶梯运行逻辑；历史订单按原快照保留。禁止重算旧账、改角色或批量改模型状态。
 3. 唯一操作更新手册是 `docs/plans/agent-platform-operations.md`。每次修改写明文件、符号、主程序调用点、插入位置、检查命令、恢复方法和验证结果，不另建相互冲突的更新手册。
 4. 用清理后工具 `scripts/customization/check-update.py`，从本次清理完成的定制树、相对纯官方提交新建 format 2 快照。拒绝使用或转换旧格式及清理前的补丁。复核路径和共享文件内容；仅恢复确认仍需的 MISSING/OVERWRITTEN，先 dry-run，REVIEW 按符号三方合并。

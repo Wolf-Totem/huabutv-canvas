@@ -1,4 +1,4 @@
-package yingceagent
+package huabutvagent
 
 import (
 	"bufio"
@@ -24,7 +24,7 @@ func TestRemoteRunCallsBridgeAndRejectsBadToken(t *testing.T) {
 	if !ok {
 		t.Fatal("locate test file")
 	}
-	serverPath := filepath.Clean(filepath.Join(filepath.Dir(source), "../../../../yingce-agent/server.mjs"))
+	serverPath := filepath.Clean(filepath.Join(filepath.Dir(source), "../../../../huabutv-agent/server.mjs"))
 	runtimePath := filepath.Join(t.TempDir(), "agent-runtime.mjs")
 	script := `
 let raw = "";
@@ -48,11 +48,11 @@ if (!response.ok) {
 	token := strings.Repeat("ab", 16)
 	cmd := exec.Command("node", serverPath)
 	cmd.Env = append(os.Environ(),
-		"YINGCE_AGENT_TOKEN="+token,
-		"YINGCE_AGENT_RUNTIME="+runtimePath,
+		"HUABUTV_AGENT_TOKEN="+token,
+		"HUABUTV_AGENT_RUNTIME="+runtimePath,
 		"PORT=0",
 		"MAX_CONCURRENT_SESSIONS=2",
-		"YINGCE_AGENT_TEMP_DIR="+filepath.Join(t.TempDir(), "runs"),
+		"HUABUTV_AGENT_TEMP_DIR="+filepath.Join(t.TempDir(), "runs"),
 	)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -71,10 +71,10 @@ if (!response.ok) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(line, "YINGCE_AGENT_READY ") {
+	if !strings.HasPrefix(line, "HUABUTV_AGENT_READY ") {
 		t.Fatalf("server did not report its port: %q", line)
 	}
-	endpoint := "http://127.0.0.1:" + strings.TrimSpace(strings.TrimPrefix(line, "YINGCE_AGENT_READY "))
+	endpoint := "http://127.0.0.1:" + strings.TrimSpace(strings.TrimPrefix(line, "HUABUTV_AGENT_READY "))
 
 	health, err := http.Get(endpoint + "/healthz")
 	if err != nil {

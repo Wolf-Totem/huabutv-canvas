@@ -290,7 +290,7 @@ func TestRollbackKeepsSuccessfulRecoveryContract(t *testing.T) {
 				t.Fatalf("unexpected recovery result: %+v", manager.state.Operation)
 			}
 			calls := rollbackCalls(t)
-			if !slices.Contains(calls[0].Args, "yingce-agent") {
+			if !slices.Contains(calls[0].Args, "huabutv-agent") {
 				t.Error("rollback did not stop the Agent runtime")
 			}
 			for _, call := range calls {

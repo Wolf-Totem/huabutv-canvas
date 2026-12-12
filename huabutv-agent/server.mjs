@@ -59,22 +59,22 @@ function sendError(response, error) {
 }
 
 export async function createAgentServer(options = {}) {
-  const serviceToken = options.token ?? process.env.YINGCE_AGENT_TOKEN ?? "";
-  if (serviceToken.length < 32) throw new Error("YINGCE_AGENT_TOKEN must contain at least 32 characters");
-  const runtimePath = options.runtimePath ?? process.env.YINGCE_AGENT_RUNTIME ?? "/app/agent-runtime/agent-runtime.mjs";
+  const serviceToken = options.token ?? process.env.HUABUTV_AGENT_TOKEN ?? process.env.YINGCE_AGENT_TOKEN ?? "";
+  if (serviceToken.length < 32) throw new Error("HUABUTV_AGENT_TOKEN must contain at least 32 characters");
+  const runtimePath = options.runtimePath ?? process.env.HUABUTV_AGENT_RUNTIME ?? process.env.YINGCE_AGENT_RUNTIME ?? "/app/agent-runtime/agent-runtime.mjs";
   const memoryMB = positiveInt(options.memoryMB ?? process.env.NODE_MAX_OLD_SPACE_SIZE, 512, 8192);
-  const sessionCap = Number(options.sessionCap ?? process.env.YINGCE_AGENT_SESSION_CAP ?? 64);
-  if (!Number.isInteger(sessionCap) || sessionCap < 1 || sessionCap > 64) throw new Error("YINGCE_AGENT_SESSION_CAP must be an integer from 1 to 64");
-  const bodyTimeout = options.bodyTimeout ?? positiveInt(process.env.YINGCE_AGENT_BODY_TIMEOUT_SECONDS, 30, 300) * 1000;
-  const killGrace = options.killGrace ?? positiveInt(process.env.YINGCE_AGENT_KILL_GRACE_SECONDS, 5, 60) * 1000;
+  const sessionCap = Number(options.sessionCap ?? process.env.HUABUTV_AGENT_SESSION_CAP ?? process.env.YINGCE_AGENT_SESSION_CAP ?? 64);
+  if (!Number.isInteger(sessionCap) || sessionCap < 1 || sessionCap > 64) throw new Error("HUABUTV_AGENT_SESSION_CAP must be an integer from 1 to 64");
+  const bodyTimeout = options.bodyTimeout ?? positiveInt(process.env.HUABUTV_AGENT_BODY_TIMEOUT_SECONDS ?? process.env.YINGCE_AGENT_BODY_TIMEOUT_SECONDS, 30, 300) * 1000;
+  const killGrace = options.killGrace ?? positiveInt(process.env.HUABUTV_AGENT_KILL_GRACE_SECONDS ?? process.env.YINGCE_AGENT_KILL_GRACE_SECONDS, 5, 60) * 1000;
   const directories = await new RunDirectories({
     root: options.tempRoot,
-    orphanTTL: options.orphanTTL ?? positiveInt(process.env.YINGCE_AGENT_ORPHAN_TTL_SECONDS, 86400, 604800) * 1000,
+    orphanTTL: options.orphanTTL ?? positiveInt(process.env.HUABUTV_AGENT_ORPHAN_TTL_SECONDS ?? process.env.YINGCE_AGENT_ORPHAN_TTL_SECONDS, 86400, 604800) * 1000,
   }).initialize();
   const gate = new SessionAdmission({
     limit: Math.min(positiveInt(options.maxSessions ?? process.env.MAX_CONCURRENT_SESSIONS, 8, 64), sessionCap),
-    maxQueue: positiveInt(options.maxQueue ?? process.env.YINGCE_AGENT_MAX_QUEUE, 64, 1024),
-    waitTimeout: options.waitTimeout ?? positiveInt(process.env.YINGCE_AGENT_QUEUE_TIMEOUT_SECONDS, 60, 600) * 1000,
+    maxQueue: positiveInt(options.maxQueue ?? process.env.HUABUTV_AGENT_MAX_QUEUE ?? process.env.YINGCE_AGENT_MAX_QUEUE, 64, 1024),
+    waitTimeout: options.waitTimeout ?? positiveInt(process.env.HUABUTV_AGENT_QUEUE_TIMEOUT_SECONDS ?? process.env.YINGCE_AGENT_QUEUE_TIMEOUT_SECONDS, 60, 600) * 1000,
   });
   const requests = new Set();
   const cleanups = new Set();
@@ -95,6 +95,7 @@ export async function createAgentServer(options = {}) {
         cwd: dirname(runtimePath),
         env: {
           PATH: process.env.PATH || "", NODE_ENV: "production", PI_OFFLINE: "1",
+          HUABUTV_AGENT_RUN_DIR: directory.path,
           YINGCE_AGENT_RUN_DIR: directory.path,
           HOME: directory.path, TMPDIR: directory.path,
         },
@@ -222,7 +223,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const service = await createAgentServer();
     service.server.listen(Number(process.env.PORT || 8081), "0.0.0.0", () => {
-      console.log(`YINGCE_AGENT_READY ${service.server.address().port}`);
+      console.log(`HUABUTV_AGENT_READY ${service.server.address().port}`);
     });
     for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => {
       service.close().then(() => { process.exitCode = 0; }, error => {
