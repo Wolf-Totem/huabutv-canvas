@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Check, Clapperboard, Copy, Image as ImageIcon, KeyRound, Layers, Pencil, RefreshCw, ShieldCheck, Sparkles, Trash2, Zap } from "lucide-react";
+import { Activity, ArrowRight, BookOpen, Check, Clapperboard, Copy, Image as ImageIcon, KeyRound, Layers, Pencil, Plug, RefreshCw, ShieldCheck, Sparkles, Trash2, Zap } from "lucide-react";
 
 import { WorkspacePage } from "@/components/layout/workspace-page";
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
@@ -14,7 +14,8 @@ import "./third-party-mcp.css";
 
 const MCP_PORTAL_QUERY_KEY = ["third-party-mcp-portal"] as const;
 
-type TutorialTab = "steps" | "tools" | "faq";
+type MainMcpTab = "connect" | "keys" | "usage" | "guide";
+type TutorialSubTab = "steps" | "tools" | "prompts" | "faq";
 
 const HIGHLIGHT_ICONS = {
     models: Zap,
@@ -33,14 +34,14 @@ function formatShortTime(raw?: string): string {
 export default function ThirdPartyMcpPage() {
     const { message } = useShadcnFeedback();
     const queryClient = useQueryClient();
-    const tutorialRef = useRef<HTMLElement | null>(null);
     const user = useUserStore((state) => state.user);
     const appearanceBrand = useAppearanceStore((state) => state.appearance.brandName);
     const brandName = appearanceBrand || getAppearanceBrandName();
 
+    const [activeTab, setActiveTab] = useState<MainMcpTab>("connect");
     const [clientId, setClientId] = useState<MCPClientId>("trae");
     const [authMode, setAuthMode] = useState<MCPAuthMode>("bearer");
-    const [tutorialTab, setTutorialTab] = useState<TutorialTab>("steps");
+    const [tutorialTab, setTutorialTab] = useState<TutorialSubTab>("steps");
     const [keyName, setKeyName] = useState("");
     const [dailyCredits, setDailyCredits] = useState<number>(200);
     const [rpmLimit, setRpmLimit] = useState<number>(10);
@@ -97,7 +98,7 @@ export default function ThirdPartyMcpPage() {
             setLatestToken(created.token);
             setKeyName("");
             setAuthMode("bearer");
-            message.success("专属密钥已生成，并自动填入上方接入配置");
+            message.success("专属密钥已生成，并自动填入「快速接入」配置中");
             void queryClient.invalidateQueries({ queryKey: MCP_PORTAL_QUERY_KEY });
         },
         onError: (err) => {
@@ -163,33 +164,60 @@ export default function ThirdPartyMcpPage() {
     const reservedCredits = data?.account?.reservedMicrocredits ? data.account.reservedCredits : "";
     const todaySpent = data?.todaySpentCredits ?? "0";
     const tokens = data?.tokens || [];
+    const activeTokenCount = useMemo(() => tokens.filter((item) => !item.revokedAt).length, [tokens]);
     const usage = data?.usage || [];
 
     return (
         <WorkspacePage>
             <div className="huabu-mcp-page">
-                <header className="huabu-mcp-hero">
-                    <span className="huabu-mcp-pill">
-                        <span className="huabu-mcp-pill-dot" aria-hidden />
-                        Remote MCP + OAuth 2.1 · 支持画布生图生视频与短剧制作
-                    </span>
-                    <h1 className="huabu-mcp-hero-title">第三方智能体 MCP，让你的 Agent 开始创作</h1>
-                    <p className="huabu-mcp-hero-desc">
-                        通过标准远程 MCP 与 OAuth 2.1 协议，让 Trae、WorkBuddy、Qoder、Cherry Studio、Codex、Claude Code、Cursor、Antigravity 与 OpenClaw 直接调用你的「{resolvedBrand}」账号生图、生视频、读写资产库并协作制作短剧。
-                    </p>
-                    <div className="huabu-mcp-endpoint-bar">
-                        <span className="huabu-mcp-endpoint-label">MCP 服务地址</span>
-                        <span className="huabu-mcp-endpoint-url">{mcpUrl}</span>
-                        <ShadcnButton size="sm" variant="default" onClick={() => void copyText(mcpUrl, "endpoint", "已复制 MCP 服务地址")}>
-                            {copiedKey === "endpoint" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-                            <span>{copiedKey === "endpoint" ? "已复制" : "复制地址"}</span>
-                        </ShadcnButton>
-                        <ShadcnButton size="sm" variant="outline" onClick={() => tutorialRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-                            <BookOpen className="size-3.5" aria-hidden="true" />
-                            <span>使用教程</span>
+                {/* 精简科技感页头：一眼看清服务地址与状态，不占整屏 */}
+                <header className="huabu-mcp-topbar">
+                    <div className="huabu-mcp-topbar-title">
+                        <span className="huabu-mcp-topbar-badge">
+                            <span className="huabu-mcp-pill-dot" aria-hidden="true" />
+                            Remote MCP · OAuth 2.1
+                        </span>
+                        <h1>第三方智能体 MCP</h1>
+                        <p>把「{resolvedBrand}」的生图、生视频、资产库与短剧能力直接接入 Trae、Cursor、Claude Code 等外部 AI 工具。</p>
+                    </div>
+                    <div className="huabu-mcp-topbar-actions">
+                        <div className="huabu-mcp-endpoint-chip" title={mcpUrl}>
+                            <span className="huabu-mcp-endpoint-label">服务地址</span>
+                            <code className="huabu-mcp-endpoint-url">{mcpUrl}</code>
+                            <ShadcnButton size="xs" variant="default" onClick={() => void copyText(mcpUrl, "endpoint", "已复制 MCP 服务地址")}>
+                                {copiedKey === "endpoint" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                                <span>{copiedKey === "endpoint" ? "已复制" : "复制"}</span>
+                            </ShadcnButton>
+                        </div>
+                        <ShadcnButton size="sm" variant="outline" loading={overviewQuery.isFetching} onClick={() => void overviewQuery.refetch()}>
+                            {!overviewQuery.isFetching ? <RefreshCw className="size-3.5" aria-hidden="true" /> : null}
+                            <span>刷新</span>
                         </ShadcnButton>
                     </div>
                 </header>
+
+                {/* 功能分标签导航栏：每个功能独立一页，拒绝超长混排 */}
+                <nav className="huabu-mcp-main-tabs" role="tablist" aria-label="MCP 功能分区">
+                    <button type="button" role="tab" aria-selected={activeTab === "connect"} className={`huabu-mcp-main-tab ${activeTab === "connect" ? "is-active" : ""}`} onClick={() => setActiveTab("connect")}>
+                        <Plug className="size-4" aria-hidden="true" />
+                        <span>快速接入</span>
+                    </button>
+                    <button type="button" role="tab" aria-selected={activeTab === "keys"} className={`huabu-mcp-main-tab ${activeTab === "keys" ? "is-active" : ""}`} onClick={() => setActiveTab("keys")}>
+                        <KeyRound className="size-4" aria-hidden="true" />
+                        <span>密钥与限额</span>
+                        {activeTokenCount > 0 ? <span className="huabu-mcp-tab-count">{activeTokenCount}</span> : null}
+                    </button>
+                    <button type="button" role="tab" aria-selected={activeTab === "usage"} className={`huabu-mcp-main-tab ${activeTab === "usage" ? "is-active" : ""}`} onClick={() => setActiveTab("usage")}>
+                        <Activity className="size-4" aria-hidden="true" />
+                        <span>调用记录</span>
+                        {usage.length > 0 ? <span className="huabu-mcp-tab-count">{usage.length}</span> : null}
+                    </button>
+                    <button type="button" role="tab" aria-selected={activeTab === "guide"} className={`huabu-mcp-main-tab ${activeTab === "guide" ? "is-active" : ""}`} onClick={() => setActiveTab("guide")}>
+                        <BookOpen className="size-4" aria-hidden="true" />
+                        <span>教程与工具</span>
+                        <span className="huabu-mcp-tab-count">{MCP_TOOL_DIRECTORY.length}</span>
+                    </button>
+                </nav>
 
                 {overviewQuery.isError ? (
                     <div className="huabu-mcp-error-bar" role="alert">
@@ -201,85 +229,107 @@ export default function ThirdPartyMcpPage() {
                     </div>
                 ) : null}
 
-                <section className="huabu-mcp-card" aria-label="一键接入三方智能体">
-                    <div className="huabu-mcp-setup-head">
-                        <div className="huabu-mcp-client-tabs" role="tablist" aria-label="选择外部 AI 工具">
-                            {MCP_CLIENT_OPTIONS.map((item) => (
-                                <button key={item.id} type="button" role="tab" aria-selected={clientId === item.id} className={`huabu-mcp-client-tab ${clientId === item.id ? "is-active" : ""}`} onClick={() => setClientId(item.id)}>
-                                    {item.label}
-                                </button>
-                            ))}
-                        </div>
-                        <SegmentedControl<MCPAuthMode>
-                            size="sm"
-                            ariaLabel="认证方式"
-                            value={authMode}
-                            onChange={setAuthMode}
-                            options={[
-                                { value: "bearer", label: "专属密钥（推荐）" },
-                                { value: "oauth", label: "OAuth 2.1 免密" },
-                            ]}
-                        />
-                    </div>
-
-                    <div className="huabu-mcp-setup-grid">
-                        <div className="huabu-mcp-step-pane">
-                            <h2 className="huabu-mcp-step-title">
-                                <span className="huabu-mcp-step-index">1</span>
-                                复制并发送以下配置给你的 Agent
-                            </h2>
-                            <p className="huabu-mcp-step-hint">{activeClient.hint}</p>
-                            <div className="huabu-mcp-code-wrap">
-                                <ShadcnButton size="sm" variant="primary" className="huabu-mcp-code-copy" onClick={() => void copyText(configText, "config", `已复制 ${activeClient.label} 配置`)}>
-                                    {copiedKey === "config" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-                                    <span>{copiedKey === "config" ? "已复制" : "一键复制"}</span>
-                                </ShadcnButton>
-                                <pre className="huabu-mcp-code">{configText}</pre>
+                {/* Tab 1: 快速接入 */}
+                {activeTab === "connect" ? (
+                    <section className="huabu-mcp-card huabu-mcp-tab-panel" role="tabpanel" aria-label="快速接入">
+                        <div className="huabu-mcp-setup-head">
+                            <div className="huabu-mcp-client-tabs" role="tablist" aria-label="选择外部 AI 工具">
+                                {MCP_CLIENT_OPTIONS.map((item) => (
+                                    <button key={item.id} type="button" role="tab" aria-selected={clientId === item.id} className={`huabu-mcp-client-tab ${clientId === item.id ? "is-active" : ""}`} onClick={() => setClientId(item.id)}>
+                                        {item.label}
+                                    </button>
+                                ))}
                             </div>
+                            <SegmentedControl<MCPAuthMode>
+                                size="sm"
+                                ariaLabel="认证方式"
+                                value={authMode}
+                                onChange={setAuthMode}
+                                options={[
+                                    { value: "bearer", label: "专属密钥（推荐）" },
+                                    { value: "oauth", label: "OAuth 2.1 免密" },
+                                ]}
+                            />
                         </div>
 
-                        <div className="huabu-mcp-step-pane">
-                            <h2 className="huabu-mcp-step-title">
-                                <span className="huabu-mcp-step-index">2</span>
-                                连接账户，开始创作
-                            </h2>
-                            <p className="huabu-mcp-step-hint">直接沿用当前已登录的「{resolvedBrand}」账号与积分，无需二次登录。生成成品自动写入资产库，短剧改动实时同步到短剧制作台。</p>
-                            <div className="huabu-mcp-account-stats">
-                                <div className="huabu-mcp-stat-box">
-                                    <span className="huabu-mcp-stat-label">当前登录账号</span>
-                                    <span className="huabu-mcp-stat-value" title={accountName}>
-                                        {accountName}
-                                    </span>
-                                    <span className="huabu-mcp-stat-sub">分组：{accountGroup}</span>
+                        <div className="huabu-mcp-setup-grid">
+                            <div className="huabu-mcp-step-pane">
+                                <div className="flex items-center justify-between gap-2">
+                                    <h2 className="huabu-mcp-step-title">
+                                        <span className="huabu-mcp-step-index">1</span>
+                                        复制并粘贴到 {activeClient.label}
+                                    </h2>
+                                    {authMode === "bearer" && !latestToken ? (
+                                        <button type="button" className="huabu-mcp-inline-link" onClick={() => setActiveTab("keys")}>
+                                            <span>先去生成专属密钥</span>
+                                            <ArrowRight className="size-3.5" aria-hidden="true" />
+                                        </button>
+                                    ) : null}
                                 </div>
-                                <div className="huabu-mcp-stat-box">
-                                    <span className="huabu-mcp-stat-label">可用积分</span>
-                                    <span className="huabu-mcp-stat-value" title={availableCredits}>
-                                        {availableCredits}
-                                    </span>
-                                    <span className="huabu-mcp-stat-sub">
-                                        今日 MCP 已用：{todaySpent} 积分{reservedCredits ? ` · 冻结中：${reservedCredits}` : ""}
-                                    </span>
+                                <p className="huabu-mcp-step-hint">{activeClient.hint}</p>
+                                <div className="huabu-mcp-code-wrap">
+                                    <ShadcnButton size="sm" variant="primary" className="huabu-mcp-code-copy" onClick={() => void copyText(configText, "config", `已复制 ${activeClient.label} 配置`)}>
+                                        {copiedKey === "config" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                                        <span>{copiedKey === "config" ? "已复制" : "一键复制"}</span>
+                                    </ShadcnButton>
+                                    <pre className="huabu-mcp-code">{configText}</pre>
                                 </div>
                             </div>
-                            <div className="huabu-mcp-oauth-note">
-                                <ShieldCheck className="size-4 shrink-0" />
-                                <span>已支持 OAuth 2.1（PKCE + 动态客户端注册）、15 个画布/短剧工具与单密钥防烧钱日上限</span>
+
+                            <div className="huabu-mcp-step-pane">
+                                <h2 className="huabu-mcp-step-title">
+                                    <span className="huabu-mcp-step-index">2</span>
+                                    直连当前账户，即刻开始创作
+                                </h2>
+                                <p className="huabu-mcp-step-hint">沿用当前已登录的「{resolvedBrand}」账号与积分余额，无需二次登录。生成作品自动沉淀到资产库，短剧进度实时同步。</p>
+                                <div className="huabu-mcp-account-stats">
+                                    <div className="huabu-mcp-stat-box">
+                                        <span className="huabu-mcp-stat-label">当前登录账号</span>
+                                        <span className="huabu-mcp-stat-value" title={accountName}>
+                                            {accountName}
+                                        </span>
+                                        <span className="huabu-mcp-stat-sub">分组：{accountGroup}</span>
+                                    </div>
+                                    <div className="huabu-mcp-stat-box">
+                                        <span className="huabu-mcp-stat-label">可用积分</span>
+                                        <span className="huabu-mcp-stat-value" title={availableCredits}>
+                                            {availableCredits}
+                                        </span>
+                                        <span className="huabu-mcp-stat-sub">
+                                            今日 MCP 已用：{todaySpent} 积分{reservedCredits ? ` · 冻结中：${reservedCredits}` : ""}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="huabu-mcp-oauth-note">
+                                    <ShieldCheck className="size-4 shrink-0 text-[#38bdf8]" />
+                                    <span>支持 OAuth 2.1（PKCE + 动态客户端注册）、{MCP_TOOL_DIRECTORY.length} 个创作工具，以及单密钥每日积分上限防误刷</span>
+                                </div>
+                                <div className="huabu-mcp-quick-test">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="text-xs font-medium text-[var(--text-primary)]">连通验证话术（免费查询，不扣积分）：</div>
+                                        <div className="mt-1 line-clamp-2 text-xs text-[var(--text-secondary)]">{quickTestPrompt}</div>
+                                    </div>
+                                    <ShadcnButton size="sm" variant="default" onClick={() => void copyText(quickTestPrompt, "quick-test", "已复制测试话术，直接发给外部 AI 即可")}>
+                                        {copiedKey === "quick-test" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                                        <span>{copiedKey === "quick-test" ? "已复制" : "复制话术"}</span>
+                                    </ShadcnButton>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </section>
+                    </section>
+                ) : null}
 
-                <section className="huabu-mcp-section" aria-label="密钥与防烧钱限额管理">
-                    <div className="huabu-mcp-card">
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+                {/* Tab 2: 密钥与防烧钱限额管理 */}
+                {activeTab === "keys" ? (
+                    <section className="huabu-mcp-card huabu-mcp-tab-panel" role="tabpanel" aria-label="密钥与防烧钱限额管理">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
                             <div>
-                                <h2 className="huabu-mcp-section-title !mb-1">密钥与防烧钱限额管理</h2>
-                                <p className="huabu-mcp-step-hint">为每个外部工具单独生成密钥，可分别限制「每日最多花多少积分」与「每分钟最多调几次」，超过自动拦停。</p>
+                                <h2 className="huabu-mcp-section-title">密钥与防烧钱限额管理</h2>
+                                <p className="huabu-mcp-step-hint">为每个外部 AI 客户端单独签发密钥，自定义「每日最多花多少积分」与「每分钟最多调几次」，超限自动拦停。</p>
                             </div>
                             <ShadcnButton size="sm" variant="default" loading={overviewQuery.isFetching} onClick={() => void overviewQuery.refetch()}>
                                 {!overviewQuery.isFetching ? <RefreshCw className="size-3.5" aria-hidden="true" /> : null}
-                                <span>刷新状态</span>
+                                <span>刷新列表</span>
                             </ShadcnButton>
                         </div>
 
@@ -305,13 +355,17 @@ export default function ThirdPartyMcpPage() {
                         {latestToken ? (
                             <div className="huabu-mcp-reveal">
                                 <div className="min-w-0 flex-1">
-                                    <div className="text-xs text-[var(--text-secondary)]">新密钥仅完整展示这一次，并已自动填入上方配置框：</div>
+                                    <div className="text-xs text-[var(--text-secondary)]">新密钥仅完整展示这一次，已自动填入「快速接入」配置：</div>
                                     <code>{latestToken}</code>
                                 </div>
-                                <div className="flex shrink-0 items-center gap-2">
+                                <div className="flex shrink-0 flex-wrap items-center gap-2">
                                     <ShadcnButton size="sm" variant="primary" onClick={() => void copyText(latestToken, "token", "已复制专属密钥")}>
                                         {copiedKey === "token" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
                                         <span>复制密钥</span>
+                                    </ShadcnButton>
+                                    <ShadcnButton size="sm" variant="default" onClick={() => setActiveTab("connect")}>
+                                        <span>去复制接入配置</span>
+                                        <ArrowRight className="size-3.5" aria-hidden="true" />
                                     </ShadcnButton>
                                     <ShadcnButton size="sm" variant="outline" onClick={() => setLatestToken("")}>
                                         隐藏
@@ -383,151 +437,25 @@ export default function ThirdPartyMcpPage() {
                                 </table>
                             )}
                         </div>
-                    </div>
-                </section>
+                    </section>
+                ) : null}
 
-                <section ref={tutorialRef} className="huabu-mcp-section" aria-label="新手接入使用教程">
-                    <div className="huabu-mcp-card">
-                        <div className="huabu-mcp-tutorial-head">
+                {/* Tab 3: 最近调用记录 */}
+                {activeTab === "usage" ? (
+                    <section className="huabu-mcp-card huabu-mcp-tab-panel" role="tabpanel" aria-label="调用记录">
+                        <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
                             <div>
-                                <h2 className="huabu-mcp-section-title !mb-1">新手使用教程与工具速查</h2>
-                                <p className="huabu-mcp-step-hint">3 分钟跑通外部 AI 接入，生图、生视频、读写资产库和短剧制作都能直接通过对话完成。</p>
+                                <h2 className="huabu-mcp-section-title">最近调用记录（近 30 条）</h2>
+                                <p className="huabu-mcp-step-hint">
+                                    今日累计消耗 <strong className="text-[var(--text-primary)]">{todaySpent} 积分</strong> · 当前可用 <strong className="text-[var(--text-primary)]">{availableCredits}</strong>
+                                </p>
                             </div>
-                            <SegmentedControl<TutorialTab>
-                                size="sm"
-                                ariaLabel="教程分页"
-                                value={tutorialTab}
-                                onChange={setTutorialTab}
-                                options={[
-                                    { value: "steps", label: "4 步上手教程" },
-                                    { value: "tools", label: `支持的 ${MCP_TOOL_DIRECTORY.length} 个工具` },
-                                    { value: "faq", label: "常见问题与安全" },
-                                ]}
-                            />
+                            <ShadcnButton size="sm" variant="default" loading={overviewQuery.isFetching} onClick={() => void overviewQuery.refetch()}>
+                                {!overviewQuery.isFetching ? <RefreshCw className="size-3.5" aria-hidden="true" /> : null}
+                                <span>刷新记录</span>
+                            </ShadcnButton>
                         </div>
-
-                        {tutorialTab === "steps" ? (
-                            <>
-                                <div className="huabu-mcp-steps-grid">
-                                    {MCP_TUTORIAL_STEPS.map((item) => (
-                                        <div key={item.step} className="huabu-mcp-step-card">
-                                            <div className="huabu-mcp-step-card-title">
-                                                <span className="huabu-mcp-step-index">{item.step}</span>
-                                                <span>{item.title}</span>
-                                            </div>
-                                            <p>{item.summary}</p>
-                                            {item.tip ? <div className="huabu-mcp-step-tip">小贴士：{item.tip}</div> : null}
-                                        </div>
-                                    ))}
-                                </div>
-                                <div className="huabu-mcp-quick-test">
-                                    <div className="min-w-0 flex-1">
-                                        <div className="text-xs font-medium text-[var(--text-primary)]">连通测试话术（免费查询，不扣积分）：</div>
-                                        <div className="mt-1 text-xs text-[var(--text-secondary)]">{quickTestPrompt}</div>
-                                    </div>
-                                    <ShadcnButton size="sm" variant="primary" onClick={() => void copyText(quickTestPrompt, "quick-test", "已复制测试话术，直接发给外部 AI 即可")}>
-                                        {copiedKey === "quick-test" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-                                        <span>{copiedKey === "quick-test" ? "已复制" : "复制测试话术"}</span>
-                                    </ShadcnButton>
-                                </div>
-                            </>
-                        ) : tutorialTab === "tools" ? (
-                            <div className="huabu-mcp-tool-groups">
-                                <div className="huabu-mcp-tool-group">
-                                    <h3>画布生图、生视频与资产库（{mediaTools.length} 个）</h3>
-                                    <div className="huabu-mcp-tool-list">
-                                        {mediaTools.map((tool) => (
-                                            <div key={tool.name} className="huabu-mcp-tool-item">
-                                                <div className="huabu-mcp-tool-item-head">
-                                                    <span className="text-xs font-medium text-[var(--text-primary)]">
-                                                        {tool.label} · <code className="font-mono text-[11px]">{tool.name}</code>
-                                                    </span>
-                                                    <span className={`huabu-mcp-status ${tool.billing === "free" ? "is-ok" : "is-muted"}`}>{tool.billing === "free" ? "免费读取" : "按站内价计费"}</span>
-                                                </div>
-                                                <div className="huabu-mcp-tool-item-desc">{tool.description}</div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="huabu-mcp-tool-group">
-                                    <h3>短剧制作专属工具（{dramaTools.length} 个）</h3>
-                                    <div className="huabu-mcp-tool-list">
-                                        {dramaTools.map((tool) => (
-                                            <div key={tool.name} className="huabu-mcp-tool-item">
-                                                <div className="huabu-mcp-tool-item-head">
-                                                    <span className="text-xs font-medium text-[var(--text-primary)]">
-                                                        {tool.label} · <code className="font-mono text-[11px]">{tool.name}</code>
-                                                    </span>
-                                                    <span className={`huabu-mcp-status ${tool.billing === "free" ? "is-ok" : "is-muted"}`}>{tool.billing === "free" ? "免费读写" : "触发生成计费"}</span>
-                                                </div>
-                                                <div className="huabu-mcp-tool-item-desc">{tool.description}</div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="huabu-mcp-faq-list">
-                                {MCP_FAQ_ITEMS.map((faq) => (
-                                    <div key={faq.question} className="huabu-mcp-faq-item">
-                                        <h3>{faq.question}</h3>
-                                        <p>{faq.answer}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                </section>
-
-                <section className="huabu-mcp-section" aria-label="能力说明">
-                    <h2 className="huabu-mcp-section-title is-centered">看看第三方智能体 MCP 能做什么</h2>
-                    <div className="huabu-mcp-highlights">
-                        {MCP_CAPABILITY_HIGHLIGHTS.map((item) => {
-                            const Icon = HIGHLIGHT_ICONS[item.id] || Zap;
-                            return (
-                                <article key={item.id} className="huabu-mcp-highlight-card">
-                                    <span className="huabu-mcp-highlight-icon" aria-hidden>
-                                        <Icon className="size-4" />
-                                    </span>
-                                    <h3>{item.title}</h3>
-                                    <p>{item.description}</p>
-                                </article>
-                            );
-                        })}
-                    </div>
-                </section>
-
-                <section className="huabu-mcp-section" aria-label="示例对话提示词">
-                    <h2 className="huabu-mcp-section-title is-centered">示例对话提示词</h2>
-                    <div className="huabu-mcp-prompts">
-                        {MCP_PROMPT_TEMPLATES.map((tpl) => {
-                            const text = tpl.buildPrompt(resolvedBrand);
-                            return (
-                                <article key={tpl.id} className="huabu-mcp-prompt-card">
-                                    <div>
-                                        <span className="huabu-mcp-prompt-badge">{tpl.badge}</span>
-                                        <h3>
-                                            <Sparkles className="size-4 shrink-0" />
-                                            {tpl.title}
-                                        </h3>
-                                        <p>{text}</p>
-                                    </div>
-                                    <div className="huabu-mcp-prompt-actions">
-                                        <ShadcnButton size="sm" variant="default" onClick={() => void copyText(text, tpl.id, `已复制「${tpl.title}」提示词`)}>
-                                            {copiedKey === tpl.id ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-                                            <span>{copiedKey === tpl.id ? "已复制" : "一键复制"}</span>
-                                        </ShadcnButton>
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </div>
-                </section>
-
-                <section className="huabu-mcp-section" aria-label="最近调用记录">
-                    <div className="huabu-mcp-card">
-                        <h2 className="huabu-mcp-section-title">最近调用记录（近 30 条）</h2>
-                        <div className="huabu-mcp-table-wrap !mt-0">
+                        <div className="huabu-mcp-table-wrap">
                             {usage.length === 0 ? (
                                 <div className="huabu-mcp-empty">暂无调用记录，外部 AI 客户端连上来调用工具后会自动显示在这里。</div>
                             ) : (
@@ -561,9 +489,148 @@ export default function ThirdPartyMcpPage() {
                                 </table>
                             )}
                         </div>
-                    </div>
-                </section>
+                    </section>
+                ) : null}
 
+                {/* Tab 4: 教程、工具与示例提示词 */}
+                {activeTab === "guide" ? (
+                    <section className="huabu-mcp-card huabu-mcp-tab-panel" role="tabpanel" aria-label="教程与工具速查">
+                        <div className="huabu-mcp-tutorial-head">
+                            <div>
+                                <h2 className="huabu-mcp-section-title">新手使用教程与工具速查</h2>
+                                <p className="huabu-mcp-step-hint">3 分钟跑通外部 AI 接入，生图、生视频、读写资产库和短剧制作都能直接通过对话完成。</p>
+                            </div>
+                            <SegmentedControl<TutorialSubTab>
+                                size="sm"
+                                ariaLabel="教程分页"
+                                value={tutorialTab}
+                                onChange={setTutorialTab}
+                                options={[
+                                    { value: "steps", label: "4 步上手" },
+                                    { value: "tools", label: `${MCP_TOOL_DIRECTORY.length} 个工具` },
+                                    { value: "prompts", label: "示例与能力" },
+                                    { value: "faq", label: "常见问题" },
+                                ]}
+                            />
+                        </div>
+
+                        {tutorialTab === "steps" ? (
+                            <>
+                                <div className="huabu-mcp-steps-grid">
+                                    {MCP_TUTORIAL_STEPS.map((item) => (
+                                        <div key={item.step} className="huabu-mcp-step-card">
+                                            <div className="huabu-mcp-step-card-title">
+                                                <span className="huabu-mcp-step-index">{item.step}</span>
+                                                <span>{item.title}</span>
+                                            </div>
+                                            <p>{item.summary}</p>
+                                            {item.tip ? <div className="huabu-mcp-step-tip">小贴士：{item.tip}</div> : null}
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="huabu-mcp-quick-test mt-4">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="text-xs font-medium text-[var(--text-primary)]">连通测试话术（免费查询，不扣积分）：</div>
+                                        <div className="mt-1 text-xs text-[var(--text-secondary)]">{quickTestPrompt}</div>
+                                    </div>
+                                    <ShadcnButton size="sm" variant="primary" onClick={() => void copyText(quickTestPrompt, "quick-test", "已复制测试话术，直接发给外部 AI 即可")}>
+                                        {copiedKey === "quick-test" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                                        <span>{copiedKey === "quick-test" ? "已复制" : "复制测试话术"}</span>
+                                    </ShadcnButton>
+                                </div>
+                            </>
+                        ) : tutorialTab === "tools" ? (
+                            <div className="huabu-mcp-tool-groups">
+                                <div className="huabu-mcp-tool-group">
+                                    <h3>画布生图、生视频与资产库（{mediaTools.length} 个）</h3>
+                                    <div className="huabu-mcp-tool-list">
+                                        {mediaTools.map((tool) => (
+                                            <div key={tool.name} className="huabu-mcp-tool-item">
+                                                <div className="huabu-mcp-tool-item-head">
+                                                    <span className="text-xs font-medium text-[var(--text-primary)]">
+                                                        {tool.label} · <code className="font-mono text-xs">{tool.name}</code>
+                                                    </span>
+                                                    <span className={`huabu-mcp-status ${tool.billing === "free" ? "is-ok" : "is-muted"}`}>{tool.billing === "free" ? "免费读取" : "按站内价计费"}</span>
+                                                </div>
+                                                <div className="huabu-mcp-tool-item-desc">{tool.description}</div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="huabu-mcp-tool-group">
+                                    <h3>短剧制作专属工具（{dramaTools.length} 个）</h3>
+                                    <div className="huabu-mcp-tool-list">
+                                        {dramaTools.map((tool) => (
+                                            <div key={tool.name} className="huabu-mcp-tool-item">
+                                                <div className="huabu-mcp-tool-item-head">
+                                                    <span className="text-xs font-medium text-[var(--text-primary)]">
+                                                        {tool.label} · <code className="font-mono text-xs">{tool.name}</code>
+                                                    </span>
+                                                    <span className={`huabu-mcp-status ${tool.billing === "free" ? "is-ok" : "is-muted"}`}>{tool.billing === "free" ? "免费读写" : "触发生成计费"}</span>
+                                                </div>
+                                                <div className="huabu-mcp-tool-item-desc">{tool.description}</div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        ) : tutorialTab === "prompts" ? (
+                            <div className="space-y-6">
+                                <div className="huabu-mcp-highlights">
+                                    {MCP_CAPABILITY_HIGHLIGHTS.map((item) => {
+                                        const Icon = HIGHLIGHT_ICONS[item.id] || Zap;
+                                        return (
+                                            <article key={item.id} className="huabu-mcp-highlight-card">
+                                                <span className="huabu-mcp-highlight-icon" aria-hidden>
+                                                    <Icon className="size-4" />
+                                                </span>
+                                                <h3>{item.title}</h3>
+                                                <p>{item.description}</p>
+                                            </article>
+                                        );
+                                    })}
+                                </div>
+                                <div>
+                                    <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">可直接发送给外部 AI 的示例提示词</h3>
+                                    <div className="huabu-mcp-prompts">
+                                        {MCP_PROMPT_TEMPLATES.map((tpl) => {
+                                            const text = tpl.buildPrompt(resolvedBrand);
+                                            return (
+                                                <article key={tpl.id} className="huabu-mcp-prompt-card">
+                                                    <div>
+                                                        <span className="huabu-mcp-prompt-badge">{tpl.badge}</span>
+                                                        <h3>
+                                                            <Sparkles className="size-4 shrink-0" />
+                                                            {tpl.title}
+                                                        </h3>
+                                                        <p>{text}</p>
+                                                    </div>
+                                                    <div className="huabu-mcp-prompt-actions">
+                                                        <ShadcnButton size="sm" variant="default" onClick={() => void copyText(text, tpl.id, `已复制「${tpl.title}」提示词`)}>
+                                                            {copiedKey === tpl.id ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                                                            <span>{copiedKey === tpl.id ? "已复制" : "一键复制"}</span>
+                                                        </ShadcnButton>
+                                                    </div>
+                                                </article>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="huabu-mcp-faq-list">
+                                {MCP_FAQ_ITEMS.map((faq) => (
+                                    <div key={faq.question} className="huabu-mcp-faq-item">
+                                        <h3>{faq.question}</h3>
+                                        <p>{faq.answer}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+                ) : null}
+
+                {/* 编辑密钥弹窗 */}
                 <ShadcnDialog
                     open={Boolean(editingToken)}
                     onOpenChange={(nextOpen) => {

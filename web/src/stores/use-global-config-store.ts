@@ -81,7 +81,6 @@ export const useGlobalConfigStore = create<GlobalConfigStoreState>((set, get) =>
             try {
                 const res = await fetchGlobalConfigBootstrap({ etag: get().etag || undefined, signal });
                 if (res.notModified) {
-                    if (!get().hydrated) set({ hydrated: true });
                     return null;
                 }
                 get().applyBootstrap(res.data, res.etag);

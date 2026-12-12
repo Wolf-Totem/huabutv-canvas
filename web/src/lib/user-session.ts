@@ -371,12 +371,19 @@ export async function refreshFeatureAvailability() {
     try {
         const { refreshGlobalConfigBootstrap, useGlobalConfigStore } = await import("@/stores/use-global-config-store");
         const boot = await refreshGlobalConfigBootstrap();
-        const features = boot?.features || useGlobalConfigStore.getState().features;
-        useUserStore.getState().setFeatures(features);
-        return features;
+        if (boot?.features) {
+            useUserStore.getState().setFeatures(boot.features);
+            return boot.features;
+        }
+        const globalState = useGlobalConfigStore.getState();
+        if (globalState.hydrated && globalState.features?.configured) {
+            useUserStore.getState().setFeatures(globalState.features);
+            return globalState.features;
+        }
     } catch {
-        const payload = await getFeatureAvailability();
-        useUserStore.getState().setFeatures(payload.features);
-        return payload.features;
+        // 全局配置聚合接口异常时自动降级到 /api/features，绝不用未水合默认值覆盖已生效开关。
     }
+    const payload = await getFeatureAvailability();
+    useUserStore.getState().setFeatures(payload.features);
+    return payload.features;
 }

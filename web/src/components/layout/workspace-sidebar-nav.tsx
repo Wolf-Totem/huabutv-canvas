@@ -64,8 +64,9 @@ function toolItem(slug: NavigationToolSlug, to: string, t: TFunction): Workspace
     return { id: slug, title: tool ? t(tool.labelKey) : slug, icon: tool?.icon, to };
 }
 
-function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boolean): { groups: WorkspaceNavGroup[]; footer: WorkspaceNavItem[] } {
-    // 1:1 对标即梦 AI 左侧栏：极细横杆分区 + 纯白精致线性图标 + 柔和 Hot/New/Beta 小胶囊 + 高亮清晰无衬线字体。
+function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boolean, isAdmin: boolean): { groups: WorkspaceNavGroup[]; footer: WorkspaceNavItem[] } {
+    // 融合即梦 AI 清晰层级与 LibTV 科技质感：极细横杆分区 + 专属彩色线性图标 + 状态胶囊 + 亮白字体；
+    // 普通用户隐藏偏底层协议配置的「插件」入口，仅管理员可见，保持工作台清爽直观。
     const groups: WorkspaceNavGroup[] = [
         {
             items: [
@@ -82,7 +83,7 @@ function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boo
             items: [
                 ...(features.ecommerceEnabled ? [{ id: "ecommerce", title: t("nav.sidebar.ecommerce"), collapsedTitle: "电商", icon: Store, to: "/ecommerce" }] : []),
                 ...(canUseSkills ? [{ ...toolItem("skills", "/skills", t), title: t("nav.sidebar.skills"), collapsedTitle: "技能" }] : []),
-                ...(features.pluginCenterEnabled ? [{ ...toolItem("plugins", "/plugins", t), title: t("nav.sidebar.plugins"), collapsedTitle: "插件" }] : []),
+                ...(isAdmin && features.pluginCenterEnabled ? [{ ...toolItem("plugins", "/plugins", t), title: t("nav.sidebar.plugins"), collapsedTitle: "插件" }] : []),
                 { id: "mcp", title: "智能体 MCP", collapsedTitle: "MCP", icon: Plug, to: "/mcp", badge: "Beta", badgeTone: "beta" as const },
                 ...(features.taskCenterEnabled ? [{ id: "tasks", title: t("nav.sidebar.history"), collapsedTitle: "历史", icon: Clock3, to: "/tasks" }] : []),
                 ...(features.teamsEnabled ? [{ id: "teams", title: "公司与团队", collapsedTitle: "团队", icon: UsersRound, to: "/teams" }] : []),
@@ -224,8 +225,8 @@ function NavItem({
         <>
             <span className="app-workspace-nav-main flex min-w-0 items-center gap-3">
                 {Icon ? (
-                    <span className="app-workspace-nav-icon jm-nav-icon" aria-hidden>
-                        <Icon className="size-[18px] shrink-0" strokeWidth={1.8} />
+                    <span className="app-workspace-nav-icon jm-nav-icon" data-nav-icon={item.id} aria-hidden>
+                        <Icon className="size-[18px] shrink-0" strokeWidth={1.9} />
                     </span>
                 ) : (
                     <span className="size-1.5 shrink-0 rounded-full bg-current opacity-60" aria-hidden />
@@ -358,8 +359,8 @@ function NavGroup({
                 <ShadcnPopover open={toolsPopoverOpen} onOpenChange={setToolsPopoverOpen}>
                     <ShadcnPopoverTrigger asChild>
                         <button type="button" className={cn("jm-rail-item", hasActive && "is-active")} aria-label={group.heading} title={group.heading}>
-                            <span className="jm-nav-icon" aria-hidden="true">
-                                <Grid2x2 className="size-[18px] shrink-0" strokeWidth={1.8} />
+                            <span className="jm-nav-icon" data-nav-icon="more" aria-hidden="true">
+                                <Grid2x2 className="size-[18px] shrink-0" strokeWidth={1.9} />
                             </span>
                             <span>更多</span>
                         </button>
@@ -382,8 +383,8 @@ function NavGroup({
                                         onPointerEnter={() => preloadWorkspaceRoute(item.to!)}
                                     >
                                         {ItemIcon ? (
-                                            <span className="jm-nav-icon" aria-hidden="true">
-                                                <ItemIcon className="size-[18px] shrink-0" strokeWidth={1.8} />
+                                            <span className="jm-nav-icon" data-nav-icon={item.id} aria-hidden="true">
+                                                <ItemIcon className="size-[18px] shrink-0" strokeWidth={1.9} />
                                             </span>
                                         ) : null}
                                         <span className="truncate">{item.title}</span>
@@ -429,7 +430,8 @@ export function WorkspaceSidebarNav({ collapsed, onNavigate, onOpenSearch, onExp
     const { handleLogout } = useWorkspaceLogout();
     const { t, i18n } = useTranslation();
     const canUseSkills = useSkillLibraryAccess();
-    const personalNav = useMemo(() => buildNav(features, t, canUseSkills), [features, t, i18n.language, canUseSkills]);
+    const isAdmin = user?.role === "admin";
+    const personalNav = useMemo(() => buildNav(features, t, canUseSkills, isAdmin), [features, t, i18n.language, canUseSkills, isAdmin]);
     const teamId = features.teamsEnabled ? teamIdFromPath(pathname) : undefined;
     const base = teamId ? `/teams/${encodeURIComponent(teamId)}` : "";
     const { groups, footer } = teamId

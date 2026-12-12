@@ -147,6 +147,7 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
     const navigate = useNavigate();
     const reducedMotion = useReducedMotion();
     const features = useUserStore((state) => state.features);
+    const isAdmin = useUserStore((state) => state.user?.role === "admin");
     const agentName = useAppearanceStore(selectAppearanceAgentName);
     const canUseSkills = useSkillLibraryAccess();
     const { userId, sessionHydrated, canvasHydrated, recentProjects, creating, preload, createCanvas } = useRecentCanvases(onRequireLogin || onOpenLibrary);
@@ -253,8 +254,8 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
                 to: "/tasks",
             });
         }
-        return tiles.slice(0, 4);
-    }, [features.ecommerceEnabled, features.imageWorkbenchEnabled, features.shortDramaEnabled, features.taskCenterEnabled, features.videoWorkbenchEnabled]);
+        return tiles.slice(0, isAdmin ? 4 : 5);
+    }, [features.ecommerceEnabled, features.imageWorkbenchEnabled, features.shortDramaEnabled, features.taskCenterEnabled, features.videoWorkbenchEnabled, isAdmin]);
 
     const recentPopoverContent = recentProjects.length ? (
         <div className="creation-recent-popover-list">
@@ -423,7 +424,7 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
                     ))}
 
                     <Link to={workspacePath("/mcp")} className="jm-tool-grid-card">
-                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink)]">
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[#2dd4bf]">
                             <Plug className="size-5" aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1">
@@ -432,15 +433,17 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
                         </span>
                     </Link>
 
-                    <Link to={workspacePath("/plugins")} className="jm-tool-grid-card">
-                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink)]">
-                            <Blocks className="size-5" aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                            <strong className="block truncate text-sm font-medium text-[var(--user-ink)]">插件与扩展</strong>
-                            <span className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">工作流插件与协议生态</span>
-                        </span>
-                    </Link>
+                    {isAdmin ? (
+                        <Link to={workspacePath("/plugins")} className="jm-tool-grid-card">
+                            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[#818cf8]">
+                                <Blocks className="size-5" aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                                <strong className="block truncate text-sm font-medium text-[var(--user-ink)]">插件与扩展</strong>
+                                <span className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">工作流插件与协议生态</span>
+                            </span>
+                        </Link>
+                    ) : null}
                 </div>
             </div>
         </section>

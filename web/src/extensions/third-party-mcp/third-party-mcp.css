@@ -2,34 +2,164 @@
     width: 100%;
     max-width: none;
     margin: 0;
-    padding: 20px 28px 56px;
+    padding: 18px 28px 48px;
+    color: var(--user-ink);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.huabu-mcp-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px;
+    border-radius: 18px;
+    border: 1px solid var(--jm-border);
+    background: var(--jm-surface);
+    box-shadow: var(--jm-specular-top);
+}
+
+.huabu-mcp-topbar-title {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.huabu-mcp-topbar-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    width: fit-content;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--jm-surface-elevated);
+    border: 1px solid var(--jm-border);
+    color: var(--user-ink-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.huabu-mcp-topbar-title h1 {
+    margin: 2px 0 0;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
     color: var(--user-ink);
 }
 
-.huabu-mcp-hero {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 12px;
-    padding: 16px 24px 28px;
-    margin-bottom: 18px;
-    border-radius: 16px;
-    border: 1px solid var(--jm-border);
-    background: var(--jm-surface);
+.huabu-mcp-topbar-title p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--user-ink-muted);
 }
 
-.huabu-mcp-pill {
+.huabu-mcp-topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.huabu-mcp-endpoint-chip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px 5px 12px;
+    border-radius: 12px;
+    background: var(--jm-surface-elevated);
+    border: 1px solid var(--jm-border);
+}
+
+.huabu-mcp-main-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    width: fit-content;
+    max-width: 100%;
+    border-radius: 14px;
+    border: 1px solid var(--jm-border);
+    background: var(--jm-surface);
+    box-shadow: var(--jm-specular-top);
+}
+
+.huabu-mcp-main-tab {
+    appearance: none;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 4px 12px;
-    border-radius: var(--r-full);
-    background: var(--card-surface);
-    border: 1px solid var(--border);
-    color: var(--text-secondary);
-    font-size: var(--fs-caption);
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--user-ink-muted);
+    font-size: 13px;
     font-weight: 500;
+    cursor: pointer;
+    transition:
+        background-color 160ms ease,
+        color 160ms ease,
+        border-color 160ms ease;
+}
+
+.huabu-mcp-main-tab:hover {
+    color: var(--user-ink);
+    background: var(--jm-surface-elevated);
+}
+
+.huabu-mcp-main-tab.is-active {
+    background: var(--jm-btn-tech-bg);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+}
+
+.huabu-mcp-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.huabu-mcp-main-tab:not(.is-active) .huabu-mcp-tab-count {
+    background: var(--jm-surface-elevated);
+    color: var(--user-ink-muted);
+}
+
+.huabu-mcp-inline-link {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    color: var(--jm-accent-2);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+
+.huabu-mcp-inline-link:hover {
+    background: var(--jm-accent-soft);
 }
 
 .huabu-mcp-pill-dot {
@@ -40,51 +170,22 @@
     flex-shrink: 0;
 }
 
-.huabu-mcp-hero-title {
-    margin: 0;
-    font-size: clamp(24px, 3vw, 32px);
-    font-weight: 600;
-    line-height: 1.25;
-    letter-spacing: var(--ls-title);
-    color: var(--text-primary);
-}
-
-.huabu-mcp-hero-desc {
-    margin: 0;
-    max-width: 660px;
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
-    color: var(--text-secondary);
-}
-
-.huabu-mcp-endpoint-bar {
-    margin-top: 6px;
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    padding: 6px 8px 6px 14px;
-    border-radius: var(--r-lg);
-    background: var(--card-surface);
-    border: 1px solid var(--border);
-}
-
 .huabu-mcp-endpoint-label {
-    font-size: var(--fs-caption);
-    color: var(--text-tertiary);
+    font-size: 12px;
+    color: var(--user-ink-soft);
 }
 
 .huabu-mcp-endpoint-url {
     font-family: var(--font-mono);
-    font-size: var(--fs-ui);
-    color: var(--text-primary);
+    font-size: 12.5px;
+    color: var(--user-ink);
     word-break: break-all;
 }
 
 .huabu-mcp-card {
     background: var(--jm-surface);
     border: 1px solid var(--jm-border);
+    box-shadow: var(--jm-specular-top);
     border-radius: 20px;
     padding: 22px 24px;
 }

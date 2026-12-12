@@ -1,17 +1,18 @@
-import { ArrowUpRight, CircleAlert, Clapperboard, Copy, Download, Ellipsis, ImageOff, ImagePlus, LoaderCircle, Maximize2, Play, RefreshCw, RotateCcw, Search, SquarePen, X } from "lucide-react";
-import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowUpRight, CircleAlert, Clapperboard, Copy, Download, Ellipsis, ImageOff, ImagePlus, LoaderCircle, Maximize2, Play, RefreshCw, RotateCcw, Search, Sparkles, SquarePen, Wand2, X } from "lucide-react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 
-import { WorkspaceNoResultsState, WorkspaceState } from "@/components/layout/workspace-state";
+import { WorkspaceNoResultsState } from "@/components/layout/workspace-state";
 import { SegmentedControl } from "@/components/ui/base/segmented-control/segmented-control";
 import { ShadcnButton, ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, ShadcnDropdownMenuTrigger, ShadcnInput, ShadcnSimpleTooltip } from "@/components/ui/shadcn";
 import { RelativeTime } from "@/components/ui/product/relative-time";
+import { curatedInspirations } from "@/lib/inspirations/catalog";
 import { cn } from "@/lib/utils";
+import { getPublicInspirationFeed } from "@/services/api/inspiration-feed";
 import type { GenerationTask } from "@/services/api/task-center";
 import type { WorkbenchKind, WorkbenchTool } from "@/services/api/workbench";
 
 import type { WorkbenchOutput } from "./workbench-batches";
-import { SceneGlyph } from "./workbench-composer";
-import { workbenchToolSubtitle } from "./workbench-presets";
 
 export type GalleryTile =
     | { type: "output"; key: string; output: WorkbenchOutput; task: GenerationTask }
@@ -351,6 +352,134 @@ const BatchCard = memo(function BatchCard({ batch, kind, actions, busyTaskIds }:
     );
 });
 
+const STUDIO_STYLE_CHIPS: Record<WorkbenchKind, Array<{ label: string; prompt: string }>> = {
+    image: [
+        { label: "电影级人像", prompt: "电影级特写人像，雨夜霓虹冷暖双色光影，浅景深胶片颗粒，85mm 镜头，皮肤质感与眼神光真实细腻，超高清 8K" },
+        { label: "赛博霓虹城", prompt: "未来东方赛博朋克雨夜都市，立体高架与全息霓虹灯牌，潮湿地面镜面倒影，广角电影构图，极强视觉冲击力" },
+        { label: "东方国风意境", prompt: "东方新中式玄幻意境，云雾缭绕的悬崖古阁，金红晚霞穿透云海，青绿山水与琉璃瓦细节精致，大片宽银幕光影" },
+        { label: "科幻概念场景", prompt: "史诗级太空歌剧概念艺术，巨型环形空间站俯瞰蔚蓝行星，金属反光与体积光束，IMAX 电影美术质感" },
+    ],
+    video: [
+        { label: "电影推镜开场", prompt: "电影级缓慢推镜，雨夜天台霓虹闪烁，主角伫立风中缓缓回头直视镜头，发丝与雨滴慢动作飞舞，强对比青橙电影色调" },
+        { label: "一镜到底穿梭", prompt: "高速无人机一镜到底穿梭，从摩天大楼霓虹立面俯冲穿过云雾与车流，动态模糊与镜头光晕拉满，极致科幻大片感" },
+        { label: "古风衣袂飘扬", prompt: "中景环绕运镜，月下竹林剑客衣袂随风翻飞，落叶与薄雾在逆光中缓缓飘散，电影级 24fps 质感" },
+        { label: "微观流体奇观", prompt: "超高速微距摄影，液态鎏金与深海蓝光在暗黑空间碰撞绽放，波纹与粒子悬浮扩散，顶级商业视觉大片" },
+    ],
+};
+
+type StudioShowcaseItem = {
+    id: string;
+    title: string;
+    description: string;
+    image: string;
+    prompt: string;
+    credit?: string;
+};
+
+function StudioInspirationShowcase({ kind, modelCount, onUseInspiration, onOpenLibrary }: { kind: WorkbenchKind; modelCount?: number; onUseInspiration?: (prompt: string, title?: string) => void; onOpenLibrary: () => void }) {
+    const feedQuery = useQuery({
+        queryKey: ["public-inspiration-feed"],
+        queryFn: ({ signal }) => getPublicInspirationFeed(signal),
+        staleTime: 5 * 60_000,
+        retry: 0,
+    });
+
+    const items = useMemo<StudioShowcaseItem[]>(() => {
+        const feedEntries = (feedQuery.data?.entries || [])
+            .filter((entry) => entry.mode === kind && entry.image && entry.prompt)
+            .map((entry) => ({
+                id: `feed-${entry.id}`,
+                title: entry.title,
+                description: entry.description || "",
+                image: entry.image,
+                prompt: entry.prompt,
+                credit: entry.credit,
+            }));
+        const localEntries = curatedInspirations
+            .filter((entry) => entry.mode === kind && entry.image && entry.prompt)
+            .map((entry, idx) => ({
+                id: `curated-${idx}-${entry.title}`,
+                title: entry.title,
+                description: entry.description || "",
+                image: entry.image,
+                prompt: entry.prompt,
+                credit: entry.credit,
+            }));
+        const seen = new Set<string>();
+        const merged: StudioShowcaseItem[] = [];
+        for (const item of [...feedEntries, ...localEntries]) {
+            const key = item.image || item.title;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            merged.push(item);
+            if (merged.length >= 25) break;
+        }
+        return merged;
+    }, [feedQuery.data?.entries, kind]);
+
+    const bannerCover = kind === "image" ? "/short-drama-styles/space-opera.jpg" : "/short-drama-styles/cyberpunk-neon.jpg";
+    const styleChips = STUDIO_STYLE_CHIPS[kind];
+
+    return (
+        <div className="wb-inspiration-stage">
+            <div className="wb-studio-banner">
+                <img src={bannerCover} alt="" className="wb-studio-banner-bg" aria-hidden="true" />
+                <div className="wb-studio-banner-scrim" aria-hidden="true" />
+                <div className="wb-studio-banner-content">
+                    <div className="wb-studio-banner-top">
+                        <span className="wb-studio-banner-pill">
+                            <Sparkles className="size-3.5" aria-hidden="true" />
+                            <span>
+                                {kind === "image" ? "视觉生图工坊" : "影视视频工坊"}
+                                {modelCount ? ` · ${modelCount} 款模型在线` : ""}
+                            </span>
+                        </span>
+                        <button type="button" className="wb-studio-template-btn" onClick={onOpenLibrary}>
+                            <Wand2 className="size-3.5" aria-hidden="true" />
+                            <span>专业场景模板</span>
+                        </button>
+                    </div>
+                    <h3 className="wb-studio-banner-title">{kind === "image" ? "挑选灵感一键复刻，或直接在下方描述你的画面" : "电影级动态视觉工坊，点选案例一键填入同款运镜"}</h3>
+                    <div className="wb-studio-chip-row" role="group" aria-label="快捷风格灵感">
+                        {styleChips.map((chip) => (
+                            <button key={chip.label} type="button" className="wb-studio-style-chip" onClick={() => onUseInspiration?.(chip.prompt, chip.label)}>
+                                <span>+ {chip.label}</span>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            <div className="wb-inspiration-grid" aria-label={kind === "image" ? "图片灵感广场" : "视频灵感广场"}>
+                {items.map((item) => (
+                    <article key={item.id} className={cn("wb-inspiration-card", kind === "video" && "is-video")} onClick={() => onUseInspiration?.(item.prompt, item.title)}>
+                        <div className="wb-inspiration-media">
+                            <img src={item.image} alt={item.title} loading="lazy" />
+                            <div className="wb-inspiration-overlay" aria-hidden="true" />
+                            <button
+                                type="button"
+                                className="wb-inspiration-cta"
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    onUseInspiration?.(item.prompt, item.title);
+                                }}
+                            >
+                                <Sparkles className="size-3.5" aria-hidden="true" />
+                                <span>做同款</span>
+                                <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                            </button>
+                        </div>
+                        <div className="wb-inspiration-meta">
+                            <strong>{item.title}</strong>
+                            <span>{item.description || item.prompt}</span>
+                        </div>
+                    </article>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 export function WorkbenchGallery({
     kind,
     batches,
@@ -359,13 +488,13 @@ export function WorkbenchGallery({
     query,
     busyTaskIds,
     actions,
-    quickTools,
     historyCapped,
+    modelCount,
     onFilterChange,
     onQueryChange,
     onRefresh,
     onOpenLibrary,
-    onChooseTool,
+    onUseInspiration,
 }: {
     kind: WorkbenchKind;
     batches: GalleryBatch[];
@@ -376,12 +505,24 @@ export function WorkbenchGallery({
     actions: GalleryActions;
     quickTools: WorkbenchTool[];
     historyCapped: boolean;
+    modelCount?: number;
     onFilterChange: (filter: GalleryFilter) => void;
     onQueryChange: (query: string) => void;
     onRefresh: () => void;
     onOpenLibrary: () => void;
     onChooseTool: (tool: WorkbenchTool) => void;
+    onUseInspiration?: (prompt: string, title?: string) => void;
 }) {
+    const [manualView, setManualView] = useState<"works" | "inspirations" | null>(null);
+    const prevBatchCountRef = useRef(batches.length);
+    useEffect(() => {
+        if (batches.length > prevBatchCountRef.current) {
+            setManualView("works");
+        }
+        prevBatchCountRef.current = batches.length;
+    }, [batches.length]);
+
+    const activeView: "works" | "inspirations" = manualView ?? (batches.length > 0 ? "works" : "inspirations");
     const visible = batches.filter((batch) => galleryBatchMatches(batch, filter, query));
     // 筛选计数按批次统计，与筛选结果一致；生成中的作品数单独按张 / 条显示。
     const totals = batches.reduce(
@@ -395,37 +536,51 @@ export function WorkbenchGallery({
     );
     const unit = kind === "image" ? "张" : "条";
     return (
-        <section className="wb-gallery" aria-label="作品">
+        <section className="wb-gallery" aria-label={activeView === "inspirations" ? "灵感广场" : "我的作品"}>
             <header className="wb-gallery-head">
                 <div className="wb-gallery-title">
-                    <h2>作品</h2>
-                    <span>
-                        {totals.outputs} {unit}
-                        {totals.generating ? ` · ${totals.generating} ${unit}生成中` : ""}
-                    </span>
-                </div>
-                <div className="wb-gallery-tools">
-                    <SegmentedControl<GalleryFilter>
+                    <SegmentedControl<"inspirations" | "works">
                         size="sm"
-                        ariaLabel="按状态筛选"
-                        value={filter}
-                        onChange={onFilterChange}
+                        ariaLabel="切换视图"
+                        value={activeView}
+                        onChange={setManualView}
                         options={[
-                            { value: "all", label: "全部" },
-                            { value: "active", label: totals.activeBatches ? `进行中 ${totals.activeBatches}` : "进行中" },
-                            { value: "done", label: "已完成" },
-                            { value: "failed", label: totals.failedBatches ? `失败 ${totals.failedBatches}` : "失败" },
+                            { value: "inspirations", label: "灵感广场 · 做同款" },
+                            { value: "works", label: totals.outputs > 0 ? `我的作品 ${totals.outputs}` : "我的作品" },
                         ]}
                     />
-                    <div className="relative flex items-center">
-                        <Search className="pointer-events-none absolute left-2.5 size-3.5 text-[var(--user-ink-soft)]" aria-hidden="true" />
-                        <ShadcnInput className="wb-gallery-search h-8 pl-8 pr-7 text-xs" placeholder="搜索提示词或场景" aria-label="搜索作品" value={query} onChange={(event) => onQueryChange(event.target.value)} />
-                        {query ? (
-                            <button type="button" aria-label="清空搜索" onClick={() => onQueryChange("")} className="absolute right-2 grid size-4 place-items-center rounded text-[var(--user-ink-soft)] hover:text-[var(--user-ink)] cursor-pointer">
-                                <X className="size-3" />
-                            </button>
-                        ) : null}
-                    </div>
+                    {totals.generating > 0 ? (
+                        <span className="wb-gallery-live-pill">
+                            {totals.generating} {unit}生成中
+                        </span>
+                    ) : null}
+                </div>
+                <div className="wb-gallery-tools">
+                    {activeView === "works" ? (
+                        <>
+                            <SegmentedControl<GalleryFilter>
+                                size="sm"
+                                ariaLabel="按状态筛选"
+                                value={filter}
+                                onChange={onFilterChange}
+                                options={[
+                                    { value: "all", label: "全部" },
+                                    { value: "active", label: totals.activeBatches ? `进行中 ${totals.activeBatches}` : "进行中" },
+                                    { value: "done", label: "已完成" },
+                                    { value: "failed", label: totals.failedBatches ? `失败 ${totals.failedBatches}` : "失败" },
+                                ]}
+                            />
+                            <div className="relative flex items-center">
+                                <Search className="pointer-events-none absolute left-2.5 size-3.5 text-[var(--user-ink-soft)]" aria-hidden="true" />
+                                <ShadcnInput className="wb-gallery-search h-8 pl-8 pr-7 text-xs" placeholder="搜索提示词或场景" aria-label="搜索作品" value={query} onChange={(event) => onQueryChange(event.target.value)} />
+                                {query ? (
+                                    <button type="button" aria-label="清空搜索" onClick={() => onQueryChange("")} className="absolute right-2 grid size-4 place-items-center rounded text-[var(--user-ink-soft)] hover:text-[var(--user-ink)] cursor-pointer">
+                                        <X className="size-3" />
+                                    </button>
+                                ) : null}
+                            </div>
+                        </>
+                    ) : null}
                     <ShadcnSimpleTooltip title="刷新">
                         <button type="button" className="wb-icon-button" data-icon-only aria-label="刷新作品列表" onClick={onRefresh}>
                             <RefreshCw />
@@ -434,7 +589,9 @@ export function WorkbenchGallery({
                 </div>
             </header>
             <div className="wb-gallery-scroll">
-                {loading && !batches.length ? (
+                {activeView === "inspirations" ? (
+                    <StudioInspirationShowcase kind={kind} modelCount={modelCount} onUseInspiration={onUseInspiration} onOpenLibrary={onOpenLibrary} />
+                ) : loading && !batches.length ? (
                     <div className="wb-gallery-skeleton" aria-busy="true" aria-label="正在加载作品">
                         {Array.from({ length: 2 }, (_, index) => (
                             <div key={index} className="wb-batch is-skeleton">
@@ -451,33 +608,7 @@ export function WorkbenchGallery({
                         ))}
                     </div>
                 ) : !batches.length ? (
-                    <div className="wb-empty">
-                        <WorkspaceState
-                            compact
-                            icon="assets"
-                            title={kind === "image" ? "描述你的视觉灵感，立即生成高清图片" : "上传首尾帧或描述镜头，开始视频创作"}
-                            description={kind === "image" ? "在下方悬浮创作框输入画面描述，支持上传参考图、调节比例与分辨率，批量作品将按时间展示在这里。" : "在下方创作框上传参考图或设置首尾帧，选定模型、时长与画幅后即可生成视频并在此预览。"}
-                            action={
-                                <ShadcnButton variant="primary" onClick={onOpenLibrary}>
-                                    浏览创意模板
-                                </ShadcnButton>
-                            }
-                        />
-                        {quickTools.length ? (
-                            <div className="wb-empty-scenes" role="group" aria-label="常用场景">
-                                {quickTools.slice(0, 3).map((tool) => (
-                                    <button key={tool.id} type="button" className="wb-empty-scene" onClick={() => onChooseTool(tool)}>
-                                        <SceneGlyph tool={tool} kind={kind} />
-                                        <span className="wb-empty-scene-copy">
-                                            <strong>{tool.name}</strong>
-                                            <small>{workbenchToolSubtitle(tool)}</small>
-                                        </span>
-                                        <ArrowUpRight />
-                                    </button>
-                                ))}
-                            </div>
-                        ) : null}
-                    </div>
+                    <StudioInspirationShowcase kind={kind} modelCount={modelCount} onUseInspiration={onUseInspiration} onOpenLibrary={onOpenLibrary} />
                 ) : !visible.length ? (
                     <WorkspaceNoResultsState
                         compact

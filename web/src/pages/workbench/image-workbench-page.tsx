@@ -1478,6 +1478,7 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
                     actions={galleryActions}
                     quickTools={quickTools}
                     historyCapped={tasks.length >= 100}
+                    modelCount={models.length}
                     onFilterChange={setFilter}
                     onQueryChange={setQuery}
                     onRefresh={() => {
@@ -1487,6 +1488,10 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
                     }}
                     onOpenLibrary={() => setLibraryOpen(true)}
                     onChooseTool={chooseTool}
+                    onUseInspiration={(text, title) => {
+                        setPrompt(text);
+                        message.success(title ? `已填入「${title}」同款提示词，可直接点右下角生成` : "已填入灵感提示词，可直接点右下角生成");
+                    }}
                 />
 
                 {/* 底部居中即梦风悬浮创作栏 */}

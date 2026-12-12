@@ -32,6 +32,7 @@ export async function fetchGlobalConfigBootstrap(options: { etag?: string; signa
     const response = await http.raw<BackendEnvelope<GlobalConfigBootstrap>>({
         url: "/v1/config/bootstrap",
         method: "get",
+        session: "public",
         headers: options.etag ? { "If-None-Match": options.etag } : undefined,
         signal: options.signal,
         validateStatus: (status) => status === 200 || status === 304,

@@ -185,9 +185,10 @@ export const http = {
     patch: <T>(url: string, data?: unknown, config?: HttpRequestConfig) => send<T>("patch", url, data, config),
     delete: <T>(url: string, config?: HttpRequestConfig) => send<T>("delete", url, undefined, config),
     deleteWithBody: <T>(url: string, data?: unknown, config?: HttpRequestConfig) => send<T>("delete", url, data, config),
-    async raw<T>(config: AxiosRequestConfig): Promise<AxiosResponse<T>> {
+    async raw<T>(config: AxiosRequestConfig & { session?: "public" }): Promise<AxiosResponse<T>> {
         try {
-            return await sendWithSession<T>(config);
+            const { session, ...axiosConfig } = config;
+            return await sendWithSession<T>(axiosConfig, session);
         } catch (error) {
             throw unwrapTransportError(error);
         }
