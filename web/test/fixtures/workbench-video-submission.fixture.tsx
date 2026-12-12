@@ -72,8 +72,9 @@ mock.module("../../src/pages/workbench/workbench-composer", () => ({
     },
 }));
 mock.module("@/components/canvas/canvas-resource-mention-textarea", () => ({
-    CanvasResourceMentionTextarea: (props: { onChange(value: string): void }) => {
+    CanvasResourceMentionTextarea: (props: { onChange(value: string): void; onSubmit?: () => void }) => {
         setPrompt = props.onChange;
+        if (props.onSubmit) submit = props.onSubmit;
         return null;
     },
 }));

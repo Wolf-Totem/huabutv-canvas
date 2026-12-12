@@ -1,6 +1,5 @@
 import { ArrowUpRight, CircleAlert, Clapperboard, Copy, Download, Ellipsis, ImageOff, ImagePlus, LoaderCircle, Maximize2, Play, RefreshCw, RotateCcw, Search, Sparkles, SquarePen, Wand2, X } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
 
 import { WorkspaceNoResultsState } from "@/components/layout/workspace-state";
 import { SegmentedControl } from "@/components/ui/base/segmented-control/segmented-control";
@@ -8,7 +7,7 @@ import { ShadcnButton, ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDrop
 import { RelativeTime } from "@/components/ui/product/relative-time";
 import { curatedInspirations } from "@/lib/inspirations/catalog";
 import { cn } from "@/lib/utils";
-import { getPublicInspirationFeed } from "@/services/api/inspiration-feed";
+import { getPublicInspirationFeed, type InspirationFeedEntry } from "@/services/api/inspiration-feed";
 import type { GenerationTask } from "@/services/api/task-center";
 import type { WorkbenchKind, WorkbenchTool } from "@/services/api/workbench";
 
@@ -376,16 +375,40 @@ type StudioShowcaseItem = {
     credit?: string;
 };
 
+let cachedStudioFeedEntries: InspirationFeedEntry[] | null = null;
+let inflightStudioFeed: Promise<InspirationFeedEntry[]> | null = null;
+
+function loadStudioFeedEntries(): Promise<InspirationFeedEntry[]> {
+    if (cachedStudioFeedEntries) return Promise.resolve(cachedStudioFeedEntries);
+    if (!inflightStudioFeed) {
+        inflightStudioFeed = getPublicInspirationFeed()
+            .then((feed) => {
+                cachedStudioFeedEntries = feed.entries || [];
+                return cachedStudioFeedEntries;
+            })
+            .catch(() => [])
+            .finally(() => {
+                inflightStudioFeed = null;
+            });
+    }
+    return inflightStudioFeed;
+}
+
 function StudioInspirationShowcase({ kind, modelCount, onUseInspiration, onOpenLibrary }: { kind: WorkbenchKind; modelCount?: number; onUseInspiration?: (prompt: string, title?: string) => void; onOpenLibrary: () => void }) {
-    const feedQuery = useQuery({
-        queryKey: ["public-inspiration-feed"],
-        queryFn: ({ signal }) => getPublicInspirationFeed(signal),
-        staleTime: 5 * 60_000,
-        retry: 0,
-    });
+    const [feedEntries, setFeedEntries] = useState<InspirationFeedEntry[]>(() => cachedStudioFeedEntries || []);
+    useEffect(() => {
+        if (cachedStudioFeedEntries) return;
+        let cancelled = false;
+        void loadStudioFeedEntries().then((entries) => {
+            if (!cancelled && entries.length) setFeedEntries(entries);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     const items = useMemo<StudioShowcaseItem[]>(() => {
-        const feedEntries = (feedQuery.data?.entries || [])
+        const remoteEntries = feedEntries
             .filter((entry) => entry.mode === kind && entry.image && entry.prompt)
             .map((entry) => ({
                 id: `feed-${entry.id}`,
@@ -407,7 +430,7 @@ function StudioInspirationShowcase({ kind, modelCount, onUseInspiration, onOpenL
             }));
         const seen = new Set<string>();
         const merged: StudioShowcaseItem[] = [];
-        for (const item of [...feedEntries, ...localEntries]) {
+        for (const item of [...remoteEntries, ...localEntries]) {
             const key = item.image || item.title;
             if (seen.has(key)) continue;
             seen.add(key);
@@ -415,7 +438,7 @@ function StudioInspirationShowcase({ kind, modelCount, onUseInspiration, onOpenL
             if (merged.length >= 25) break;
         }
         return merged;
-    }, [feedQuery.data?.entries, kind]);
+    }, [feedEntries, kind]);
 
     const bannerCover = kind === "image" ? "/short-drama-styles/space-opera.jpg" : "/short-drama-styles/cyberpunk-neon.jpg";
     const styleChips = STUDIO_STYLE_CHIPS[kind];
