@@ -18,7 +18,7 @@
   "apiVersion": "yingce.plugin/v2",
   "id": "gway",
   "name": "6606 创无界",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "6606.ai",
   "description": "提供 6606 创无界文本（Chat / Responses）、图片与视频全模态官方接口协议。",
   "documentation": "<当前插件的完整 documentation，由 README.md 与 docs/interface.md 拼接而成；为避免 JSON 递归，此处不重复展开正文。>",
