@@ -107,11 +107,19 @@ func (s *Service) AdminSelfUseRuntimePolicy(actor *model.User) (*PublicRuntimePo
 }
 
 func (s *Service) UpdateRuntimePolicySetting(actor *model.User, value RuntimePolicySetting) (*PublicRuntimePolicySetting, error) {
-	return s.platformDomain().UpdateRuntimePolicySetting(actor, value)
+	result, err := s.platformDomain().UpdateRuntimePolicySetting(actor, value)
+	if err == nil {
+		s.invalidateGlobalConfigBootstrap()
+	}
+	return result, err
 }
 
 func (s *Service) ResetRuntimePolicySetting(actor *model.User) (*PublicRuntimePolicySetting, error) {
-	return s.platformDomain().ResetRuntimePolicySetting(actor)
+	result, err := s.platformDomain().ResetRuntimePolicySetting(actor)
+	if err == nil {
+		s.invalidateGlobalConfigBootstrap()
+	}
+	return result, err
 }
 
 func (s *Service) FeatureAvailability() (*PublicFeatureAvailability, error) {
@@ -123,7 +131,11 @@ func (s *Service) AdminFeatureAvailability(actor *model.User) (*PublicFeatureAva
 }
 
 func (s *Service) UpdateFeatureAvailability(actor *model.User, value FeatureAvailability) (*PublicFeatureAvailability, error) {
-	return s.platformDomain().UpdateFeatureAvailability(actor, value)
+	result, err := s.platformDomain().UpdateFeatureAvailability(actor, value)
+	if err == nil {
+		s.invalidateGlobalConfigBootstrap()
+	}
+	return result, err
 }
 
 func (s *Service) FeatureEnabled(feature string) (bool, error) {

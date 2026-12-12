@@ -183,7 +183,11 @@ func (s *Service) AdminRegistrationSetting(actor *model.User) (*PublicRegistrati
 }
 
 func (s *Service) UpdateRegistrationSetting(actor *model.User, req RegistrationSettingRequest) (*PublicRegistrationSetting, error) {
-	return s.authDomain().UpdateRegistrationSetting(actor, req)
+	result, err := s.authDomain().UpdateRegistrationSetting(actor, req)
+	if err == nil {
+		s.invalidateGlobalConfigBootstrap()
+	}
+	return result, err
 }
 
 func (s *Service) AdminTurnstileSetting(actor *model.User) (*PublicTurnstileSetting, error) {
@@ -191,7 +195,11 @@ func (s *Service) AdminTurnstileSetting(actor *model.User) (*PublicTurnstileSett
 }
 
 func (s *Service) UpdateTurnstileSetting(actor *model.User, req TurnstileSettingRequest) (*PublicTurnstileSetting, error) {
-	return s.authDomain().UpdateTurnstileSetting(actor, req)
+	result, err := s.authDomain().UpdateTurnstileSetting(actor, req)
+	if err == nil {
+		s.invalidateGlobalConfigBootstrap()
+	}
+	return result, err
 }
 
 func (s *Service) RegistrationEnabled() (bool, error) {
@@ -211,7 +219,11 @@ func (s *Service) AdminEmailSetting(actor *model.User) (*PublicEmailSetting, err
 }
 
 func (s *Service) UpdateEmailSetting(actor *model.User, req EmailSettingRequest) (*PublicEmailSetting, error) {
-	return s.authDomain().UpdateEmailSetting(actor, req)
+	result, err := s.authDomain().UpdateEmailSetting(actor, req)
+	if err == nil {
+		s.invalidateGlobalConfigBootstrap()
+	}
+	return result, err
 }
 
 func (s *Service) EmailEnabled() (bool, error) {
@@ -231,7 +243,11 @@ func (s *Service) AdminLinuxDOSetting(actor *model.User) (*PublicLinuxDOSetting,
 }
 
 func (s *Service) UpdateLinuxDOSetting(actor *model.User, req LinuxDOSettingRequest) (*PublicLinuxDOSetting, error) {
-	return s.authDomain().UpdateLinuxDOSetting(actor, req)
+	result, err := s.authDomain().UpdateLinuxDOSetting(actor, req)
+	if err == nil {
+		s.invalidateGlobalConfigBootstrap()
+	}
+	return result, err
 }
 
 func (s *Service) LinuxDOEnabled() bool {

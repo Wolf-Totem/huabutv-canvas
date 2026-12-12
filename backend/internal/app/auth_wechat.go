@@ -15,7 +15,11 @@ func (s *Service) AdminWechatSetting(actor *model.User) (*PublicWechatSetting, e
 	return s.authDomain().AdminWechatSetting(actor)
 }
 func (s *Service) UpdateWechatSetting(actor *model.User, req WechatSettingRequest) (*PublicWechatSetting, error) {
-	return s.authDomain().UpdateWechatSetting(actor, req)
+	result, err := s.authDomain().UpdateWechatSetting(actor, req)
+	if err == nil {
+		s.invalidateGlobalConfigBootstrap()
+	}
+	return result, err
 }
 func (s *Service) BeginWechatAuthorization(actor *model.User, cookie, next, purpose string, acceptedTerms bool) (string, string, error) {
 	return s.authDomain().BeginWechatAuthorization(actor, cookie, next, purpose, acceptedTerms)

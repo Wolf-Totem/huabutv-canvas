@@ -281,6 +281,7 @@ func (s *Service) UpdateAppearance(actor *model.User, value AppearanceSetting) (
 	if err := s.appendAdminAudit(actor, "appearance.update", "system_setting", appearanceSettingKey, "更新外观配置", map[string]any{"before": before, "after": value}); err != nil {
 		return nil, err
 	}
+	s.invalidateGlobalConfigBootstrap()
 	_ = s.skillDomain().SyncBuiltinSkillBrand()
 	return s.AdminAppearance(actor)
 }
@@ -303,6 +304,7 @@ func (s *Service) ResetAppearance(actor *model.User) (*AdminAppearanceSetting, e
 	if err := s.appendAdminAudit(actor, "appearance.reset", "system_setting", appearanceSettingKey, "恢复画布默认品牌标识", map[string]any{"before": before, "after": after}); err != nil {
 		return nil, err
 	}
+	s.invalidateGlobalConfigBootstrap()
 	_ = s.skillDomain().SyncBuiltinSkillBrand()
 	return s.AdminAppearance(actor)
 }

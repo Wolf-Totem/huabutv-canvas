@@ -82,6 +82,8 @@ type pluginRuntime struct {
 	registryPath    string
 	packageDir      string
 	plugins         map[string]pluginRecord
+	cachedViews     []PluginView
+	generation      uint64
 	registry        *protocol.Registry
 	paymentRegistry *payment.Registry
 }
@@ -618,6 +620,13 @@ func (c *pluginRuntime) reload() error {
 		return err
 	}
 	c.plugins = plugins
+	views := make([]PluginView, 0, len(plugins))
+	for _, item := range plugins {
+		views = append(views, item.view())
+	}
+	sort.Slice(views, func(i, j int) bool { return views[i].Manifest.ID < views[j].Manifest.ID })
+	c.cachedViews = views
+	c.generation++
 	return nil
 }
 
@@ -792,15 +801,23 @@ func paymentRuntimeBackendFiles(root string) map[string][]byte {
 	return files
 }
 
-func (c *pluginRuntime) list() []PluginView {
+func (c *pluginRuntime) snapshotViews() ([]PluginView, uint64) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
+	if c.cachedViews != nil {
+		return c.cachedViews, c.generation
+	}
 	items := make([]PluginView, 0, len(c.plugins))
 	for _, item := range c.plugins {
 		items = append(items, item.view())
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].Manifest.ID < items[j].Manifest.ID })
-	return items
+	return items, c.generation
+}
+
+func (c *pluginRuntime) list() []PluginView {
+	views, _ := c.snapshotViews()
+	return clonePluginViews(views)
 }
 
 func (item pluginRecord) view() PluginView {

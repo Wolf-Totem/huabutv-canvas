@@ -39,6 +39,33 @@ func (r *Repository) ChannelModels(channelID string, includeDisabled bool) ([]mo
 	return items, r.attachChannelModelPriceTiers(pointers)
 }
 
+// ChannelModelsByChannelIDs 一次性批量查询多个渠道的模型并挂载价格档，避免前台模型目录出现 N+1 数据库查询。
+func (r *Repository) ChannelModelsByChannelIDs(channelIDs []string, includeDisabled bool) (map[string][]model.ChannelModel, error) {
+	grouped := make(map[string][]model.ChannelModel, len(channelIDs))
+	if len(channelIDs) == 0 {
+		return grouped, nil
+	}
+	var items []model.ChannelModel
+	query := r.db.Where("channel_id IN ?", channelIDs).Order("channel_id asc, sort_order asc, created_at asc, id asc")
+	if !includeDisabled {
+		query = query.Where("enabled = ?", true)
+	}
+	if err := query.Find(&items).Error; err != nil {
+		return nil, err
+	}
+	pointers := make([]*model.ChannelModel, len(items))
+	for index := range items {
+		pointers[index] = &items[index]
+	}
+	if err := r.attachChannelModelPriceTiers(pointers); err != nil {
+		return nil, err
+	}
+	for _, item := range items {
+		grouped[item.ChannelID] = append(grouped[item.ChannelID], item)
+	}
+	return grouped, nil
+}
+
 func (r *Repository) ChannelModelReferences(channelIDs []string) ([]model.ChannelModel, error) {
 	if len(channelIDs) == 0 {
 		return []model.ChannelModel{}, nil

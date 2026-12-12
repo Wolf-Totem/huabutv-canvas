@@ -33,6 +33,7 @@ func (s *Service) invalidateRouteCatalog() {
 	}
 	s.initReadCaches()
 	s.routeVersionReadCache.Clear()
+	s.invalidateGuestModelCatalog()
 }
 
 func (s *Service) routeCatalogSnapshot() (*routeCatalogSnapshot, error) {

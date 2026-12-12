@@ -94,6 +94,7 @@ func (s *Service) UpdateDrawingEngineSetting(actor *model.User, value DrawingEng
 	if err := s.appendAdminAudit(actor, "drawing_engine.update", "system_setting", drawingEngineSettingKey, "更新绘图工具配置", map[string]any{"before": drawingEngineAuditValue(before), "after": drawingEngineAuditValue(value)}); err != nil {
 		return nil, err
 	}
+	s.invalidateGlobalConfigBootstrap()
 	return publicDrawingEngineSetting(&setting, value), nil
 }
 

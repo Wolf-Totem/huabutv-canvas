@@ -18,13 +18,14 @@ test("connection menu omits the header and provides descriptions for every optio
     expect(component).toContain("onCreate(option.type)");
 });
 
-test("add-node submenu uses a four-column medium-size grid", () => {
+test("add-node submenu uses a two-column core creation grid with Jimeng hierarchy", () => {
     const menu = readFileSync(new URL("../src/components/canvas/canvas-create-menu.tsx", import.meta.url), "utf8");
     const context = readFileSync(new URL("../src/components/canvas/canvas-context-menu.tsx", import.meta.url), "utf8");
     const styles = readFileSync(new URL("../src/styles/globals.css", import.meta.url), "utf8");
-    expect(menu).toMatch(/aria-label=\{t\("canvasA\.createMenu\.nodesGroup"\)\} className="[^"]*\bgrid grid-cols-4\b/);
+    expect(menu).toMatch(/aria-label="核心创作节点" className="[^"]*\bgrid grid-cols-2\b/);
+    expect(menu).toMatch(/aria-label=\{t\("canvasA\.createMenu\.nodesGroup"\)\} className="[^"]*\bgrid grid-cols-2\b/);
     expect(canvasAZh.createMenu.nodesGroup).toBe("创作节点");
-    expect(menu).toContain("size-9 shrink-0");
+    expect(menu).toContain("size-7 shrink-0");
     expect(context).toContain("w-[360px]");
     expect(styles).toContain("--canvas-create-node-height: calc(var(--space-16) + var(--space-3))");
 });

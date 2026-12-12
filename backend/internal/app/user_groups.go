@@ -146,6 +146,7 @@ func (s *Service) invalidateUserGroups() {
 	s.userGroups.mu.Lock()
 	s.userGroups.snapshot = nil
 	s.userGroups.mu.Unlock()
+	s.invalidateGuestModelCatalog()
 }
 
 func (s *Service) userGroupSnapshot() (*userGroupSnapshot, error) {
@@ -647,12 +648,44 @@ func userGroupAuditMetadata(group *model.UserGroup, channelIDs []string) map[str
 }
 
 // ModelCatalogForGuest 只开放默认分组的脱敏目录，不能用作任务或报价的身份上下文。
+// 命中热缓存时直接返回深拷贝副本，路由目录/用户分组/插件/积分策略变更时会立即失效。
 func (s *Service) ModelCatalogForGuest() (*ModelCatalogResponse, error) {
+	snapshot, err := s.userGroupSnapshot()
+	if err != nil {
+		return nil, err
+	}
 	group, err := s.resolvedUserGroup(model.DefaultUserGroupCode)
 	if err != nil {
 		return nil, err
 	}
-	return s.ModelCatalog(&userGroupAccess{group: group}, nil)
+	routeVer := s.currentRouteCatalogVersion()
+	pluginGen := s.pluginRuntimeGeneration()
+	now := time.Now()
+
+	s.hotCaches.guestCatalogMu.RLock()
+	if s.hotCaches.guestCatalog != nil &&
+		now.Sub(s.hotCaches.guestCatalogAt) < guestModelCatalogCacheTTL &&
+		s.hotCaches.guestCatalogRouteVer == routeVer &&
+		s.hotCaches.guestCatalogGroupSnap == snapshot &&
+		s.hotCaches.guestCatalogPluginGen == pluginGen {
+		cached := cloneModelCatalogResponse(s.hotCaches.guestCatalog)
+		s.hotCaches.guestCatalogMu.RUnlock()
+		return cached, nil
+	}
+	s.hotCaches.guestCatalogMu.RUnlock()
+
+	catalog, err := s.ModelCatalog(&userGroupAccess{group: group}, nil)
+	if err != nil {
+		return nil, err
+	}
+	s.hotCaches.guestCatalogMu.Lock()
+	s.hotCaches.guestCatalog = cloneModelCatalogResponse(catalog)
+	s.hotCaches.guestCatalogAt = time.Now()
+	s.hotCaches.guestCatalogRouteVer = routeVer
+	s.hotCaches.guestCatalogGroupSnap = snapshot
+	s.hotCaches.guestCatalogPluginGen = pluginGen
+	s.hotCaches.guestCatalogMu.Unlock()
+	return catalog, nil
 }
 
 // ModelCatalogForUser 是 HTTP 目录入口：按登录用户的分组过滤渠道并换算价格。

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"time"
 )
 
 // GlobalConfigDefaults 集中管理全站前台共用的默认画幅、清晰度与分页规格，
@@ -42,7 +43,17 @@ func defaultGlobalConfigDefaults() GlobalConfigDefaults {
 }
 
 // GlobalConfigBootstrap 汇总站点外观、动态 UA、登录能力、功能开关、运行限额与画板引擎。
+// 使用短时内存热缓存 + 写操作主动失效，将原本 6 次串行数据库查询与哈希计算降为 O(1) 内存命中。
 func (s *Service) GlobalConfigBootstrap() (*GlobalConfigBootstrap, error) {
+	now := time.Now()
+	s.hotCaches.bootstrapMu.RLock()
+	if s.hotCaches.bootstrap != nil && now.Sub(s.hotCaches.bootstrapAt) < globalConfigBootstrapCacheTTL {
+		cached := cloneGlobalConfigBootstrap(s.hotCaches.bootstrap)
+		s.hotCaches.bootstrapMu.RUnlock()
+		return cached, nil
+	}
+	s.hotCaches.bootstrapMu.RUnlock()
+
 	appearance, err := s.Appearance()
 	if err != nil {
 		return nil, err
@@ -76,5 +87,10 @@ func (s *Service) GlobalConfigBootstrap() (*GlobalConfigBootstrap, error) {
 	raw, _ := json.Marshal(payload)
 	sum := sha256.Sum256(raw)
 	payload.Revision = "v1-" + hex.EncodeToString(sum[:6])
+
+	s.hotCaches.bootstrapMu.Lock()
+	s.hotCaches.bootstrap = cloneGlobalConfigBootstrap(payload)
+	s.hotCaches.bootstrapAt = time.Now()
+	s.hotCaches.bootstrapMu.Unlock()
 	return payload, nil
 }

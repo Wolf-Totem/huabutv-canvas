@@ -228,20 +228,20 @@ type ComposerProps = {
     setTransparentBackground: (value: string) => void;
     videoQuality: string;
     setVideoQuality: (value: string) => void;
-    videoMode: string;
-    setVideoMode: (value: string) => void;
-    videoModeOptions: VideoGenerationModeOption[];
-    onSwapVideoFrames: () => void;
-    audioMode: string;
-    setAudioMode: (value: string) => void;
-    audioFormat: string;
-    setAudioFormat: (value: string) => void;
-    audioVoice: string;
-    setAudioVoice: (value: string) => void;
-    audioSpeed: string;
-    setAudioSpeed: (value: string) => void;
-    audioInstructions: string;
-    setAudioInstructions: (value: string) => void;
+    videoMode?: string;
+    setVideoMode?: (value: string) => void;
+    videoModeOptions?: VideoGenerationModeOption[];
+    onSwapVideoFrames?: () => void;
+    audioMode?: string;
+    setAudioMode?: (value: string) => void;
+    audioFormat?: string;
+    setAudioFormat?: (value: string) => void;
+    audioVoice?: string;
+    setAudioVoice?: (value: string) => void;
+    audioSpeed?: string;
+    setAudioSpeed?: (value: string) => void;
+    audioInstructions?: string;
+    setAudioInstructions?: (value: string) => void;
     count: string;
     setCount: (value: string) => void;
     textStreaming: boolean;
@@ -336,7 +336,8 @@ export function CreationComposer(props: ComposerProps) {
     // user knows a new send is possible.
     const showWorkingSpinner = interactionBusy || (props.generationActive && !canSubmit);
     const showWorkingGlow = props.generationActive && !canSubmit;
-    const activeVideoModeOption = useMemo(() => props.videoModeOptions.find((item) => item.operation === props.videoMode) || props.videoModeOptions[0], [props.videoMode, props.videoModeOptions]);
+    const videoModeOptions = useMemo(() => props.videoModeOptions ?? [], [props.videoModeOptions]);
+    const activeVideoModeOption = useMemo(() => videoModeOptions.find((item) => item.operation === props.videoMode) || videoModeOptions[0], [props.videoMode, videoModeOptions]);
     const videoSingleFrame = props.videoProfile.modeLimits?.image_to_video?.maxImages === 1;
     const isVideoFramesMode = props.mode === "video" && Boolean(activeVideoModeOption?.usesFrames);
     const isVideoTextOnlyMode = props.mode === "video" && Boolean(activeVideoModeOption?.textOnly);
@@ -785,7 +786,9 @@ export function CreationComposer(props: ComposerProps) {
                         showOptionPrices
                         variant="creation"
                     />
-                    {props.mode === "video" ? <VideoModeMenu value={props.videoMode} options={props.videoModeOptions} disabled={interactionBusy} onChange={props.setVideoMode} /> : null}
+                    {props.mode === "video" && videoModeOptions.length > 0 && props.setVideoMode ? (
+                        <VideoModeMenu value={props.videoMode ?? videoModeOptions[0]?.operation ?? "reference_to_video"} options={videoModeOptions} disabled={interactionBusy} onChange={props.setVideoMode} />
+                    ) : null}
                     {props.mode === "video" || (props.mode === "image" && imageSettingsSupported) ? <GenerationSettingsMenu {...props} /> : null}
                     {props.mode === "video" ? <DurationMenu profile={props.videoProfile} seconds={props.seconds} onChange={props.setSeconds} /> : null}
                     {props.mode === "audio" ? <AudioSettingsMenu {...props} /> : null}
@@ -1041,17 +1044,22 @@ function VideoModeMenu({ value, options, disabled, onChange }: { value: string; 
 
 function AudioSettingsMenu(props: ComposerProps) {
     const [open, setOpen] = useState(false);
+    const audioMode = props.audioMode ?? "music";
+    const audioFormat = props.audioFormat ?? "mp3";
+    const audioVoice = props.audioVoice ?? "";
+    const audioSpeed = props.audioSpeed ?? "1";
+    const audioInstructions = props.audioInstructions ?? "";
     const formats = audioFormatOptionsForConfig(props.config);
-    const format = normalizeAudioFormatForConfig(props.config, props.audioFormat);
+    const format = normalizeAudioFormatForConfig(props.config, audioFormat);
     const voices = audioVoiceOptionsForConfig(props.config);
-    const voice = normalizeAudioVoiceForConfig(props.config, props.audioVoice);
-    const speed = normalizeAudioSpeedValue(props.audioSpeed);
-    const modeLabel = props.audioMode === "tts" ? "人声朗读" : props.audioMode === "unified_edit" ? "音色配音" : "音乐 / 配乐";
+    const voice = normalizeAudioVoiceForConfig(props.config, audioVoice);
+    const speed = normalizeAudioSpeedValue(audioSpeed);
+    const modeLabel = audioMode === "tts" ? "人声朗读" : audioMode === "unified_edit" ? "音色配音" : "音乐 / 配乐";
     const summary = `${modeLabel} · ${audioFormatLabelForConfig(props.config, format)}`;
     const appendStyleTag = (tag: string) => {
         const next = props.prompt.trim() ? `${props.prompt.trim()}，${tag}` : tag;
         props.setPrompt(next);
-        if (!props.audioInstructions.trim()) props.setAudioInstructions(tag);
+        if (!audioInstructions.trim()) props.setAudioInstructions?.(tag);
     };
     return (
         <Popover
@@ -1072,13 +1080,13 @@ function AudioSettingsMenu(props: ComposerProps) {
                                     { value: "unified_edit", label: "参考配音" },
                                 ] as const
                             ).map((option) => (
-                                <button key={option.value} type="button" aria-pressed={props.audioMode === option.value} className={props.audioMode === option.value ? "is-selected" : ""} onClick={() => props.setAudioMode(option.value)}>
+                                <button key={option.value} type="button" aria-pressed={audioMode === option.value} className={audioMode === option.value ? "is-selected" : ""} onClick={() => props.setAudioMode?.(option.value)}>
                                     {option.label}
                                 </button>
                             ))}
                         </div>
                     </SettingSection>
-                    {props.audioMode === "music" ? (
+                    {audioMode === "music" ? (
                         <SettingSection title="快捷曲风灵感" value="点击追加">
                             <div className="flex flex-wrap gap-1.5">
                                 {musicStylePresets.map((preset) => (
@@ -1097,13 +1105,13 @@ function AudioSettingsMenu(props: ComposerProps) {
                     <SettingSection title="输出格式" value={audioFormatLabelForConfig(props.config, format)}>
                         <div className="creation-choice-grid is-count">
                             {formats.map((option) => (
-                                <button key={option.value} type="button" aria-pressed={format === option.value} className={format === option.value ? "is-selected" : ""} onClick={() => props.setAudioFormat(option.value)}>
+                                <button key={option.value} type="button" aria-pressed={format === option.value} className={format === option.value ? "is-selected" : ""} onClick={() => props.setAudioFormat?.(option.value)}>
                                     {option.label}
                                 </button>
                             ))}
                         </div>
                     </SettingSection>
-                    {props.audioMode === "tts" && voices.length ? (
+                    {audioMode === "tts" && voices.length ? (
                         <>
                             <SettingSection title="音色" value={audioVoiceLabelForConfig(props.config, voice)}>
                                 <div className="flex max-h-[120px] flex-wrap gap-1.5 overflow-y-auto">
@@ -1117,7 +1125,7 @@ function AudioSettingsMenu(props: ComposerProps) {
                                                     ? "border-[var(--jm-accent-border)] bg-[var(--jm-surface-hover)] text-[var(--user-ink)]"
                                                     : "border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink-muted)] hover:text-[var(--user-ink)]"
                                             }`}
-                                            onClick={() => props.setAudioVoice(option.value)}
+                                            onClick={() => props.setAudioVoice?.(option.value)}
                                         >
                                             {option.label}
                                         </button>
@@ -1127,7 +1135,7 @@ function AudioSettingsMenu(props: ComposerProps) {
                             <SettingSection title="语速" value={audioSpeedLabel(speed)}>
                                 <div className="creation-choice-grid is-count">
                                     {["0.75", "1", "1.25", "1.5"].map((value) => (
-                                        <button key={value} type="button" aria-pressed={speed === value} className={speed === value ? "is-selected" : ""} onClick={() => props.setAudioSpeed(value)}>
+                                        <button key={value} type="button" aria-pressed={speed === value} className={speed === value ? "is-selected" : ""} onClick={() => props.setAudioSpeed?.(value)}>
                                             {audioSpeedLabel(value)}
                                         </button>
                                     ))}

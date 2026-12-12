@@ -50,10 +50,14 @@ type providerReleaseOption struct {
 func (s *Service) PluginProviderCatalog(scope, capability string, includeUnavailable bool) []PluginProviderCatalogItem {
 	wantScope := protocol.Surface(strings.TrimSpace(scope))
 	wantCapability := protocol.Capability(strings.TrimSpace(capability))
+	plugins, pluginGen, brand := s.cachedBrandedPlugins()
+	if cached, ok := s.getCachedProviderCatalog(pluginGen, brand, string(wantScope), string(wantCapability), includeUnavailable); ok {
+		return cached
+	}
 	items := make([]PluginProviderCatalogItem, 0)
 	registry := s.protocolRegistry()
-	sourceByPluginID := make(map[string]string)
-	for _, plugin := range s.Plugins() {
+	sourceByPluginID := make(map[string]string, len(plugins))
+	for _, plugin := range plugins {
 		sourceByPluginID[plugin.Manifest.ID] = plugin.Source
 		for _, provider := range plugin.Manifest.Contributes.Providers {
 			if !containsPluginSurface(provider.Scopes, wantScope) || (wantCapability != "" && !containsPluginCapability(provider.Capabilities, wantCapability)) {
@@ -101,7 +105,8 @@ func (s *Service) PluginProviderCatalog(scope, capability string, includeUnavail
 			}
 		}
 	}
-	return items
+	s.setCachedProviderCatalog(pluginGen, brand, string(wantScope), string(wantCapability), includeUnavailable, items)
+	return cloneProviderCatalogItems(items)
 }
 
 func canonicalProviderAdapter(registry *protocol.Registry, id string) (protocol.Adapter, bool) {
@@ -216,8 +221,7 @@ func (s *Service) protocolIsSelectable(id string) bool {
 	return ok && metadata.Enabled && metadata.UnavailableReason == ""
 }
 
-func (s *Service) brandizePluginView(view PluginView) PluginView {
-	brand := s.appearanceBrandName()
+func brandizePluginViewWithBrand(view PluginView, brand string) PluginView {
 	if brand == "" {
 		return view
 	}
@@ -233,15 +237,12 @@ func (s *Service) brandizePluginView(view PluginView) PluginView {
 	return view
 }
 
+func (s *Service) brandizePluginView(view PluginView) PluginView {
+	return brandizePluginViewWithBrand(view, s.appearanceBrandName())
+}
+
 func (s *Service) Plugins() []PluginView {
-	if s.pluginRuntime == nil {
-		return []PluginView{}
-	}
-	items := s.pluginRuntime.list()
-	for index := range items {
-		items[index] = s.brandizePluginView(items[index])
-		items[index].Management = pluginManagementFromView(items[index])
-	}
+	items, _, _ := s.cachedBrandedPlugins()
 	return items
 }
 
