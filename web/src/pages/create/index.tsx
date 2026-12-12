@@ -1773,13 +1773,26 @@ export default function CreatePage() {
                                     className="creation-floating-prompt"
                                     key="floating-prompt"
                                     style={{ x: "-50%" }}
-                                    initial={{ opacity: 0, y: -12, scale: 0.97 }}
+                                    initial={{ opacity: 0, y: 16, scale: 0.97 }}
                                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                                    exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                                    exit={{ opacity: 0, y: 12, scale: 0.98 }}
                                     transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 360, damping: 32, mass: 0.8 }}
                                 >
                                     <PenLine aria-hidden="true" />
-                                    <input aria-label={t("create.page.quickEditLabel")} placeholder={t("create.page.quickEditPlaceholder")} value={prompt} disabled={busy || referenceReplacementBusy} onChange={(event) => setPrompt(event.target.value)} />
+                                    <input
+                                        aria-label={t("create.page.quickEditLabel")}
+                                        placeholder="输入想法，和 AI 一起开始创作…"
+                                        value={prompt}
+                                        disabled={busy || referenceReplacementBusy}
+                                        onChange={(event) => setPrompt(event.target.value)}
+                                        onKeyDown={(event) => {
+                                            if (event.key === "Enter" && !event.shiftKey) {
+                                                event.preventDefault();
+                                                threadScrollRef.current?.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+                                                composerFocusRef.current?.focus({ preventScroll: true });
+                                            }
+                                        }}
+                                    />
                                     <Tooltip title={t("create.page.expandComposer")}>
                                         <button
                                             type="button"
@@ -1838,7 +1851,7 @@ export default function CreatePage() {
                             )}
                             {workspaceTeamId ? <CreationRecentCanvases onRequireLogin={() => openAuth()} /> : null}
                             {!workspaceTeamId && effectiveHomeHallMode === "both" ? (
-                                <div className="mx-auto mt-8 flex w-[min(1180px,100%)] items-center justify-between gap-3">
+                                <div className="mx-auto mt-8 flex w-[min(1480px,calc(100%-32px))] items-center justify-between gap-3">
                                     <SegmentedControl
                                         ariaLabel="切换发现广场与灵感大厅"
                                         value={bothActiveHall}

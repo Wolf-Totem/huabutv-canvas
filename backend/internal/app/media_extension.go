@@ -126,7 +126,7 @@ func (s *Service) PrepareMediaRelay(ctx context.Context, id, expiry, signature s
 	}
 	req.Header.Set("Authorization", "Bearer "+os.Getenv("MEDIA_CACHE_TOKEN"))
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := (&http.Client{Timeout: 30 * time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
+	resp, err := mediaCacheFetchClient.Do(req)
 	if err != nil {
 		return &ResourceDelivery{Resource: resource, Access: access}, nil
 	}
@@ -155,7 +155,7 @@ func (s *Service) invalidateMediaCache(resourceID string) error {
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+os.Getenv("MEDIA_CACHE_TOKEN"))
-	resp, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
+	resp, err := mediaCacheInvalidateClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("媒体缓存清理服务不可用")
 	}
@@ -165,3 +165,23 @@ func (s *Service) invalidateMediaCache(resourceID string) error {
 	}
 	return nil
 }
+
+// 内部容器通信强制直连（Proxy: nil），避免继承环境变量代理导致内网请求外泄或失败。
+var (
+	mediaCacheInternalTransport = &http.Transport{
+		Proxy:                 nil,
+		MaxIdleConns:          32,
+		MaxIdleConnsPerHost:   16,
+		IdleConnTimeout:       90 * time.Second,
+		ExpectContinueTimeout: time.Second,
+	}
+	mediaCacheFetchClient = &http.Client{
+		Transport:     mediaCacheInternalTransport,
+		Timeout:       30 * time.Minute,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	mediaCacheInvalidateClient = &http.Client{
+		Transport: mediaCacheInternalTransport,
+		Timeout:   20 * time.Second,
+	}
+)

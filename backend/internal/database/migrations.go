@@ -1553,10 +1553,18 @@ func ReadSchemaStatus(db *gorm.DB) (SchemaStatus, error) {
 	if count != int64(len(yingceSchemaMigrations)) {
 		return status, nil
 	}
+	var existingRows []yingceSchemaMigration
+	if err := db.Find(&existingRows).Error; err != nil {
+		return status, err
+	}
+	existingByVersion := make(map[int64]yingceSchemaMigration, len(existingRows))
+	for _, row := range existingRows {
+		existingByVersion[row.Version] = row
+	}
 	for _, item := range yingceSchemaMigrations {
-		var row yingceSchemaMigration
-		if err := db.First(&row, "version = ?", item.version).Error; err != nil {
-			return status, err
+		row, ok := existingByVersion[item.version]
+		if !ok {
+			return status, gorm.ErrRecordNotFound
 		}
 		if err := validateMigrationRecord(schemaMigration(row), item); err != nil {
 			return status, err
@@ -1571,13 +1579,18 @@ func validateMigrationRecords(db *gorm.DB) error {
 	if err != nil {
 		return err
 	}
+	var rows []schemaMigration
+	if err := db.Find(&rows).Error; err != nil {
+		return fmt.Errorf("读取数据库迁移记录：%w", err)
+	}
+	appliedByVersion := make(map[int64]schemaMigration, len(rows))
+	for _, row := range rows {
+		appliedByVersion[row.Version] = row
+	}
 	for _, item := range plan {
-		var applied schemaMigration
-		if err := db.First(&applied, "version = ?", item.version).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return fmt.Errorf("数据库缺少迁移记录 %d（%s）", item.version, item.name)
-			}
-			return fmt.Errorf("读取数据库迁移 %d：%w", item.version, err)
+		applied, ok := appliedByVersion[item.version]
+		if !ok {
+			return fmt.Errorf("数据库缺少迁移记录 %d（%s）", item.version, item.name)
 		}
 		if err := validateMigrationRecord(applied, item); err != nil {
 			return err

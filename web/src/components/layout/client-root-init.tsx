@@ -13,7 +13,6 @@ import { appQueryClient } from "@/lib/query-client";
 
 export function ClientRootInit({ children }: { children: ReactNode }) {
     const { t } = useTranslation();
-    const config = useConfigStore((state) => state.config);
     const userId = useUserStore((state) => state.user?.id || "");
     const { message } = App.useApp();
     const handledConfigParams = useRef(false);
@@ -22,15 +21,19 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
     const setPluginStates = usePluginStore((state) => state.setPluginStates);
     const pluginStoreHydrated = usePluginStore((state) => state.hydrated);
 
-    useEffect(() => () => {
-        usePluginStore.getState().setRuntimeStatuses({});
-        usePluginStore.getState().setPluginStates({});
-    }, []);
+    useEffect(
+        () => () => {
+            usePluginStore.getState().setRuntimeStatuses({});
+            usePluginStore.getState().setPluginStates({});
+        },
+        [],
+    );
 
     useEffect(() => {
         if (!userId || !pluginStoreHydrated) return;
         let cancelled = false;
-        void appQueryClient.fetchQuery({ queryKey: ["plugin-runtime", userId], queryFn: fetchPluginRuntimeState, staleTime: 30_000 })
+        void appQueryClient
+            .fetchQuery({ queryKey: ["plugin-runtime", userId], queryFn: fetchPluginRuntimeState, staleTime: 30_000 })
             .then(async (runtime) => {
                 if (cancelled || useUserStore.getState().user?.id !== userId) return;
                 const statuses = { ...runtime.statuses };
@@ -99,11 +102,12 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
         searchParams.delete("apiKey");
         searchParams.delete("apikey");
         window.history.replaceState(null, "", `${window.location.pathname}${searchParams.size ? `?${searchParams}` : ""}${window.location.hash}`);
-        const firstChannel = config.channels[0];
+        const firstChannel = useConfigStore.getState().config.channels[0];
+        const currentChannels = useConfigStore.getState().config.channels;
         updateConfig(
             "channels",
             firstChannel
-                ? config.channels.map((channel, index) =>
+                ? currentChannels.map((channel, index) =>
                       index === 0
                           ? {
                                 ...channel,
@@ -117,7 +121,7 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
         navigateToSettings({ section: "channels" });
         if (ignoredApiKey) message.warning(t("account.layout.clientInit.apiKeyIgnored"));
         else message.success(t("account.layout.clientInit.baseUrlImported"));
-    }, [config.channels, message, t, updateConfig]);
+    }, [message, t, updateConfig]);
 
     return <>{children}</>;
 }

@@ -94,16 +94,18 @@ func (s *Server) handleAuthCallback(w http.ResponseWriter, r *http.Request) {
 	ticket := strings.TrimSpace(r.URL.Query().Get("ticket"))
 	state := strings.TrimSpace(r.URL.Query().Get("state"))
 	next := "/"
-	if stateCookie, err := r.Cookie("huabu_mcp_login_state"); err == nil && stateCookie.Value != "" {
-		cookieState, encodedNext, ok := strings.Cut(stateCookie.Value, "|")
-		if ok && cookieState != "" && state != "" && cookieState == state {
-			if decoded, decErr := base64.RawURLEncoding.DecodeString(encodedNext); decErr == nil {
-				next = sanitizeRelativeNext(string(decoded))
-			}
-		} else if cookieState != "" && state != cookieState {
-			http.Error(w, "登录校验状态不匹配，请重试登录", http.StatusForbidden)
-			return
-		}
+	stateCookie, err := r.Cookie("huabu_mcp_login_state")
+	if err != nil || strings.TrimSpace(stateCookie.Value) == "" {
+		http.Error(w, "登录校验状态缺失或已过期，请重新发起登录", http.StatusForbidden)
+		return
+	}
+	cookieState, encodedNext, ok := strings.Cut(stateCookie.Value, "|")
+	if !ok || cookieState == "" || state == "" || subtle.ConstantTimeCompare([]byte(cookieState), []byte(state)) != 1 {
+		http.Error(w, "登录校验状态不匹配，请重试登录", http.StatusForbidden)
+		return
+	}
+	if decoded, decErr := base64.RawURLEncoding.DecodeString(encodedNext); decErr == nil {
+		next = sanitizeRelativeNext(string(decoded))
 	}
 	http.SetCookie(w, &http.Cookie{Name: "huabu_mcp_login_state", Value: "", Path: "/auth/callback", MaxAge: -1, HttpOnly: true, Secure: s.cfg.SecureCookie})
 
@@ -266,8 +268,9 @@ func (s *Server) servePortalTokensForUser(w http.ResponseWriter, r *http.Request
 			return
 		}
 		name := truncateText(defaultStr(req.Name, "三方智能体mcp 密钥"), 60)
-		if req.DailyCredits < 0 {
-			req.DailyCredits = s.cfg.DefaultDailyCredits
+		if req.DailyCredits < 0 || req.DailyCredits > 1_000_000 {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "每日积分上限需在 0 到 1000000 之间（0 表示不限）"})
+			return
 		}
 		if req.RPMLimit <= 0 || req.RPMLimit > 120 {
 			req.RPMLimit = s.cfg.DefaultRequestsPerMin

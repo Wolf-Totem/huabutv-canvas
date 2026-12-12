@@ -1,10 +1,11 @@
-import { Popover } from "antd";
-import { ChevronRight, ChevronsUpDown, CircleUserRound, Clock3, ImagePlay, PanelLeftClose, PanelLeftOpen, Plug, Store, UsersRound, Video, Wallet, FileText } from "lucide-react";
+import { ChevronRight, ChevronsUpDown, CircleUserRound, Clock3, Grid2x2, ImagePlay, PanelLeftClose, PanelLeftOpen, Plug, Store, UsersRound, Video, Wallet } from "lucide-react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+
+import { ShadcnPopover, ShadcnPopoverContent, ShadcnPopoverTrigger } from "@/components/ui/shadcn";
 
 import { AuthLoginLink } from "@/components/auth/auth-login-link";
 import { BrandLogoFrame } from "@/components/brand/brand-logo";
@@ -63,32 +64,32 @@ function toolItem(slug: NavigationToolSlug, to: string, t: TFunction): Workspace
 }
 
 function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boolean): { groups: WorkspaceNavGroup[]; footer: WorkspaceNavItem[] } {
+    // 对标即梦 AI 左侧极简高频导航：探索 / 图片 / 视频 / 画布 / 短剧 / 资产放一级主栏；
+    // 电商、技能、插件、三方 MCP、历史与团队收敛在二级工具分组（窄栏下通过“工具”浮层一键触达）。
     const groups: WorkspaceNavGroup[] = [
         {
             items: [
-                { ...toolItem("create", "/", t), id: "home", title: t("nav.sidebar.home") },
-                { ...toolItem("assets", "/assets", t), title: t("nav.sidebar.assets") },
-                { ...toolItem("canvas", "/canvas", t), title: t("nav.sidebar.canvas") },
-                ...(features.teamsEnabled ? [{ id: "teams", title: "公司与团队", collapsedTitle: "团队", icon: UsersRound, to: "/teams" }] : []),
-                ...(features.shortDramaEnabled ? [{ ...toolItem("projects", "/projects", t), title: t("nav.sidebar.projects") }] : []),
-                ...(features.ecommerceEnabled ? [{ id: "ecommerce", title: t("nav.sidebar.ecommerce"), icon: Store, to: "/ecommerce" }] : []),
+                { ...toolItem("create", "/", t), id: "home", title: t("nav.sidebar.home"), collapsedTitle: "探索" },
+                ...(features.imageWorkbenchEnabled ? [{ id: "toolbox-image", title: t("nav.sidebar.toolboxImage"), collapsedTitle: "图片", icon: ImagePlay, to: "/toolbox/image" }] : []),
+                ...(features.videoWorkbenchEnabled ? [{ id: "toolbox-video", title: t("nav.sidebar.toolboxVideo"), collapsedTitle: "视频", icon: Video, to: "/toolbox/video" }] : []),
+                { ...toolItem("canvas", "/canvas", t), title: t("nav.sidebar.canvas"), collapsedTitle: "画布" },
+                ...(features.shortDramaEnabled ? [{ ...toolItem("projects", "/projects", t), title: t("nav.sidebar.projects"), collapsedTitle: "短剧", badge: "新" }] : []),
+                { ...toolItem("assets", "/assets", t), title: t("nav.sidebar.assets"), collapsedTitle: "资产" },
             ],
         },
         {
             heading: t("nav.sidebar.headingTools"),
             items: [
-                ...(features.imageWorkbenchEnabled ? [{ id: "toolbox-image", title: t("nav.sidebar.toolboxImage"), icon: ImagePlay, to: "/toolbox/image" }] : []),
-                ...(features.videoWorkbenchEnabled ? [{ id: "toolbox-video", title: t("nav.sidebar.toolboxVideo"), icon: Video, to: "/toolbox/video" }] : []),
-                ...(canUseSkills ? [{ ...toolItem("skills", "/skills", t), title: t("nav.sidebar.skills") }] : []),
-                ...(features.pluginCenterEnabled ? [{ ...toolItem("plugins", "/plugins", t), title: t("nav.sidebar.plugins") }] : []),
+                ...(features.ecommerceEnabled ? [{ id: "ecommerce", title: t("nav.sidebar.ecommerce"), collapsedTitle: "电商", icon: Store, to: "/ecommerce" }] : []),
+                ...(canUseSkills ? [{ ...toolItem("skills", "/skills", t), title: t("nav.sidebar.skills"), collapsedTitle: "技能" }] : []),
+                ...(features.pluginCenterEnabled ? [{ ...toolItem("plugins", "/plugins", t), title: t("nav.sidebar.plugins"), collapsedTitle: "插件" }] : []),
                 { id: "mcp", title: "三方智能体mcp", collapsedTitle: "MCP", icon: Plug, to: "/mcp" },
-                ...(features.taskCenterEnabled ? [{ id: "tasks", title: t("nav.sidebar.history"), icon: Clock3, to: "/tasks" }] : []),
+                ...(features.taskCenterEnabled ? [{ id: "tasks", title: t("nav.sidebar.history"), collapsedTitle: "历史", icon: Clock3, to: "/tasks" }] : []),
+                ...(features.teamsEnabled ? [{ id: "teams", title: "公司与团队", collapsedTitle: "团队", icon: UsersRound, to: "/teams" }] : []),
             ],
         },
     ];
 
-    // 管理、设置和退出登录不再占据参考站式侧栏底部，而是通过用户卡片菜单进入。
-    // 路由和写操作仍保留，避免把用户端导航变成无法访问的装饰。
     return { groups, footer: [] };
 }
 
@@ -125,20 +126,25 @@ function WorkspaceSidebarProfile({ collapsed, user }: { collapsed: boolean; user
             {!teamId ? <WorkspaceSidebarCheckin collapsed={collapsed} /> : null}
             {!teamId ? <WorkspaceSidebarStorageMeter collapsed={collapsed} /> : null}
             <div className={cn("app-workspace-sidebar-profile-row", collapsed && "is-collapsed")}>
-                <Popover open={menuOpen} onOpenChange={setMenuOpen} trigger="click" placement="topLeft" arrow={false} rootClassName="workspace-account-popover" content={content}>
-                    <button type="button" className={cn("app-workspace-sidebar-profile", collapsed && "is-collapsed")} aria-label={t("shell.openAccountMenu")} title={profileName}>
-                        <UserGroupAvatarRing>
-                            <UserAvatar user={user} className="app-workspace-sidebar-profile-avatar" />
-                        </UserGroupAvatarRing>
-                        {!collapsed ? (
-                            <span className="app-workspace-sidebar-profile-copy">
-                                <strong>{profileName}</strong>
-                                <span>{profileMeta}</span>
-                            </span>
-                        ) : null}
-                        {!collapsed ? <ChevronsUpDown className="app-workspace-sidebar-profile-toggle" aria-hidden /> : null}
-                    </button>
-                </Popover>
+                <ShadcnPopover open={menuOpen} onOpenChange={setMenuOpen}>
+                    <ShadcnPopoverTrigger asChild>
+                        <button type="button" className={cn("app-workspace-sidebar-profile", collapsed && "is-collapsed")} aria-label={t("shell.openAccountMenu")} title={profileName}>
+                            <UserGroupAvatarRing>
+                                <UserAvatar user={user} className="app-workspace-sidebar-profile-avatar" />
+                            </UserGroupAvatarRing>
+                            {!collapsed ? (
+                                <span className="app-workspace-sidebar-profile-copy">
+                                    <strong>{profileName}</strong>
+                                    <span>{profileMeta}</span>
+                                </span>
+                            ) : null}
+                            {!collapsed ? <ChevronsUpDown className="app-workspace-sidebar-profile-toggle" aria-hidden /> : null}
+                        </button>
+                    </ShadcnPopoverTrigger>
+                    <ShadcnPopoverContent side={collapsed ? "right" : "top"} align="end" sideOffset={10} className="workspace-account-popover w-72 p-1.5">
+                        {content}
+                    </ShadcnPopoverContent>
+                </ShadcnPopover>
             </div>
         </div>
     );
@@ -327,6 +333,48 @@ function NavGroup({ group, activeId, onNavigate, onOpenSearch, onLogout, collaps
             ))}
         </div>
     );
+
+    const [toolsPopoverOpen, setToolsPopoverOpen] = useState(false);
+
+    // 窄栏（即梦模式）下将二级工具收敛为一个「更多」浮层按钮，保持极简视觉又保留全部入口。
+    if (collapsed && group.heading && group.items.length > 0) {
+        return (
+            <div className="app-workspace-nav-group flex shrink-0 flex-col items-center pt-1" data-nav-group-heading={group.heading}>
+                <ShadcnPopover open={toolsPopoverOpen} onOpenChange={setToolsPopoverOpen}>
+                    <ShadcnPopoverTrigger asChild>
+                        <button type="button" className={cn("jm-rail-item", hasActive && "is-active")} aria-label={group.heading} title={group.heading}>
+                            <Grid2x2 className="size-4 shrink-0" strokeWidth={1.7} />
+                            <span>更多</span>
+                        </button>
+                    </ShadcnPopoverTrigger>
+                    <ShadcnPopoverContent side="right" align="start" sideOffset={12} className="w-56 p-2">
+                        <div className="mb-1.5 px-2 text-[11px] font-medium text-[var(--user-ink-soft)]">{group.heading}</div>
+                        <div className="flex flex-col gap-0.5">
+                            {group.items.map((item) => {
+                                const ItemIcon = item.icon;
+                                const active = activeId === item.id;
+                                return item.to ? (
+                                    <Link
+                                        key={item.id}
+                                        to={item.to}
+                                        className={cn("jm-rail-item-expanded", active && "is-active")}
+                                        onClick={() => {
+                                            setToolsPopoverOpen(false);
+                                            onNavigate();
+                                        }}
+                                        onPointerEnter={() => preloadWorkspaceRoute(item.to!)}
+                                    >
+                                        {ItemIcon ? <ItemIcon className="size-4 shrink-0" strokeWidth={1.7} /> : null}
+                                        <span className="truncate">{item.title}</span>
+                                    </Link>
+                                ) : null;
+                            })}
+                        </div>
+                    </ShadcnPopoverContent>
+                </ShadcnPopover>
+            </div>
+        );
+    }
 
     // 无标题分组（核心导航入口）常驻展示，不做折叠。
     if (!group.heading || collapsed) {

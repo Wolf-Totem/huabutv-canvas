@@ -2,55 +2,167 @@ import i18next, { type Resource } from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import { useLocaleStore } from "@/stores/use-locale-store";
-import { AREA_CATALOGS } from "./areas";
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type AppLocale } from "./locales";
-import { deDE } from "./messages/de-DE";
-import { enUS } from "./messages/en-US";
-import { frFR } from "./messages/fr-FR";
-import { jaJP } from "./messages/ja-JP";
-import { koKR } from "./messages/ko-KR";
+import { DEFAULT_LOCALE, type AppLocale } from "./locales";
 import { zhCN } from "./messages/zh-CN";
+import { zhCN as createZhCN } from "./messages/areas/create/zh-CN";
+import { zhCN as libraryZhCN } from "./messages/areas/library/zh-CN";
+import { zhCN as accountZhCN } from "./messages/areas/account/zh-CN";
+import { zhCN as canvasPageZhCN } from "./messages/areas/canvasPage/zh-CN";
+import { zhCN as canvasAZhCN } from "./messages/areas/canvasA/zh-CN";
+import { zhCN as canvasBZhCN } from "./messages/areas/canvasB/zh-CN";
+import { zhCN as canvasCZhCN } from "./messages/areas/canvasC/zh-CN";
+import { zhCN as dramaZhCN } from "./messages/areas/drama/zh-CN";
+import { zhCN as ecommerceZhCN } from "./messages/areas/ecommerce/zh-CN";
 import { personalAppearanceMessages } from "./personal-appearance-messages";
 import { personalAvatarMessages } from "./personal-avatar-messages";
 import { membershipMessages } from "./membership-messages";
 
-const CORE_CATALOGS: Record<AppLocale, object> = { "zh-CN": zhCN, "en-US": enUS, "fr-FR": frFR, "de-DE": deDE, "ja-JP": jaJP, "ko-KR": koKR };
+function buildZhCNTranslation() {
+    return {
+        ...zhCN,
+        personalAppearance: personalAppearanceMessages["zh-CN"],
+        personalAvatar: personalAvatarMessages["zh-CN"],
+        membership: membershipMessages["zh-CN"],
+        create: createZhCN,
+        library: libraryZhCN,
+        account: accountZhCN,
+        canvasPage: canvasPageZhCN,
+        canvasA: canvasAZhCN,
+        canvasB: canvasBZhCN,
+        canvasC: canvasCZhCN,
+        drama: dramaZhCN,
+        ecommerce: ecommerceZhCN,
+    };
+}
 
-/** 每种语言 = 公共目录 + 各页面区域目录（区域名作为顶级命名空间）。 */
-function buildResources(): Resource {
-    return Object.fromEntries(
-        SUPPORTED_LOCALES.map(({ code }) => [
-            code,
-            {
-                translation: {
-                    ...CORE_CATALOGS[code],
-                    personalAppearance: personalAppearanceMessages[code],
-                    personalAvatar: personalAvatarMessages[code],
-                    membership: membershipMessages[code],
-                    ...Object.fromEntries(Object.entries(AREA_CATALOGS).map(([area, catalog]) => [area, catalog[code]])),
-                },
-            },
-        ]),
-    );
+const initialResources: Resource = {
+    "zh-CN": { translation: buildZhCNTranslation() },
+};
+
+const loadedLocales = new Set<AppLocale>(["zh-CN"]);
+const loadingLocales = new Map<AppLocale, Promise<void>>();
+
+async function loadLocaleBundle(code: AppLocale): Promise<Record<string, unknown>> {
+    switch (code) {
+        case "en-US": {
+            const [core, create, library, account, canvasPage, canvasA, canvasB, canvasC, drama, ecommerce] = await Promise.all([
+                import("./messages/en-US").then((m) => m.enUS),
+                import("./messages/areas/create/en-US").then((m) => m.enUS),
+                import("./messages/areas/library/en-US").then((m) => m.enUS),
+                import("./messages/areas/account/en-US").then((m) => m.enUS),
+                import("./messages/areas/canvasPage/en-US").then((m) => m.enUS),
+                import("./messages/areas/canvasA/en-US").then((m) => m.enUS),
+                import("./messages/areas/canvasB/en-US").then((m) => m.enUS),
+                import("./messages/areas/canvasC/en-US").then((m) => m.enUS),
+                import("./messages/areas/drama/en-US").then((m) => m.enUS),
+                import("./messages/areas/ecommerce/en-US").then((m) => m.enUS),
+            ]);
+            return { ...core, personalAppearance: personalAppearanceMessages[code], personalAvatar: personalAvatarMessages[code], membership: membershipMessages[code], create, library, account, canvasPage, canvasA, canvasB, canvasC, drama, ecommerce };
+        }
+        case "fr-FR": {
+            const [core, create, library, account, canvasPage, canvasA, canvasB, canvasC, drama, ecommerce] = await Promise.all([
+                import("./messages/fr-FR").then((m) => m.frFR),
+                import("./messages/areas/create/fr-FR").then((m) => m.frFR),
+                import("./messages/areas/library/fr-FR").then((m) => m.frFR),
+                import("./messages/areas/account/fr-FR").then((m) => m.frFR),
+                import("./messages/areas/canvasPage/fr-FR").then((m) => m.frFR),
+                import("./messages/areas/canvasA/fr-FR").then((m) => m.frFR),
+                import("./messages/areas/canvasB/fr-FR").then((m) => m.frFR),
+                import("./messages/areas/canvasC/fr-FR").then((m) => m.frFR),
+                import("./messages/areas/drama/fr-FR").then((m) => m.frFR),
+                import("./messages/areas/ecommerce/fr-FR").then((m) => m.frFR),
+            ]);
+            return { ...core, personalAppearance: personalAppearanceMessages[code], personalAvatar: personalAvatarMessages[code], membership: membershipMessages[code], create, library, account, canvasPage, canvasA, canvasB, canvasC, drama, ecommerce };
+        }
+        case "de-DE": {
+            const [core, create, library, account, canvasPage, canvasA, canvasB, canvasC, drama, ecommerce] = await Promise.all([
+                import("./messages/de-DE").then((m) => m.deDE),
+                import("./messages/areas/create/de-DE").then((m) => m.deDE),
+                import("./messages/areas/library/de-DE").then((m) => m.deDE),
+                import("./messages/areas/account/de-DE").then((m) => m.deDE),
+                import("./messages/areas/canvasPage/de-DE").then((m) => m.deDE),
+                import("./messages/areas/canvasA/de-DE").then((m) => m.deDE),
+                import("./messages/areas/canvasB/de-DE").then((m) => m.deDE),
+                import("./messages/areas/canvasC/de-DE").then((m) => m.deDE),
+                import("./messages/areas/drama/de-DE").then((m) => m.deDE),
+                import("./messages/areas/ecommerce/de-DE").then((m) => m.deDE),
+            ]);
+            return { ...core, personalAppearance: personalAppearanceMessages[code], personalAvatar: personalAvatarMessages[code], membership: membershipMessages[code], create, library, account, canvasPage, canvasA, canvasB, canvasC, drama, ecommerce };
+        }
+        case "ja-JP": {
+            const [core, create, library, account, canvasPage, canvasA, canvasB, canvasC, drama, ecommerce] = await Promise.all([
+                import("./messages/ja-JP").then((m) => m.jaJP),
+                import("./messages/areas/create/ja-JP").then((m) => m.jaJP),
+                import("./messages/areas/library/ja-JP").then((m) => m.jaJP),
+                import("./messages/areas/account/ja-JP").then((m) => m.jaJP),
+                import("./messages/areas/canvasPage/ja-JP").then((m) => m.jaJP),
+                import("./messages/areas/canvasA/ja-JP").then((m) => m.jaJP),
+                import("./messages/areas/canvasB/ja-JP").then((m) => m.jaJP),
+                import("./messages/areas/canvasC/ja-JP").then((m) => m.jaJP),
+                import("./messages/areas/drama/ja-JP").then((m) => m.jaJP),
+                import("./messages/areas/ecommerce/ja-JP").then((m) => m.jaJP),
+            ]);
+            return { ...core, personalAppearance: personalAppearanceMessages[code], personalAvatar: personalAvatarMessages[code], membership: membershipMessages[code], create, library, account, canvasPage, canvasA, canvasB, canvasC, drama, ecommerce };
+        }
+        case "ko-KR": {
+            const [core, create, library, account, canvasPage, canvasA, canvasB, canvasC, drama, ecommerce] = await Promise.all([
+                import("./messages/ko-KR").then((m) => m.koKR),
+                import("./messages/areas/create/ko-KR").then((m) => m.koKR),
+                import("./messages/areas/library/ko-KR").then((m) => m.koKR),
+                import("./messages/areas/account/ko-KR").then((m) => m.koKR),
+                import("./messages/areas/canvasPage/ko-KR").then((m) => m.koKR),
+                import("./messages/areas/canvasA/ko-KR").then((m) => m.koKR),
+                import("./messages/areas/canvasB/ko-KR").then((m) => m.koKR),
+                import("./messages/areas/canvasC/ko-KR").then((m) => m.koKR),
+                import("./messages/areas/drama/ko-KR").then((m) => m.koKR),
+                import("./messages/areas/ecommerce/ko-KR").then((m) => m.koKR),
+            ]);
+            return { ...core, personalAppearance: personalAppearanceMessages[code], personalAvatar: personalAvatarMessages[code], membership: membershipMessages[code], create, library, account, canvasPage, canvasA, canvasB, canvasC, drama, ecommerce };
+        }
+        default:
+            return buildZhCNTranslation();
+    }
+}
+
+export async function ensureLocaleLoaded(code: AppLocale): Promise<void> {
+    if (loadedLocales.has(code)) return;
+    const inflight = loadingLocales.get(code);
+    if (inflight) return inflight;
+    const promise = loadLocaleBundle(code)
+        .then((bundle) => {
+            i18n.addResourceBundle(code, "translation", bundle, true, true);
+            loadedLocales.add(code);
+        })
+        .finally(() => {
+            loadingLocales.delete(code);
+        });
+    loadingLocales.set(code, promise);
+    return promise;
 }
 
 /**
- * 应用唯一的 i18next 实例。语言来自 useLocaleStore（本设备偏好，首次按浏览器语言），
- * 缺失的键回退到简体中文，保证未翻译的页面仍可用。资源随包内联，初始化同步完成。
+ * 应用唯一的 i18next 实例：默认简体中文同步内联，其余 5 国语言按需异步加载，首屏立减 ~1 MB。
  */
 export const i18n = i18next.createInstance();
 
+const initialLocale = useLocaleStore.getState().locale;
 void i18n.use(initReactI18next).init({
-    resources: buildResources(),
-    lng: useLocaleStore.getState().locale,
+    resources: initialResources,
+    lng: loadedLocales.has(initialLocale) ? initialLocale : DEFAULT_LOCALE,
     fallbackLng: DEFAULT_LOCALE,
     initAsync: false,
     returnNull: false,
     interpolation: { escapeValue: false },
 });
 
+if (initialLocale !== DEFAULT_LOCALE) {
+    void ensureLocaleLoaded(initialLocale).then(() => i18n.changeLanguage(initialLocale));
+}
+
 useLocaleStore.subscribe((state, previous) => {
-    if (state.locale !== previous.locale) void i18n.changeLanguage(state.locale);
+    if (state.locale !== previous.locale) {
+        void ensureLocaleLoaded(state.locale).then(() => i18n.changeLanguage(state.locale));
+    }
 });
 
 /** 当前界面语言；用于 Intl 日期与数字格式化。 */
@@ -64,8 +176,7 @@ export function translate(key: string, options?: Record<string, unknown>): strin
 }
 
 /**
- * 用户切换界面语言：保存偏好后整页刷新。部分文案在模块加载或缓存数据里生成，
- * 只靠组件重渲染会出现新旧语言混排；刷新保证整页使用同一种语言。
+ * 用户切换界面语言：保存偏好后整页刷新，确保模块级文案与动态语言包一致。
  */
 export function switchLocale(next: AppLocale) {
     if (next === currentLocale()) return;

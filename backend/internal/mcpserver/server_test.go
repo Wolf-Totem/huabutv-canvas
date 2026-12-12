@@ -242,14 +242,22 @@ func TestMCPServerEndToEndToolsGuardsAndBrandHygiene(t *testing.T) {
 		t.Fatalf("expected 401 challenge, got status=%d header=%q", rec.Code, rec.Header().Get("WWW-Authenticate"))
 	}
 
-	// 3. SSO callback verifies ticket and prevents replay.
+	// 3. SSO callback requires matching state cookie (anti-CSRF), verifies ticket, and prevents replay.
 	now := time.Now().UTC()
 	ticket := signTestTicket(t, secret, TicketPayload{
 		UserID: "usr-1", Username: "laoxiong", DisplayName: "老兄",
 		ExpiresAt: now.Add(60 * time.Second).Unix(), Nonce: "nonce-unique-1",
 	})
+	noStateRec := httptest.NewRecorder()
+	srv.ServeHTTP(noStateRec, httptest.NewRequest(http.MethodGet, "/auth/callback?ticket="+url.QueryEscape(ticket), nil))
+	if noStateRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 without state cookie, got %d", noStateRec.Code)
+	}
+	stateCookie := &http.Cookie{Name: "huabu_mcp_login_state", Value: "test-state-1|" + base64.RawURLEncoding.EncodeToString([]byte("/"))}
+	cbReq := httptest.NewRequest(http.MethodGet, "/auth/callback?ticket="+url.QueryEscape(ticket)+"&state=test-state-1", nil)
+	cbReq.AddCookie(stateCookie)
 	cbRec := httptest.NewRecorder()
-	srv.ServeHTTP(cbRec, httptest.NewRequest(http.MethodGet, "/auth/callback?ticket="+url.QueryEscape(ticket), nil))
+	srv.ServeHTTP(cbRec, cbReq)
 	if cbRec.Code != http.StatusFound || len(cbRec.Result().Cookies()) == 0 {
 		t.Fatalf("sso callback failed: status=%d", cbRec.Code)
 	}
@@ -264,8 +272,10 @@ func TestMCPServerEndToEndToolsGuardsAndBrandHygiene(t *testing.T) {
 	}
 
 	// Replay same ticket must fail!
+	replayReq := httptest.NewRequest(http.MethodGet, "/auth/callback?ticket="+url.QueryEscape(ticket)+"&state=test-state-1", nil)
+	replayReq.AddCookie(stateCookie)
 	replayRec := httptest.NewRecorder()
-	srv.ServeHTTP(replayRec, httptest.NewRequest(http.MethodGet, "/auth/callback?ticket="+url.QueryEscape(ticket), nil))
+	srv.ServeHTTP(replayRec, replayReq)
 	if replayRec.Code != http.StatusUnauthorized {
 		t.Fatalf("expected replayed ticket 401, got %d", replayRec.Code)
 	}
@@ -414,13 +424,16 @@ func TestOAuth21PKCEDynamicRegistrationAndTokenFlow(t *testing.T) {
 		t.Fatalf("bad client_id: %q", client.ClientID)
 	}
 
-	// 2. Establish user session via SSO callback.
+	// 2. Establish user session via SSO callback (with valid anti-CSRF state cookie).
 	ticket := signTestTicket(t, secret, TicketPayload{
 		UserID: "usr-oauth", Username: "oauthuser", DisplayName: "OAuth用户",
 		ExpiresAt: time.Now().UTC().Add(time.Minute).Unix(), Nonce: "nonce-oauth-1",
 	})
+	oauthStateCookie := &http.Cookie{Name: "huabu_mcp_login_state", Value: "oauth-st-1|" + base64.RawURLEncoding.EncodeToString([]byte("/"))}
+	cbReq := httptest.NewRequest(http.MethodGet, "/auth/callback?ticket="+url.QueryEscape(ticket)+"&state=oauth-st-1", nil)
+	cbReq.AddCookie(oauthStateCookie)
 	cbRec := httptest.NewRecorder()
-	srv.ServeHTTP(cbRec, httptest.NewRequest(http.MethodGet, "/auth/callback?ticket="+url.QueryEscape(ticket), nil))
+	srv.ServeHTTP(cbRec, cbReq)
 	var sessCookie *http.Cookie
 	for _, c := range cbRec.Result().Cookies() {
 		if c.Name == mcpSessionCookieName {

@@ -32,6 +32,12 @@ type Fetch struct {
 	Range      string `json:"range"`
 }
 
+type inflightBlock struct {
+	done chan struct{}
+	data []byte
+	err  error
+}
+
 type Cache struct {
 	Dir, Token string
 	MaxBytes   int64
@@ -39,6 +45,8 @@ type Cache struct {
 	Client     *http.Client
 	Now        func() time.Time
 	mu         sync.Mutex
+	inflightMu sync.Mutex
+	inflight   map[string]*inflightBlock
 	slots      chan struct{}
 }
 
@@ -212,28 +220,10 @@ func ByteRange(value string, size int64) (int64, int64, error) {
 }
 
 func (c *Cache) block(r *http.Request, f Fetch, index int64) ([]byte, error) {
-	// The lock also merges concurrent fills and prevents over-reserving disk.
-	c.mu.Lock()
-	defer c.mu.Unlock()
 	owner := cacheOwner(f.ResourceID)
-	if f.ResourceID != "" {
-		stamp, _ := os.ReadFile(filepath.Join(c.Dir, ".deleted", owner))
-		until, _ := strconv.ParseInt(string(stamp), 10, 64)
-		if until > c.Now().Unix() {
-			return nil, fmt.Errorf("resource deleted")
-		}
-	}
 	h := sha256.Sum256([]byte(f.Key + "\n" + strconv.FormatInt(f.Size, 10) + "\n" + f.ETag))
 	dir := filepath.Join(c.Dir, hex.EncodeToString(h[:]))
 	expiresPath := filepath.Join(dir, "expires")
-	stamp, _ := os.ReadFile(expiresPath)
-	expires, _ := strconv.ParseInt(string(stamp), 10, 64)
-	if expires <= c.Now().Unix() {
-		if err := os.RemoveAll(dir); err != nil {
-			return nil, err
-		}
-		expires = 0
-	}
 	name := filepath.Join(dir, strconv.FormatInt(index, 10)+".bin")
 	start := index * BlockSize
 	end := start + BlockSize - 1
@@ -241,36 +231,108 @@ func (c *Cache) block(r *http.Request, f Fetch, index int64) ([]byte, error) {
 		end = f.Size - 1
 	}
 	length := end - start + 1
+
+	// 1. 短锁检查删除标记、过期状态与本地缓存命中；绝不持锁发起回源网络下载。
+	c.mu.Lock()
+	if f.ResourceID != "" {
+		stamp, _ := os.ReadFile(filepath.Join(c.Dir, ".deleted", owner))
+		until, _ := strconv.ParseInt(string(stamp), 10, 64)
+		if until > c.Now().Unix() {
+			c.mu.Unlock()
+			return nil, fmt.Errorf("resource deleted")
+		}
+	}
+	stamp, _ := os.ReadFile(expiresPath)
+	expires, _ := strconv.ParseInt(string(stamp), 10, 64)
+	if expires <= c.Now().Unix() {
+		if err := os.RemoveAll(dir); err != nil {
+			c.mu.Unlock()
+			return nil, err
+		}
+		expires = 0
+	}
 	if data, err := os.ReadFile(name); err == nil && int64(len(data)) == length {
+		c.mu.Unlock()
 		return data, nil
 	}
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, f.Source, nil)
-	if err != nil {
+	c.mu.Unlock()
+
+	// 2. 按分片键做同块并发合并（singleflight），不同分片完全并行回源。
+	flightKey := dir + "/" + strconv.FormatInt(index, 10)
+	c.inflightMu.Lock()
+	if c.inflight == nil {
+		c.inflight = make(map[string]*inflightBlock)
+	}
+	if existing, ok := c.inflight[flightKey]; ok {
+		c.inflightMu.Unlock()
+		select {
+		case <-existing.done:
+			return existing.data, existing.err
+		case <-r.Context().Done():
+			return nil, r.Context().Err()
+		}
+	}
+	flight := &inflightBlock{done: make(chan struct{})}
+	c.inflight[flightKey] = flight
+	c.inflightMu.Unlock()
+
+	var (
+		data []byte
+		err  error
+	)
+	defer func() {
+		flight.data = data
+		flight.err = err
+		close(flight.done)
+		c.inflightMu.Lock()
+		delete(c.inflight, flightKey)
+		c.inflightMu.Unlock()
+	}()
+
+	req, reqErr := http.NewRequestWithContext(r.Context(), http.MethodGet, f.Source, nil)
+	if reqErr != nil {
+		err = reqErr
 		return nil, err
 	}
 	req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", start, end))
 	if f.ETag != "" {
 		req.Header.Set("If-Match", f.ETag)
 	}
-	resp, err := c.Client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("origin request failed")
+	resp, doErr := c.Client.Do(req)
+	if doErr != nil {
+		err = fmt.Errorf("origin request failed")
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 206 && !(resp.StatusCode == 200 && start == 0 && length == f.Size) {
-		return nil, fmt.Errorf("origin status %d", resp.StatusCode)
+		err = fmt.Errorf("origin status %d", resp.StatusCode)
+		return nil, err
 	}
 	if resp.StatusCode == 206 && resp.Header.Get("Content-Range") != fmt.Sprintf("bytes %d-%d/%d", start, end, f.Size) {
-		return nil, fmt.Errorf("origin range mismatch")
+		err = fmt.Errorf("origin range mismatch")
+		return nil, err
 	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, length+1))
-	if err != nil || int64(len(data)) != length {
-		return nil, fmt.Errorf("incomplete origin block")
+	fetched, readErr := io.ReadAll(io.LimitReader(resp.Body, length+1))
+	if readErr != nil || int64(len(fetched)) != length {
+		err = fmt.Errorf("incomplete origin block")
+		return nil, err
+	}
+
+	// 3. 短锁做空间淘汰与原子落盘，回源前已下载完成不阻塞其它并发分片。
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if f.ResourceID != "" {
+		stamp, _ := os.ReadFile(filepath.Join(c.Dir, ".deleted", owner))
+		until, _ := strconv.ParseInt(string(stamp), 10, 64)
+		if until > c.Now().Unix() {
+			err = fmt.Errorf("resource deleted")
+			return nil, err
+		}
 	}
 	if err = c.makeRoom(length); err != nil {
 		return nil, err
 	}
-	if _, err = os.Stat(expiresPath); os.IsNotExist(err) {
+	if _, statErr := os.Stat(expiresPath); os.IsNotExist(statErr) {
 		expires = 0
 	}
 	if err = os.MkdirAll(dir, 0700); err != nil {
@@ -286,13 +348,14 @@ func (c *Cache) block(r *http.Request, f Fetch, index int64) ([]byte, error) {
 		}
 	}
 	tmp := name + ".part"
-	if err = os.WriteFile(tmp, data, 0600); err != nil {
+	if err = os.WriteFile(tmp, fetched, 0600); err != nil {
 		return nil, err
 	}
 	if err = os.Rename(tmp, name); err != nil {
 		os.Remove(tmp)
 		return nil, err
 	}
+	data = fetched
 	return data, nil
 }
 

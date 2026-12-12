@@ -133,6 +133,10 @@ func RegisterAuthRoutes(r *gin.RouterGroup, svc *service.Service) {
 			failService(c, err)
 			return
 		}
+		// 拆分为独立账号限流 + IP+账号组合限流：即使攻击者切换 IP 也无法暴力撞库单个账号。
+		if !enforceRateLimit(c, "login-account:"+subject, policy.Request.LoginAccountPerTenMinutes, 10*time.Minute) {
+			return
+		}
 		if !enforceRateLimit(c, "login:"+c.ClientIP()+":"+subject, policy.Request.LoginAccountPerTenMinutes, 10*time.Minute) {
 			return
 		}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { ConfigProvider } from "antd";
 
@@ -93,9 +93,17 @@ export default function UserLayout({ children }: { children: ReactNode }) {
         };
     }, [adminWorkspace, spatialWorkbench, productWorkspace]);
 
-    // 所有登录页面共用同一个面板实例：跨路由不卸载，对话、运行和事件流都不中断。
+    const agentOpen = useGlobalAgentStore((state) => state.open);
+    const agentHasPrefill = useGlobalAgentStore((state) => Boolean(state.prefillRequest));
+    const [agentEverOpened, setAgentEverOpened] = useState(false);
+    useEffect(() => {
+        if (agentOpen || agentHasPrefill) setAgentEverOpened(true);
+    }, [agentOpen, agentHasPrefill]);
+
+    // 真正按需挂载 Agent 面板：用户未点开过时不提前下载 411KB 的 Agent chunk；
+    // 一旦打开过则在跨路由期间保持挂载，确保对话、运行与事件流不中断。
     const globalAgent =
-        userId && !teamWorkspace ? (
+        userId && !teamWorkspace && (agentEverOpened || agentOpen || agentHasPrefill) ? (
             <Suspense fallback={null}>
                 <GlobalAgentPanel key={userId} />
             </Suspense>

@@ -14,16 +14,15 @@ export type CanvasDrawingEngineSetting = {
 export const DEFAULT_DRAWING_ENGINE: CanvasDrawingEngine = "excalidraw";
 
 export function drawingEngineForNode(node?: Pick<CanvasNodeData, "metadata"> | null): CanvasDrawingEngine {
-    // 旧绘图节点没有引擎标记，其快照只能由 tldraw 读取。
-    return node?.metadata?.drawingEngine === "excalidraw" ? "excalidraw" : "tldraw";
+    return node?.metadata?.drawingEngine === "tldraw" ? "tldraw" : "excalidraw";
 }
 
 export function resolveTldrawLicenseKey(configuredLicenseKey?: string) {
     return configuredLicenseKey?.trim() || import.meta.env.VITE_TLDRAW_LICENSE_KEY?.trim() || undefined;
 }
 
-export function isDrawingEngineAvailable(engine: CanvasDrawingEngine, configuredLicenseKey?: string) {
-    return engine === "excalidraw" || Boolean(resolveTldrawLicenseKey(configuredLicenseKey));
+export function isDrawingEngineAvailable(engine: CanvasDrawingEngine, _configuredLicenseKey?: string) {
+    return engine === "excalidraw";
 }
 
 export function drawingEngineLabel(engine: CanvasDrawingEngine) {

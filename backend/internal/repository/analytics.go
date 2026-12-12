@@ -122,8 +122,16 @@ func (r *Repository) PublicModelAvailabilityLogs(filter PublicModelAvailabilityF
 		Where("api_call_logs.model <> ''").
 		Where("api_call_logs.request_kind = ?", "create").
 		Where("api_call_logs.status IN ?", []model.ApiCallStatus{model.ApiCallStatusSucceeded, model.ApiCallStatusFailed}).
-		Order("api_call_logs.created_at asc")
-	return logs, query.Find(&logs).Error
+		Order("api_call_logs.created_at desc").
+		Limit(50000)
+	if err := query.Find(&logs).Error; err != nil {
+		return nil, err
+	}
+	// 倒序取最近有界 50,000 条再翻回正序，既防大库全表拉爆内存，又保留最新调用统计准确性。
+	for i, j := 0, len(logs)-1; i < j; i, j = i+1, j-1 {
+		logs[i], logs[j] = logs[j], logs[i]
+	}
+	return logs, nil
 }
 
 // AdminModelHealthLogs 返回管理端模型稳定性所需的 create 结果，按时间倒序并限制条数。

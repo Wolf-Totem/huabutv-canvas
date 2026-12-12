@@ -1,0 +1,379 @@
+/* ==========================================================================
+   HuabuTV Canvas · 即梦 AI（jimeng.jianying.com）风格统一视觉设计系统
+   设计原则：
+   1. 严格零样式强制覆盖，仅通过语义 Token 与明确作用域控制视觉层级；
+   2. 默认深邃电影级暗色沉浸体验（#090B10 纯黑画布衬托多模态图文视频），
+      同时完整保留明暗双主题切换与后台动态 BrandName / 主色覆盖；
+   3. 仅作用于用户创作工作区与登录场景，不影响运营管理后台布局。
+   ========================================================================== */
+
+:root {
+    --jm-bg: #f6f8fb;
+    --jm-rail-bg: #ffffff;
+    --jm-surface: #ffffff;
+    --jm-surface-elevated: #f2f5f9;
+    --jm-surface-hover: #e8eef6;
+    --jm-popover-bg: rgba(255, 255, 255, 0.96);
+    --jm-glass-bg: rgba(255, 255, 255, 0.86);
+    --jm-glass-composer: rgba(255, 255, 255, 0.92);
+    --jm-border: rgba(15, 23, 42, 0.09);
+    --jm-border-strong: rgba(15, 23, 42, 0.16);
+    --jm-accent: #0891b2;
+    --jm-accent-2: #2563eb;
+    --jm-accent-soft: rgba(8, 145, 178, 0.12);
+    --jm-accent-glow: rgba(6, 182, 212, 0.22);
+    --jm-floating-bar-bg: rgba(12, 54, 66, 0.92);
+    --jm-floating-bar-border: rgba(56, 224, 240, 0.34);
+}
+
+.dark {
+    --jm-bg: #090b10;
+    --jm-rail-bg: #0d1017;
+    --jm-surface: #121620;
+    --jm-surface-elevated: #171c28;
+    --jm-surface-hover: #1e2536;
+    --jm-popover-bg: rgba(16, 20, 30, 0.94);
+    --jm-glass-bg: rgba(13, 17, 25, 0.78);
+    --jm-glass-composer: rgba(17, 22, 33, 0.86);
+    --jm-border: rgba(255, 255, 255, 0.08);
+    --jm-border-strong: rgba(255, 255, 255, 0.15);
+    --jm-accent: #06d6e8;
+    --jm-accent-2: #3b82f6;
+    --jm-accent-soft: rgba(6, 214, 232, 0.14);
+    --jm-accent-glow: rgba(6, 214, 232, 0.3);
+    --jm-floating-bar-bg: rgba(11, 56, 66, 0.88);
+    --jm-floating-bar-border: rgba(34, 229, 245, 0.36);
+}
+
+/* ---------- 1. 用户工作台语义 Token 统一映射为即梦暗黑电影美学 ---------- */
+.dark .app-user-workspace {
+    --user-page-bg: var(--jm-bg);
+    --user-surface: var(--jm-surface);
+    --user-surface-muted: var(--jm-surface-elevated);
+    --user-surface-hover: var(--jm-surface-hover);
+    --user-border: var(--jm-border);
+    --user-border-strong: var(--jm-border-strong);
+    --user-ink: #f3f6fc;
+    --user-ink-muted: rgba(235, 242, 255, 0.7);
+    --user-ink-soft: rgba(214, 226, 245, 0.48);
+    --control-selected-bg: rgba(6, 214, 232, 0.16);
+    --control-selected-fg: #67f1fc;
+    --control-selected-border: rgba(6, 214, 232, 0.38);
+    background-color: var(--jm-bg);
+    color: var(--user-ink);
+}
+
+/* 替换杂乱的多球背景为克制的即梦极光暗场 */
+.dark .app-user-workspace .creation-aurora-backdrop {
+    background: radial-gradient(62% 46% at 50% -6%, rgba(6, 214, 232, 0.14), transparent 72%), radial-gradient(38% 36% at 86% 12%, rgba(59, 130, 246, 0.1), transparent 70%), var(--jm-bg);
+}
+.dark .app-user-workspace .creation-aurora-orb {
+    opacity: 0.22;
+}
+
+/* ---------- 2. 左侧极简导航栏（对标即梦 76px 竖向图标窄栏 + 展开态） ---------- */
+.app-user-workspace .app-workspace-sidebar {
+    background: var(--jm-rail-bg);
+    border-right: 1px solid var(--jm-border);
+    transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-user-workspace .app-workspace-sidebar.is-collapsed {
+    width: 76px;
+}
+
+.jm-rail-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 56px;
+    min-height: 54px;
+    margin-inline: auto;
+    padding: 7px 4px;
+    border-radius: 14px;
+    color: var(--user-ink-muted);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.15;
+    text-decoration: none;
+    transition:
+        background-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+    cursor: pointer;
+}
+
+.jm-rail-item:hover {
+    background: var(--jm-surface-hover);
+    color: var(--user-ink);
+}
+
+.jm-rail-item.is-active {
+    background: var(--jm-accent-soft);
+    color: var(--jm-accent);
+    font-weight: 600;
+}
+
+.jm-rail-item-expanded {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 12px;
+    color: var(--user-ink-muted);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+        background-color 160ms ease,
+        color 160ms ease;
+    cursor: pointer;
+}
+
+.jm-rail-item-expanded:hover {
+    background: var(--jm-surface-hover);
+    color: var(--user-ink);
+}
+
+.jm-rail-item-expanded.is-active {
+    background: var(--jm-accent-soft);
+    color: var(--jm-accent);
+    font-weight: 600;
+}
+
+.jm-rail-new-tag {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    padding: 1px 4px;
+    border-radius: 6px;
+    background: rgba(6, 214, 232, 0.22);
+    color: #22e5f5;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+/* ---------- 3. 轻量化顶部磨砂状态条 ---------- */
+.app-user-workspace .app-workspace-topbar {
+    background: var(--jm-glass-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--jm-border);
+    min-height: 54px;
+}
+
+.app-user-workspace .app-workspace-topbar-credit-pill {
+    border-radius: 999px;
+    border: 1px solid var(--jm-border);
+    background: var(--jm-surface-elevated);
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease;
+}
+
+.app-user-workspace .app-workspace-topbar-credit-pill:hover {
+    border-color: var(--jm-border-strong);
+    background: var(--jm-surface-hover);
+}
+
+.app-user-workspace .app-workspace-topbar-topup {
+    border-radius: 999px;
+    background: linear-gradient(135deg, #06d6e8 0%, #3b82f6 100%);
+    color: #04121b;
+    font-weight: 600;
+    border: 0;
+    padding: 0 14px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    cursor: pointer;
+    transition:
+        filter 160ms ease,
+        transform 160ms ease;
+}
+
+.app-user-workspace .app-workspace-topbar-topup:hover {
+    filter: brightness(1.08);
+}
+
+/* ---------- 4. 创作首页：即梦式大画幅舞台 + 毛玻璃创作坞 + 悬浮底部胶囊 ---------- */
+.app-user-workspace .creation-launchpad {
+    width: min(1040px, 100%);
+    margin-inline: auto;
+    padding-top: 28px;
+}
+
+.app-user-workspace .creation-start-heading h1 {
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    background: linear-gradient(96deg, var(--user-ink) 0%, var(--user-ink) 64%, var(--jm-accent) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.app-user-workspace .creation-composer-stage.is-home-mode {
+    border-radius: 24px;
+    border: 1px solid var(--jm-border-strong);
+    background: var(--jm-glass-composer);
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
+    box-shadow:
+        0 24px 70px -32px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(6, 214, 232, 0.08);
+    transition:
+        border-color 200ms ease,
+        box-shadow 200ms ease;
+}
+
+.app-user-workspace .creation-composer-stage.is-home-mode:focus-within {
+    border-color: rgba(6, 214, 232, 0.45);
+    box-shadow:
+        0 28px 80px -28px rgba(0, 0, 0, 0.78),
+        0 0 0 1px rgba(6, 214, 232, 0.24),
+        0 0 36px -14px rgba(6, 214, 232, 0.35);
+}
+
+/* 即梦标志性底部居中悬浮青绿磨砂胶囊栏 */
+.app-user-workspace .creation-floating-prompt {
+    top: auto;
+    bottom: 24px;
+    width: min(560px, calc(100vw - 112px));
+    height: 52px;
+    padding: 0 8px 0 18px;
+    border-radius: 999px;
+    background: var(--jm-floating-bar-bg);
+    border: 1px solid var(--jm-floating-bar-border);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    box-shadow:
+        0 18px 46px -14px rgba(0, 0, 0, 0.65),
+        0 0 28px -10px rgba(6, 214, 232, 0.42);
+    color: #ecfeff;
+}
+
+.app-user-workspace .creation-floating-prompt input {
+    color: #ecfeff;
+}
+
+.app-user-workspace .creation-floating-prompt input::placeholder {
+    color: rgba(207, 250, 254, 0.72);
+}
+
+.app-user-workspace .creation-floating-prompt button {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+
+.app-user-workspace .creation-floating-prompt button:hover {
+    background: rgba(255, 255, 255, 0.28);
+}
+
+/* 即梦式创作工具矩阵 + 主推卡 */
+.jm-studio-tools-section {
+    width: min(1480px, calc(100% - 32px));
+    margin: 28px auto 0;
+}
+
+.jm-featured-hero-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 22px;
+    border: 1px solid var(--jm-border);
+    background: linear-gradient(145deg, #101b29 0%, #0b111c 56%, #0c2430 100%);
+    min-height: 210px;
+}
+
+.jm-tool-grid-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--jm-border);
+    background: var(--jm-surface);
+    color: var(--user-ink);
+    text-decoration: none;
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease;
+    cursor: pointer;
+}
+
+.jm-tool-grid-card:hover {
+    border-color: rgba(6, 214, 232, 0.36);
+    background: var(--jm-surface-elevated);
+    transform: translateY(-2px);
+}
+
+/* ---------- 5. 发现广场 & 灵感瀑布流（全幅电影级高密度呈现） ---------- */
+.app-user-workspace .discover-hall,
+.app-user-workspace .inspirations-hall {
+    width: min(1480px, calc(100% - 32px));
+}
+
+.app-user-workspace .discover-card,
+.app-user-workspace .inspiration-card,
+.app-user-workspace .canvas-collection-card {
+    border-radius: 18px;
+    border: 1px solid var(--jm-border);
+    background: var(--jm-surface);
+    transition:
+        border-color 180ms ease,
+        transform 200ms ease,
+        box-shadow 200ms ease;
+}
+
+.app-user-workspace .discover-card:hover,
+.app-user-workspace .inspiration-card:hover,
+.app-user-workspace .canvas-collection-card:hover {
+    border-color: rgba(6, 214, 232, 0.34);
+    transform: translateY(-2px);
+    box-shadow: 0 20px 44px -24px rgba(0, 0, 0, 0.65);
+}
+
+/* ---------- 6. 图片 / 视频生成工作台（即梦式暗场沉浸画廊 + 圆角悬浮参数坞） ---------- */
+.dark .wb-shell {
+    background: var(--jm-bg);
+    gap: 16px;
+    padding: 14px 18px;
+}
+
+.dark .wb-composer,
+.dark .wb-panel {
+    border-radius: 22px;
+    border: 1px solid var(--jm-border);
+    background: var(--jm-surface);
+}
+
+.dark .wb-chip.is-active,
+.dark .wb-chip[aria-pressed="true"] {
+    background: var(--jm-accent-soft);
+    border-color: rgba(6, 214, 232, 0.42);
+    color: #67f1fc;
+}
+
+/* ---------- 7. 登录与注册场景（对标即梦双栏大圆角卡片） ---------- */
+.dark .auth-scene {
+    background: #06080d;
+}
+
+.auth-scene .auth-scene-hero-control {
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(9, 11, 16, 0.52);
+    color: #f8fafc;
+}

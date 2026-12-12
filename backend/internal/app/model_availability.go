@@ -58,17 +58,33 @@ func (s *Service) publicModelAvailability(channels []PublicChannelCatalog, now t
 		return result, nil
 	}
 
-	// 30 秒 TTL 缓存，避免每次模型目录请求都全量扫描 api_call_logs。
-	s.modelAvailabilityMu.RLock()
-	if s.modelAvailabilityCache != nil && time.Since(s.modelAvailabilityAt) < 30*time.Second {
-		cached := make(map[publicModelAvailabilityKey]*PublicModelAvailability, len(s.modelAvailabilityCache))
-		for k, v := range s.modelAvailabilityCache {
+	// 30 秒 TTL 缓存 + 单飞刷新锁 + 全量已知键覆盖校验：
+	// 避免缓存过期瞬间惊群打库，并修复受限用户组先刷新导致其它分组丢模型的串缓存 Bug。
+	readFreshCache := func() (map[publicModelAvailabilityKey]*PublicModelAvailability, bool) {
+		s.modelAvailabilityMu.RLock()
+		defer s.modelAvailabilityMu.RUnlock()
+		if s.modelAvailabilityCache == nil || time.Since(s.modelAvailabilityAt) >= 30*time.Second {
+			return nil, false
+		}
+		cached := make(map[publicModelAvailabilityKey]*PublicModelAvailability, len(known))
+		for k := range known {
+			v, exists := s.modelAvailabilityCache[k]
+			if !exists {
+				return nil, false
+			}
 			cached[k] = v
 		}
-		s.modelAvailabilityMu.RUnlock()
+		return cached, true
+	}
+	if cached, ok := readFreshCache(); ok {
 		return cached, nil
 	}
-	s.modelAvailabilityMu.RUnlock()
+
+	s.modelAvailabilityRefreshMu.Lock()
+	defer s.modelAvailabilityRefreshMu.Unlock()
+	if cached, ok := readFreshCache(); ok {
+		return cached, nil
+	}
 
 	from := trendFrom.UTC()
 	logs, err := s.repo.PublicModelAvailabilityLogs(repository.PublicModelAvailabilityFilter{From: from, To: now, ChannelIDs: channelIDs})
@@ -180,8 +196,13 @@ func (s *Service) publicModelAvailability(channels []PublicChannelCatalog, now t
 		result[key] = item
 	}
 	s.modelAvailabilityMu.Lock()
-	s.modelAvailabilityCache = result
-	s.modelAvailabilityAt = time.Now()
+	if s.modelAvailabilityCache == nil || time.Since(s.modelAvailabilityAt) >= 30*time.Second {
+		s.modelAvailabilityCache = make(map[publicModelAvailabilityKey]*PublicModelAvailability, len(result))
+		s.modelAvailabilityAt = time.Now()
+	}
+	for k, v := range result {
+		s.modelAvailabilityCache[k] = v
+	}
 	s.modelAvailabilityMu.Unlock()
 	return result, nil
 }

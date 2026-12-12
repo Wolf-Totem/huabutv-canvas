@@ -27,6 +27,12 @@ const (
 var (
 	mcpPortalTokenIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
 	mcpPortalClient    = &http.Client{
+		Transport: &http.Transport{
+			Proxy:               nil,
+			MaxIdleConns:        16,
+			MaxIdleConnsPerHost: 8,
+			IdleConnTimeout:     60 * time.Second,
+		},
 		Timeout: 15 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
@@ -146,8 +152,16 @@ func RegisterMCPBridgeRoutes(r *gin.RouterGroup, svc *service.Service) {
 		ok(c, view)
 	})
 
-	// 短剧制作桥接路由：100% 复用原版短剧服务与归属/权限/计费校验，零改数据库结构。
-	internal.GET("/dramas", func(c *gin.Context) {
+	// 短剧制作桥接路由：统一先校验账号未封禁且短剧功能已开启，再复用原版短剧服务，零改数据库结构。
+	dramas := internal.Group("/dramas", func(c *gin.Context) {
+		if err := svc.MCPBridgeRequireShortDrama(c.GetHeader(mcpBridgeUserIDHeader)); err != nil {
+			failService(c, err)
+			c.Abort()
+			return
+		}
+		c.Next()
+	})
+	dramas.GET("", func(c *gin.Context) {
 		page, err := parsePositiveQueryInt(c.Query("page"), 1)
 		if err != nil {
 			fail(c, http.StatusBadRequest, service.BadAuthRequest("页码无效"))
@@ -170,7 +184,7 @@ func RegisterMCPBridgeRoutes(r *gin.RouterGroup, svc *service.Service) {
 		}
 		ok(c, view)
 	})
-	internal.POST("/dramas", func(c *gin.Context) {
+	dramas.POST("", func(c *gin.Context) {
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4<<20)
 		var req service.MCPBridgeCreateDramaRequest
 		if err := c.ShouldBindJSON(&req); err != nil {
@@ -184,7 +198,7 @@ func RegisterMCPBridgeRoutes(r *gin.RouterGroup, svc *service.Service) {
 		}
 		ok(c, view)
 	})
-	internal.GET("/dramas/:id", func(c *gin.Context) {
+	dramas.GET("/:id", func(c *gin.Context) {
 		view, err := svc.DramaSummary(c.GetHeader(mcpBridgeUserIDHeader), c.Param("id"))
 		if err != nil {
 			failService(c, err)
@@ -192,7 +206,7 @@ func RegisterMCPBridgeRoutes(r *gin.RouterGroup, svc *service.Service) {
 		}
 		ok(c, view)
 	})
-	internal.GET("/dramas/:id/cast", func(c *gin.Context) {
+	dramas.GET("/:id/cast", func(c *gin.Context) {
 		casts, err := svc.DramaCasts(c.GetHeader(mcpBridgeUserIDHeader), c.Param("id"))
 		if err != nil {
 			failService(c, err)
@@ -200,7 +214,7 @@ func RegisterMCPBridgeRoutes(r *gin.RouterGroup, svc *service.Service) {
 		}
 		ok(c, gin.H{"cast": casts})
 	})
-	internal.GET("/dramas/:id/episodes/:episodeId", func(c *gin.Context) {
+	dramas.GET("/:id/episodes/:episodeId", func(c *gin.Context) {
 		view, err := svc.DramaEpisodeDetail(c.GetHeader(mcpBridgeUserIDHeader), c.Param("id"), c.Param("episodeId"))
 		if err != nil {
 			failService(c, err)
@@ -208,7 +222,7 @@ func RegisterMCPBridgeRoutes(r *gin.RouterGroup, svc *service.Service) {
 		}
 		ok(c, view)
 	})
-	internal.PATCH("/dramas/:id/shots/:shotId", func(c *gin.Context) {
+	dramas.PATCH("/:id/shots/:shotId", func(c *gin.Context) {
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 64<<10)
 		var req service.UpdateDramaShotRequest
 		if err := c.ShouldBindJSON(&req); err != nil {
@@ -222,7 +236,7 @@ func RegisterMCPBridgeRoutes(r *gin.RouterGroup, svc *service.Service) {
 		}
 		ok(c, gin.H{"shot": shot})
 	})
-	internal.PATCH("/dramas/:id/episodes/:episodeId/segments/:index", func(c *gin.Context) {
+	dramas.PATCH("/:id/episodes/:episodeId/segments/:index", func(c *gin.Context) {
 		index, err := strconv.Atoi(c.Param("index"))
 		if err != nil || index < 0 {
 			fail(c, http.StatusBadRequest, service.BadAuthRequest("剧情段序号无效"))
@@ -240,7 +254,7 @@ func RegisterMCPBridgeRoutes(r *gin.RouterGroup, svc *service.Service) {
 		}
 		ok(c, gin.H{"saved": true, "segmentIndex": index})
 	})
-	internal.POST("/dramas/:id/episodes/:episodeId/segments/generate", func(c *gin.Context) {
+	dramas.POST("/:id/episodes/:episodeId/segments/generate", func(c *gin.Context) {
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 16<<10)
 		var req service.GenerateDramaSegmentsRequest
 		if err := c.ShouldBindJSON(&req); err != nil {
@@ -254,7 +268,7 @@ func RegisterMCPBridgeRoutes(r *gin.RouterGroup, svc *service.Service) {
 		}
 		ok(c, view)
 	})
-	internal.POST("/dramas/:id/episodes/:episodeId/segments/prompts", func(c *gin.Context) {
+	dramas.POST("/:id/episodes/:episodeId/segments/prompts", func(c *gin.Context) {
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 16<<10)
 		var req service.GenerateDramaSegmentsRequest
 		if err := c.ShouldBindJSON(&req); err != nil {

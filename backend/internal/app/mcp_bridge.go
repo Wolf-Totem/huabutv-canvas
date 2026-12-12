@@ -190,6 +190,13 @@ func (s *Service) activeMCPBridgeUser(userID string) (*model.User, error) {
 	return user, nil
 }
 
+func (s *Service) MCPBridgeRequireShortDrama(userID string) error {
+	if _, err := s.activeMCPBridgeUser(userID); err != nil {
+		return err
+	}
+	return s.RequireFeature(FeatureShortDrama)
+}
+
 func (s *Service) MCPBridgeAccount(userID string) (*MCPBridgeAccountView, error) {
 	user, err := s.activeMCPBridgeUser(userID)
 	if err != nil {

@@ -1,70 +1,25 @@
-import { forwardRef, useImperativeHandle, useMemo, useRef } from "react";
-import { Tldraw, createTLStore, getSnapshot, loadSnapshot } from "tldraw";
-import type { Editor } from "tldraw";
-import "tldraw/tldraw.css";
-
+import { forwardRef, useEffect, useImperativeHandle } from "react";
 import type { CanvasDrawingEditorHandle, CanvasDrawingEditorProps } from "@/components/canvas/canvas-drawing-editor-types";
-import { currentLocale, translate } from "@/i18n";
-import type { AppLocale } from "@/i18n/locales";
-import { resolveTldrawLicenseKey } from "@/lib/canvas/canvas-drawing-engine";
-import { useUserStore } from "@/stores/use-user-store";
 
-const SINGLE_PAGE_OPTIONS = { maxPages: 1 } as const;
-const DRAWING_RENDER_MAX_DIMENSION = 2048;
-const DRAWING_RENDER_PADDING = 24;
-const TLDRAW_LOCALES: Record<AppLocale, string> = { "zh-CN": "zh-cn", "en-US": "en", "fr-FR": "fr", "de-DE": "de", "ja-JP": "ja", "ko-KR": "ko-kr" };
-
-export const CanvasDrawingTldrawEditor = forwardRef<CanvasDrawingEditorHandle, CanvasDrawingEditorProps>(function CanvasDrawingTldrawEditor({ snapshot, colorScheme, onReady }, ref) {
-    const tldrawLicenseKey = useUserStore((state) => state.drawingEngine.tldrawLicenseKey);
-    const store = useMemo(() => {
-        const next = createTLStore();
-        if (snapshot) loadSnapshot(next, snapshot as never);
-        return next;
-    }, [snapshot]);
-    const editorRef = useRef<Editor | null>(null);
+/**
+ * 画布已统一收口至单一白板引擎 Excalidraw，移除了 tldraw 重型依赖。
+ * 保留轻量兼容占位组件以防旧版 tldraw 历史节点打开时崩溃。
+ */
+export const CanvasDrawingTldrawEditor = forwardRef<CanvasDrawingEditorHandle, CanvasDrawingEditorProps>(function CanvasDrawingTldrawEditor({ onReady }, ref) {
+    useEffect(() => {
+        onReady();
+    }, [onReady]);
 
     useImperativeHandle(ref, () => ({
         createSave: async () => {
-            const editor = editorRef.current;
-            if (!editor) throw new Error(translate("canvasA.drawing.tldrawNotReady"));
-            const shapeIds = [...editor.getCurrentPageShapeIds()];
-            if (!shapeIds.length) return { snapshot: getSnapshot(store), preview: null, render: null };
-            const bounds = editor.getShapesPageBounds(shapeIds);
-            if (!bounds) throw new Error(translate("canvasA.drawing.tldrawBoundsFailed"));
-            const sourceDimension = Math.max(bounds.width, bounds.height) + DRAWING_RENDER_PADDING * 2;
-            const scale = Math.min(4, DRAWING_RENDER_MAX_DIMENSION / Math.max(1, sourceDimension));
-            const image = await editor.toImage(shapeIds, { format: "png", background: true, padding: DRAWING_RENDER_PADDING, scale, pixelRatio: 1, darkMode: false });
-            const render = {
-                blob: image.blob,
-                pageId: editor.getCurrentPageId(),
-                width: image.width,
-                height: image.height,
-                mimeType: image.blob.type || "image/png",
-                background: "white" as const,
-            };
-            return { snapshot: getSnapshot(store), preview: image.blob, render };
+            throw new Error("当前版本已统一使用 Excalidraw 白板，不再支持保存旧版 tldraw 绘图节点");
         },
-    }), [store]);
+    }));
 
     return (
-        <Tldraw
-            store={store}
-            locale={TLDRAW_LOCALES[currentLocale()]}
-            colorScheme={colorScheme}
-            options={SINGLE_PAGE_OPTIONS}
-            licenseKey={resolveTldrawLicenseKey(tldrawLicenseKey)}
-            onMount={(editor) => {
-                editorRef.current = editor;
-                // 绘图节点只保留单页，避免预览和生成引用出现页选择歧义。
-                const [primaryPage, ...extraPages] = editor.getPages();
-                if (primaryPage) editor.setCurrentPage(primaryPage.id);
-                extraPages.forEach((page) => editor.deletePage(page.id));
-                editor.setCurrentTool("draw");
-                onReady();
-                return () => {
-                    if (editorRef.current === editor) editorRef.current = null;
-                };
-            }}
-        />
+        <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-8 text-center text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">白板引擎已统一为 Excalidraw</p>
+            <p>为保持前端轻量化，本项目已移除 tldraw 依赖；请新建 Excalidraw 绘图节点继续创作。</p>
+        </div>
     );
 });

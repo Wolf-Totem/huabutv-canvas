@@ -1,19 +1,10 @@
 import type { ReactNode } from "react";
-import { Suspense, useEffect, useLayoutEffect } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ConfigProvider } from "antd";
 import type { Locale as AntdLocale } from "antd/es/locale";
-import deDE from "antd/locale/de_DE";
-import enUS from "antd/locale/en_US";
-import frFR from "antd/locale/fr_FR";
-import jaJP from "antd/locale/ja_JP";
-import koKR from "antd/locale/ko_KR";
 import zhCN from "antd/locale/zh_CN";
 import dayjs from "dayjs";
-import "dayjs/locale/de";
-import "dayjs/locale/fr";
-import "dayjs/locale/ja";
-import "dayjs/locale/ko";
 import "dayjs/locale/zh-cn";
 import { I18nextProvider, useTranslation } from "react-i18next";
 
@@ -28,16 +19,36 @@ import { preloadableLazy } from "@/lib/preloadable-lazy";
 import { useActiveTheme } from "@/stores/canvas/use-canvas-theme-store";
 import { applyAppearanceMetadata, useAppearanceStore } from "@/stores/use-appearance-store";
 import { useUserStore } from "@/stores/use-user-store";
-import { refreshPublicAppearance } from "@/services/appearance-bootstrap";
+import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import { i18n } from "@/i18n";
 import type { AppLocale } from "@/i18n/locales";
 import { useLocaleStore } from "@/stores/use-locale-store";
 import { useEffectiveSkin } from "@/stores/use-appearance-preferences-store";
 import { applyThemePackCanvas } from "@/themes/apply";
+import { ensureThemePackLoaded } from "@/themes/load";
 
-// antd 组件内置文案与 dayjs 日期格式随界面语言切换。
-const ANTD_LOCALES: Record<AppLocale, AntdLocale> = { "zh-CN": zhCN, "en-US": enUS, "fr-FR": frFR, "de-DE": deDE, "ja-JP": jaJP, "ko-KR": koKR };
 const DAYJS_LOCALES: Record<AppLocale, string> = { "zh-CN": "zh-cn", "en-US": "en", "fr-FR": "fr", "de-DE": "de", "ja-JP": "ja", "ko-KR": "ko" };
+
+async function loadAntdAndDayjsLocale(locale: AppLocale): Promise<AntdLocale> {
+    switch (locale) {
+        case "en-US":
+            return (await import("antd/locale/en_US")).default;
+        case "fr-FR":
+            await import("dayjs/locale/fr");
+            return (await import("antd/locale/fr_FR")).default;
+        case "de-DE":
+            await import("dayjs/locale/de");
+            return (await import("antd/locale/de_DE")).default;
+        case "ja-JP":
+            await import("dayjs/locale/ja");
+            return (await import("antd/locale/ja_JP")).default;
+        case "ko-KR":
+            await import("dayjs/locale/ko");
+            return (await import("antd/locale/ko_KR")).default;
+        default:
+            return zhCN;
+    }
+}
 
 const ClientRootInit = preloadableLazy<{ children: ReactNode }>(() => import("@/components/layout/client-root-init").then((module) => ({ default: module.ClientRootInit })));
 
@@ -58,6 +69,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
     const appearance = useAppearanceStore((state) => state.appearance);
     const skin = useEffectiveSkin();
     const locale = useLocaleStore((state) => state.locale);
+    const [antdLocale, setAntdLocale] = useState<AntdLocale>(zhCN);
+    const [themePackVersion, setThemePackVersion] = useState(0);
+
+    const antThemeConfig = useMemo(() => getAntThemeConfig(dark, skin), [dark, skin]);
 
     useEffect(() => {
         const root = document.documentElement;
@@ -72,10 +87,33 @@ export function AppProviders({ children }: { children: ReactNode }) {
         };
     }, []);
 
-    useLayoutEffect(() => {
+    useEffect(() => {
+        let cancelled = false;
         document.documentElement.lang = locale;
-        dayjs.locale(DAYJS_LOCALES[locale]);
+        if (locale === "zh-CN") {
+            dayjs.locale("zh-cn");
+            setAntdLocale(zhCN);
+            return;
+        }
+        void loadAntdAndDayjsLocale(locale).then((loaded) => {
+            if (cancelled) return;
+            dayjs.locale(DAYJS_LOCALES[locale]);
+            setAntdLocale(loaded);
+        });
+        return () => {
+            cancelled = true;
+        };
     }, [locale]);
+
+    useEffect(() => {
+        let cancelled = false;
+        void ensureThemePackLoaded(skin.id).then((loaded) => {
+            if (!cancelled && loaded) setThemePackVersion((v) => v + 1);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [skin.id]);
 
     useLayoutEffect(() => {
         document.documentElement.classList.toggle("dark", dark);
@@ -83,17 +121,16 @@ export function AppProviders({ children }: { children: ReactNode }) {
         applyThemePackCanvas(skin.id);
         applySkinTheme(skin, theme);
         applyAppearanceMetadata({ ...appearance, activeSkin: skin });
-    }, [appearance, dark, theme, skin]);
+    }, [appearance, dark, theme, skin, themePackVersion]);
 
-    // DEV 复现台必须是同源本地确定性场景：AuthSessionHydrator 会打 /api/auth/session，
-    // ClientRootInit 会打 /api/model-catalog，没有后端时产生真实 502，与导演台无关却会污染判据。
-    // 与启动入口共用精确路径边界；生产构建中 import.meta.env.DEV 为 false，始终不启用隔离。
     const isolateDevRepro = typeof window !== "undefined" && isIsolatedPrevisRepro(import.meta.env.DEV, window.location.pathname);
 
     useEffect(() => {
         if (isolateDevRepro) return;
+        // 通过全站唯一聚合接口拉取配置（支持 ETag 304 协商缓存），一次同步品牌、功能开关、限额与默认规格。
+        void refreshGlobalConfigBootstrap();
         const refresh = () => {
-            if (document.visibilityState === "visible") void refreshPublicAppearance();
+            if (document.visibilityState === "visible") void refreshGlobalConfigBootstrap();
         };
         window.addEventListener("focus", refresh);
         document.addEventListener("visibilitychange", refresh);
@@ -104,10 +141,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
     }, [isolateDevRepro]);
 
     return (
-        // 两个汉字的按钮（取消、确定）不再被 antd 拉开字距，与其他按钮的文字节奏一致。
-        // I18nextProvider 放在最外层，antd 浮层与懒加载模块都能取到同一实例。
         <I18nextProvider i18n={i18n}>
-            <ConfigProvider locale={ANTD_LOCALES[locale]} theme={getAntThemeConfig(dark, skin)} wave={{ disabled: true }} button={{ autoInsertSpace: false }}>
+            <ConfigProvider locale={antdLocale} theme={antThemeConfig} wave={{ disabled: true }} button={{ autoInsertSpace: false }}>
                 <AppFeedbackProvider>
                     <QueryClientProvider client={appQueryClient}>
                         {isolateDevRepro ? (

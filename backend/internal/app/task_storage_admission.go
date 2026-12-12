@@ -48,7 +48,7 @@ func (s *Service) requireStoredFileCapacityWhileLocked(userID string, taskType s
 		return err
 	}
 
-	usage, err := s.repo.UserStorageUsage(userID)
+	usage, err := s.repo.UserStructuredStorageUsage(userID)
 	if err != nil {
 		return err
 	}

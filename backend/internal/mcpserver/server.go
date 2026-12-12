@@ -4,16 +4,34 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 )
 
 type Server struct {
-	cfg     Config
-	store   *Store
-	bridge  *BridgeClient
-	limiter *rpmLimiter
-	mux     *http.ServeMux
-	now     func() time.Time
+	cfg           Config
+	store         *Store
+	bridge        *BridgeClient
+	limiter       *rpmLimiter
+	budgetLocksMu sync.Mutex
+	budgetLocks   map[string]*sync.Mutex
+	mux           *http.ServeMux
+	now           func() time.Time
+}
+
+func (s *Server) lockTokenBudget(tokenID string) func() {
+	s.budgetLocksMu.Lock()
+	if s.budgetLocks == nil {
+		s.budgetLocks = make(map[string]*sync.Mutex)
+	}
+	mu := s.budgetLocks[tokenID]
+	if mu == nil {
+		mu = &sync.Mutex{}
+		s.budgetLocks[tokenID] = mu
+	}
+	s.budgetLocksMu.Unlock()
+	mu.Lock()
+	return mu.Unlock
 }
 
 func NewServer(cfg Config, store *Store, bridge *BridgeClient) *Server {

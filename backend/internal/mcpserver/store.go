@@ -274,6 +274,12 @@ func (s *Store) AuthenticateToken(plaintext string, now time.Time) (*TokenRecord
 	return &rec, nil
 }
 
+func (s *Store) TodaySpentForToken(tokenID string, now time.Time) int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.tokenSpentSinceLocked(tokenID, beijingDayStartUnix(now))
+}
+
 func (s *Store) ListTokensForUser(userID string, now time.Time) ([]TokenRecord, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

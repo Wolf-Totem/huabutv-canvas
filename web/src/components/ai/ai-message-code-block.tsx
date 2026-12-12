@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
 
 type AiMessageCodeBlockProps = {
@@ -6,78 +6,6 @@ type AiMessageCodeBlockProps = {
     className?: string;
     isStreaming?: boolean;
 };
-
-type ShikiHighlighter = Awaited<ReturnType<typeof import("shiki").createHighlighter>>;
-
-let highlighterPromise: Promise<ShikiHighlighter> | null = null;
-
-const SHIKI_LANGS = [
-    "javascript",
-    "typescript",
-    "jsx",
-    "tsx",
-    "json",
-    "html",
-    "css",
-    "scss",
-    "bash",
-    "shellscript",
-    "python",
-    "sql",
-    "markdown",
-    "yaml",
-    "diff",
-    "xml",
-    "java",
-    "go",
-    "rust",
-    "c",
-    "cpp",
-    "csharp",
-    "ruby",
-    "php",
-    "kotlin",
-    "swift",
-    "docker",
-    "text",
-] as const;
-
-/** 用户常见语言写法 → shiki 语言名；未知语言回退纯文本（无高亮但外壳不变）。 */
-const LANGUAGE_ALIASES: Record<string, string> = {
-    sh: "shellscript",
-    shell: "shellscript",
-    zsh: "shellscript",
-    js: "javascript",
-    mjs: "javascript",
-    cjs: "javascript",
-    ts: "typescript",
-    mts: "typescript",
-    py: "python",
-    yml: "yaml",
-    md: "markdown",
-    mdx: "markdown",
-    rb: "ruby",
-    rs: "rust",
-    go: "go",
-    "c++": "cpp",
-    "c#": "csharp",
-    cs: "csharp",
-    kt: "kotlin",
-    dockerfile: "docker",
-    text: "text",
-};
-
-function loadHighlighter(): Promise<ShikiHighlighter> {
-    if (!highlighterPromise) {
-        highlighterPromise = import("shiki").then(({ createHighlighter }) =>
-            createHighlighter({
-                langs: [...SHIKI_LANGS],
-                themes: ["github-light", "github-dark"],
-            }),
-        );
-    }
-    return highlighterPromise;
-}
 
 function collectText(node: ReactNode): string {
     if (node == null || typeof node === "boolean") return "";
@@ -103,44 +31,14 @@ function detectLanguage(children: ReactNode, ownClassName?: string): string {
 }
 
 /**
- * 自研代码块：语言标签 + 复制按钮 + 统一圆角/边框/底色；
- * 消息结束后用 shiki 对代码上色（懒加载，github-light/dark 双主题 CSS 变量，
- * 由 .dark 类切换），流式期间保持单色避免逐帧闪烁。
+ * 轻量化代码块组件：保留语言标签、一键复制与统一等宽排版，
+ * 移除全量 shiki 200+ 语种语法包（省掉数 MB 打包产物）。
  */
-export function AiMessageCodeBlock({ children, className, isStreaming = false, ...props }: AiMessageCodeBlockProps) {
+export function AiMessageCodeBlock({ children, className, isStreaming: _isStreaming = false, ...props }: AiMessageCodeBlockProps) {
     const [copied, setCopied] = useState(false);
-    const [highlightHtml, setHighlightHtml] = useState<string | null>(null);
     const timerRef = useRef<number | undefined>(undefined);
     const codeText = collectText(children);
     const language = detectLanguage(children, className).toLowerCase();
-
-    useEffect(() => {
-        if (isStreaming || !codeText.trim()) {
-            setHighlightHtml(null);
-            return;
-        }
-        let cancelled = false;
-        const timer = window.setTimeout(() => {
-            void loadHighlighter()
-                .then(async (highlighter) => {
-                    if (cancelled) return;
-                    const aliased = LANGUAGE_ALIASES[language];
-                    const lang = aliased ?? ((SHIKI_LANGS as readonly string[]).includes(language) ? language : "text");
-                    const html = await highlighter.codeToHtml(codeText.trimEnd(), {
-                        lang,
-                        themes: { light: "github-light", dark: "github-dark" },
-                        defaultColor: false,
-                        cssVariablePrefix: "--shiki-",
-                    });
-                    if (!cancelled) setHighlightHtml(html);
-                })
-                .catch(() => {});
-        }, 120);
-        return () => {
-            cancelled = true;
-            window.clearTimeout(timer);
-        };
-    }, [codeText, language, isStreaming]);
 
     const handleCopy = () => {
         const payload = codeText.trimEnd();
@@ -159,13 +57,9 @@ export function AiMessageCodeBlock({ children, className, isStreaming = false, .
                     <span>{copied ? "已复制" : "复制"}</span>
                 </button>
             </div>
-            {highlightHtml ? (
-                <div className="ai-message-codeblock-pre" dangerouslySetInnerHTML={{ __html: highlightHtml }} />
-            ) : (
-                <pre {...props} className="ai-message-codeblock-pre">
-                    {children}
-                </pre>
-            )}
+            <pre {...props} className="ai-message-codeblock-pre">
+                {children}
+            </pre>
         </div>
     );
 }

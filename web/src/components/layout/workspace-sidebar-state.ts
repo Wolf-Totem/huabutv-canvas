@@ -15,9 +15,11 @@ function workspaceSidebarStorage(storage?: WorkspaceSidebarStorage) {
 
 export function readWorkspaceSidebarCollapsed(storage?: WorkspaceSidebarStorage) {
     try {
-        return workspaceSidebarStorage(storage)?.getItem(WORKSPACE_SIDEBAR_STORAGE_KEY) === "1";
+        const value = workspaceSidebarStorage(storage)?.getItem(WORKSPACE_SIDEBAR_STORAGE_KEY);
+        // 默认采用即梦式极简图标窄栏（true），用户主动展开过（"0"）则尊重用户选择。
+        return value === null || value === undefined ? true : value === "1";
     } catch {
-        return false;
+        return true;
     }
 }
 

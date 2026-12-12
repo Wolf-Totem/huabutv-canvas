@@ -24,7 +24,15 @@ func NewBridgeClient(baseURL, secret string) *BridgeClient {
 	return &BridgeClient{
 		baseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"),
 		secret:  strings.TrimSpace(secret),
-		http:    &http.Client{Timeout: 45 * time.Second},
+		http: &http.Client{
+			Transport: &http.Transport{
+				Proxy:               nil,
+				MaxIdleConns:        16,
+				MaxIdleConnsPerHost: 8,
+				IdleConnTimeout:     60 * time.Second,
+			},
+			Timeout: 45 * time.Second,
+		},
 	}
 }
 

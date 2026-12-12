@@ -539,21 +539,34 @@ func evaluateManifestComparison(operator string, operand any, env map[string]any
 	return false, nil
 }
 
+// interpolateManifestString 采用单遍从左到右扫描替换模板变量，
+// 绝不回头重新扫描已替换出的内容，彻底杜绝用户参数含 `{{...}}` 时引发无限死循环。
 func interpolateManifestString(value string, env map[string]any) string {
-	result := value
-	for {
-		start := strings.Index(result, "{{")
-		if start < 0 {
-			return result
+	if !strings.Contains(value, "{{") {
+		return value
+	}
+	var out strings.Builder
+	out.Grow(len(value))
+	cursor := 0
+	for cursor < len(value) {
+		relStart := strings.Index(value[cursor:], "{{")
+		if relStart < 0 {
+			out.WriteString(value[cursor:])
+			break
 		}
-		endOffset := strings.Index(result[start+2:], "}}")
+		start := cursor + relStart
+		out.WriteString(value[cursor:start])
+		endOffset := strings.Index(value[start+2:], "}}")
 		if endOffset < 0 {
-			return result
+			out.WriteString(value[start:])
+			break
 		}
 		end := start + 2 + endOffset
-		path := strings.TrimSpace(result[start+2 : end])
-		result = result[:start] + manifestString(manifestPathValue(env, path)) + result[end+2:]
+		path := strings.TrimSpace(value[start+2 : end])
+		out.WriteString(manifestString(manifestPathValue(env, path)))
+		cursor = end + 2
 	}
+	return out.String()
 }
 
 func manifestPathValue(root any, path string) any {

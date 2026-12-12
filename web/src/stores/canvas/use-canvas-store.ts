@@ -738,7 +738,8 @@ const canvasStorage: PersistStorage<CanvasStore> = {
                     console.warn("画布本地持久化失败，已保留待写队列", { scope, error });
                 });
             },
-            journalWritten ? 400 : 0,
+            // 即使大画布超过 225KB 快速日志上限，也保持 600ms 防抖写入，避免退化为 0ms 在每次拖拽/打字时阻塞主线程。
+            journalWritten ? 400 : 600,
         );
         canvasSaveTimers.set(scope, timer);
     },

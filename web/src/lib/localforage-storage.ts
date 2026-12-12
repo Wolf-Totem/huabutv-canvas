@@ -15,7 +15,13 @@ function browserStorageAvailable(): boolean {
     return typeof window.localStorage !== "undefined" || typeof window.indexedDB !== "undefined";
 }
 
-export function localForageStorageForScope(scope?: string): StateStorage {
+export type AsyncScopedStorage = {
+    getItem: (name: string) => Promise<string | null>;
+    setItem: (name: string, value: string) => Promise<void>;
+    removeItem: (name: string) => Promise<void>;
+};
+
+export function localForageStorageForScope(scope?: string): AsyncScopedStorage {
     const keyFor = (name: string) => scopedStorageKey(name, scope);
     return {
         getItem: async (name) => {

@@ -130,6 +130,9 @@ func run(ctx context.Context) error {
 		slog.Info("storage migration completed", "tasks", summary.Tasks, "assets", summary.Assets, "projects", summary.Projects, "backup", summary.Backup)
 	}
 	r := gin.New()
+	if err := r.SetTrustedProxies(trustedProxyCIDRsFromEnv()); err != nil {
+		return fmt.Errorf("configure trusted proxies: %w", err)
+	}
 	// 访问日志：成功的查询类请求只在 debug 级别输出，避免轮询和列表查询把日志打爆。
 	r.Use(logging.AccessLog(redactCanvasSharePath), logging.Recovery())
 	r.Use(handler.RequestCorrelationMiddleware())
@@ -274,7 +277,9 @@ func cors() (gin.HandlerFunc, error) {
 			}
 			if origin != "" {
 				c.Header("Access-Control-Allow-Origin", origin)
-				c.Header("Access-Control-Allow-Credentials", "true")
+				if !policy.allowAny || originExplicitlyAllowed(c, origin, policy) {
+					c.Header("Access-Control-Allow-Credentials", "true")
+				}
 				c.Header("Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers")
 			}
 		}
@@ -372,4 +377,26 @@ func allowedOriginWithPolicy(c *gin.Context, origin string, policy corsPolicy) b
 	}
 	host := strings.ToLower(parsed.Hostname())
 	return (host == "localhost" || host == "127.0.0.1" || host == "::1") && (parsed.Scheme == "http" || parsed.Scheme == "https")
+}
+
+func originExplicitlyAllowed(c *gin.Context, origin string, policy corsPolicy) bool {
+	strict := corsPolicy{origins: policy.origins, allowAny: false}
+	return allowedOriginWithPolicy(c, origin, strict)
+}
+
+func trustedProxyCIDRsFromEnv() []string {
+	raw := strings.TrimSpace(os.Getenv("CANVAS_TRUSTED_PROXIES"))
+	if raw == "" {
+		return []string{"127.0.0.1/32", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}
+	}
+	if strings.EqualFold(raw, "none") {
+		return nil
+	}
+	var proxies []string
+	for _, part := range strings.Split(raw, ",") {
+		if trimmed := strings.TrimSpace(part); trimmed != "" {
+			proxies = append(proxies, trimmed)
+		}
+	}
+	return proxies
 }

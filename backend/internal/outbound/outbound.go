@@ -38,9 +38,12 @@ type OutboundHeader struct {
 
 var (
 	outboundTransport          = newOutboundTransport(resolveOutboundHost)
-	customRelayTransport       = newOutboundTransport(resolveCustomRelayHost)
+	customRelayTransport       = newCustomRelayTransport()
 	outboundUserAgentMu        sync.RWMutex
 	outboundUserAgentResolver  func() string
+	proxyTransportMu           sync.Mutex
+	proxyTransports            = make(map[string]*http.Transport)
+	proxyTransportOrder        []string
 	blockedCustomRelayPrefixes = []netip.Prefix{
 		netip.MustParsePrefix("0.0.0.0/8"),
 		netip.MustParsePrefix("100.64.0.0/10"),
@@ -179,7 +182,7 @@ func OutboundHTTPClientWithProxy(timeout time.Duration, proxyURL string) *http.C
 	if proxyURL == "" {
 		return OutboundHTTPClient(timeout)
 	}
-	transport := newOutboundTransportWithProxy(proxyURL)
+	transport := pooledOutboundTransportWithProxy(proxyURL)
 	if transport == nil {
 		return &http.Client{Transport: rejectingTransport{err: errors.New("渠道代理地址无效")}, Timeout: timeout}
 	}
@@ -194,6 +197,40 @@ func OutboundHTTPClientWithProxy(timeout time.Duration, proxyURL string) *http.C
 			return err
 		},
 	}
+}
+
+const maxPooledProxyTransports = 64
+
+func pooledOutboundTransportWithProxy(proxyURL string) *http.Transport {
+	proxyTransportMu.Lock()
+	if tr, ok := proxyTransports[proxyURL]; ok {
+		proxyTransportMu.Unlock()
+		return tr
+	}
+	proxyTransportMu.Unlock()
+
+	tr := newOutboundTransportWithProxy(proxyURL)
+	if tr == nil {
+		return nil
+	}
+
+	proxyTransportMu.Lock()
+	defer proxyTransportMu.Unlock()
+	if existing, ok := proxyTransports[proxyURL]; ok {
+		tr.CloseIdleConnections()
+		return existing
+	}
+	for len(proxyTransportOrder) >= maxPooledProxyTransports {
+		oldest := proxyTransportOrder[0]
+		proxyTransportOrder = proxyTransportOrder[1:]
+		if oldTr, ok := proxyTransports[oldest]; ok {
+			oldTr.CloseIdleConnections()
+			delete(proxyTransports, oldest)
+		}
+	}
+	proxyTransports[proxyURL] = tr
+	proxyTransportOrder = append(proxyTransportOrder, proxyURL)
+	return tr
 }
 
 type rejectingTransport struct{ err error }
@@ -433,6 +470,13 @@ func blockedOutboundHeader(name string) bool {
 	return strings.HasPrefix(name, "x-canvas-") || strings.HasPrefix(name, "x-forwarded-")
 }
 
+func newCustomRelayTransport() *http.Transport {
+	tr := newOutboundTransport(resolveCustomRelayHost)
+	// 自定义渠道中转禁止继承宿主 HTTP_PROXY，避免绕过本地 SSRF 校验直达私网。
+	tr.Proxy = nil
+	return tr
+}
+
 func newOutboundTransport(resolveHost func(context.Context, string) ([]net.IP, error)) *http.Transport {
 	dialer := &net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second}
 	return &http.Transport{
@@ -594,7 +638,20 @@ func resolveOutboundHostWithPolicy(ctx context.Context, host string, allowPrivat
 }
 
 func blockedOutboundIP(ip net.IP) bool {
-	return ip == nil || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalMulticast() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() || ip.IsMulticast()
+	if ip == nil || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalMulticast() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() || ip.IsMulticast() {
+		return true
+	}
+	address, ok := netip.AddrFromSlice(ip)
+	if !ok {
+		return true
+	}
+	address = address.Unmap()
+	for _, prefix := range blockedCustomRelayPrefixes {
+		if prefix.Contains(address) {
+			return true
+		}
+	}
+	return false
 }
 
 func blockedCustomRelayIP(ip net.IP) bool {

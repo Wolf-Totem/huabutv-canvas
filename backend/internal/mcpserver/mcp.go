@@ -153,12 +153,20 @@ func (s *Server) handleMCPToolCall(w http.ResponseWriter, r *http.Request, token
 	}
 
 	isBillableTool := toolName == "generate_image" || toolName == "generate_video" || toolName == "generate_drama_segments" || (toolName == "create_drama_project" && boolArg(params.Arguments, "start"))
-	if isBillableTool && token.DailyLimitMicrocredits > 0 && token.TodaySpentMicrocredits >= token.DailyLimitMicrocredits {
-		msg := fmt.Sprintf("已达到当前密钥设置的每日积分上限（已用 %s / 上限 %s 积分），可在 %s/mcp 调高限额或等待次日 00:00（北京时间）重置",
-			token.TodaySpentCredits, token.DailyLimitCredits, strings.TrimRight(s.cfg.MainSitePublicURL, "/"))
-		_ = s.store.RecordUsage(UsageLogRecord{TokenID: token.ID, UserID: token.UserID, ToolName: toolName, Status: "budget_blocked", ErrorText: msg, CreatedAt: now})
-		writeJSON(w, http.StatusOK, jsonRPCResult(id, mcpToolError(msg)))
-		return
+	if isBillableTool {
+		unlockBudget := s.lockTokenBudget(token.ID)
+		defer unlockBudget()
+		// 加锁后实时重读今日已用额度，防止并发请求时间差穿仓（TOCTOU）。
+		if token.DailyLimitMicrocredits > 0 {
+			spentNow := s.store.TodaySpentForToken(token.ID, now)
+			if spentNow >= token.DailyLimitMicrocredits {
+				msg := fmt.Sprintf("已达到当前密钥设置的每日积分上限（已用 %s / 上限 %s 积分），可在 %s/mcp 调高限额或等待次日 00:00（北京时间）重置",
+					FormatCredits(spentNow), token.DailyLimitCredits, strings.TrimRight(s.cfg.MainSitePublicURL, "/"))
+				_ = s.store.RecordUsage(UsageLogRecord{TokenID: token.ID, UserID: token.UserID, ToolName: toolName, Status: "budget_blocked", ErrorText: msg, CreatedAt: now})
+				writeJSON(w, http.StatusOK, jsonRPCResult(id, mcpToolError(msg)))
+				return
+			}
+		}
 	}
 
 	payload, usageMeta, err := s.dispatchMCPTool(r.Context(), token, toolName, params.Arguments)

@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-    readWorkspaceSidebarCollapsed,
-    WORKSPACE_SIDEBAR_STORAGE_KEY,
-    writeWorkspaceSidebarCollapsed,
-} from "../src/components/layout/workspace-sidebar-state";
+import { readWorkspaceSidebarCollapsed, WORKSPACE_SIDEBAR_STORAGE_KEY, writeWorkspaceSidebarCollapsed } from "../src/components/layout/workspace-sidebar-state";
 
 function memoryStorage(initial?: string) {
     const values = new Map<string, string>();
@@ -20,7 +16,7 @@ describe("workspace sidebar state", () => {
     test("restores the persisted collapsed state after refresh", () => {
         expect(readWorkspaceSidebarCollapsed(memoryStorage("1"))).toBe(true);
         expect(readWorkspaceSidebarCollapsed(memoryStorage("0"))).toBe(false);
-        expect(readWorkspaceSidebarCollapsed(memoryStorage())).toBe(false);
+        expect(readWorkspaceSidebarCollapsed(memoryStorage())).toBe(true);
     });
 
     test("persists both collapsed and expanded states", () => {
@@ -43,7 +39,7 @@ describe("workspace sidebar state", () => {
             },
         };
 
-        expect(readWorkspaceSidebarCollapsed(blockedStorage)).toBe(false);
+        expect(readWorkspaceSidebarCollapsed(blockedStorage)).toBe(true);
         expect(() => writeWorkspaceSidebarCollapsed(true, blockedStorage)).not.toThrow();
     });
 });
