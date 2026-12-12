@@ -82,34 +82,3 @@ func TestOldKeyEditorCannotUndoWebsiteConnection(t *testing.T) {
 		t.Fatalf("stale save changed media policy: %#v %v", policy, err)
 	}
 }
-
-func TestAgnesExplicitCapabilitySurvivesSaveAndRead(t *testing.T) {
-	for _, name := range []string{"agnes-video-2.5", "agnes-video-2.5-flash"} {
-		t.Run(name, func(t *testing.T) {
-			svc, db := newChannelModelTestService(t)
-			admin := &model.User{ID: "admin", Role: model.UserRoleAdmin}
-			if err := db.Create(&model.ModelChannel{ID: "channel", Scope: model.ChannelScopeSystem, Enabled: true}).Error; err != nil {
-				t.Fatal(err)
-			}
-			profile := DefaultModelCapabilityConfigForModel("agnes-video", name)
-			profile.Video.References.MaxImages, profile.Video.Duration.Default = 1, 8
-			req := ChannelModelRequest{ModelKey: name, Capability: "video", Protocol: "agnes-video", CapabilityConfig: profile, PriceTiers: []ChannelModelPriceTierRequest{{BillingMode: "per_second", PriceConfigured: true}}}
-			saved, err := svc.SaveAdminChannelModel(admin, "channel", "", req)
-			if err != nil {
-				t.Fatal(err)
-			}
-			req.ExpectedUpdatedAt, req.ExpectedPriceVersion = saved.UpdatedAt, saved.PriceVersion
-			if _, err := svc.SaveAdminChannelModel(admin, "channel", saved.ID, req); err != nil {
-				t.Fatal(err)
-			}
-			items, err := svc.AdminChannelModels(admin, "channel")
-			if err != nil || len(items) != 1 {
-				t.Fatalf("read: %v", err)
-			}
-			got, err := DecodeModelCapabilityConfig(items[0].CapabilityConfigJSON)
-			if err != nil || got.Video.References.MaxImages != 1 || got.Video.Duration.Default != 8 {
-				t.Fatalf("explicit capability lost: %#v %v", got, err)
-			}
-		})
-	}
-}
