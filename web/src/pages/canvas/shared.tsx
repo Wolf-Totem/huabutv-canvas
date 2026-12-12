@@ -3,6 +3,7 @@ import { Button } from "antd";
 import { Eye, LogIn, Share2 } from "lucide-react";
 import { Link, useParams } from "react-router";
 
+import { LegacyAntdScope } from "@/components/layout/legacy-antd-scope";
 import { AuthLoginLink } from "@/components/auth/auth-login-link";
 import { ReadOnlyCanvasStage } from "@/components/canvas/read-only-canvas-stage";
 import { FullScreenLoader } from "@/components/ui/aceternity/full-screen-loader";
@@ -61,55 +62,59 @@ export default function SharedCanvasPage() {
     if (loading) return <FullScreenLoader label="正在打开共享画布" detail="读取节点、连线和视图状态" />;
     if (loadError || !project)
         return (
-            <div className="grid h-dvh place-items-center px-5" style={{ background: theme.canvas.background }}>
-                <WorkspaceState
-                    icon="error"
-                    title="分享链接不可用"
-                    description={loadError || "分享链接无效或已失效"}
-                    action={
-                        <Link to="/">
-                            <Button>返回首页</Button>
-                        </Link>
-                    }
-                />
-            </div>
+            <LegacyAntdScope workspace={false}>
+                <div className="grid h-dvh place-items-center px-5" style={{ background: theme.canvas.background }}>
+                    <WorkspaceState
+                        icon="error"
+                        title="分享链接不可用"
+                        description={loadError || "分享链接无效或已失效"}
+                        action={
+                            <Link to="/">
+                                <Button>返回首页</Button>
+                            </Link>
+                        }
+                    />
+                </div>
+            </LegacyAntdScope>
         );
 
     return (
-        <main className="relative h-dvh overflow-hidden">
-            <header className="pointer-events-none absolute inset-x-0 top-0 z-[var(--z-panel-floating)] flex h-16 items-center justify-between px-5" style={{ color: theme.node.text }}>
-                <div className="pointer-events-auto flex min-w-0 items-center gap-3">
-                    <Share2 className="size-4" style={{ color: theme.node.muted }} />
-                    <span className="max-w-[45vw] truncate text-base font-semibold">{project.title || "共享画布"}</span>
-                    <span className="inline-flex items-center gap-1 text-xs" style={{ color: theme.node.muted }}>
-                        <Eye className="size-3.5" />
-                        只读分享
-                    </span>
-                </div>
-                <AuthLoginLink className="pointer-events-auto">
-                    <Button type="text" icon={<LogIn className="size-4" />}>
-                        登录
-                    </Button>
-                </AuthLoginLink>
-            </header>
+        <LegacyAntdScope workspace={false}>
+            <main className="relative h-dvh overflow-hidden">
+                <header className="pointer-events-none absolute inset-x-0 top-0 z-[var(--z-panel-floating)] flex h-16 items-center justify-between px-5" style={{ color: theme.node.text }}>
+                    <div className="pointer-events-auto flex min-w-0 items-center gap-3">
+                        <Share2 className="size-4" style={{ color: theme.node.muted }} />
+                        <span className="max-w-[45vw] truncate text-base font-semibold">{project.title || "共享画布"}</span>
+                        <span className="inline-flex items-center gap-1 text-xs" style={{ color: theme.node.muted }}>
+                            <Eye className="size-3.5" />
+                            只读分享
+                        </span>
+                    </div>
+                    <AuthLoginLink className="pointer-events-auto">
+                        <Button type="text" icon={<LogIn className="size-4" />}>
+                            登录
+                        </Button>
+                    </AuthLoginLink>
+                </header>
 
-            <ReadOnlyCanvasStage
-                project={project}
-                allowTempNodes
-                readOnlyMessage="未授权：分享画布仅供查看，该操作不会执行。"
-                className="relative h-dvh overflow-hidden"
-                footerHint={
-                    <>
-                        访客操作仅在当前页面临时生效
-                        {pack?.copy?.sealGlyph ? (
-                            <span className="shared-canvas-signature">
-                                <i aria-hidden="true">{pack.copy.sealGlyph}</i>
-                                {brandName}
-                            </span>
-                        ) : null}
-                    </>
-                }
-            />
-        </main>
+                <ReadOnlyCanvasStage
+                    project={project}
+                    allowTempNodes
+                    readOnlyMessage="未授权：分享画布仅供查看，该操作不会执行。"
+                    className="relative h-dvh overflow-hidden"
+                    footerHint={
+                        <>
+                            访客操作仅在当前页面临时生效
+                            {pack?.copy?.sealGlyph ? (
+                                <span className="shared-canvas-signature">
+                                    <i aria-hidden="true">{pack.copy.sealGlyph}</i>
+                                    {brandName}
+                                </span>
+                            ) : null}
+                        </>
+                    }
+                />
+            </main>
+        </LegacyAntdScope>
     );
 }

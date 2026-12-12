@@ -1,14 +1,16 @@
 import { Button } from "antd";
 import { Copy, ExternalLink, Heart, Pencil, Trash2, ArrowUpRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { Tooltip } from "@/components/ui/base/tooltip";
 import { AppModal } from "@/components/ui/product/app-modal";
-import { MediaPlaceholder } from "@/components/ui/product/media-placeholder";
 import { catalogIdOf, inspirationSourceOf, type CreationInspiration } from "@/lib/inspirations/catalog";
 import { isCustomInspiration } from "@/lib/inspirations/resolve";
 import { modeLabels } from "@/pages/create/creation-types";
 import { useUserStore } from "@/stores/use-user-store";
+import { InspirationCover } from "./inspiration-cover";
+
+export { InspirationCover };
 
 function MetaRow({ label, children }: { label: string; children: React.ReactNode }) {
     return (
@@ -151,33 +153,6 @@ export function InspirationDetailModal({
             ) : null}
         </AppModal>
     );
-}
-
-export function InspirationCover({ image, defer = false }: { image: string; defer?: boolean }) {
-    const imgRef = useRef<HTMLImageElement>(null);
-    const [nearViewport, setNearViewport] = useState(false);
-    const [failed, setFailed] = useState(false);
-    const shouldLoad = !defer || nearViewport || typeof IntersectionObserver === "undefined";
-
-    useEffect(() => {
-        const target = imgRef.current;
-        if (shouldLoad || !target) return;
-        // Assign src near the card so the browser's larger native prefetch window
-        // doesn't request distant covers before the user reaches them.
-        const observer = new IntersectionObserver(
-            (entries) => {
-                if (entries.some((entry) => entry.isIntersecting)) {
-                    setNearViewport(true);
-                    observer.disconnect();
-                }
-            },
-            { rootMargin: "120px 0px" },
-        );
-        observer.observe(target);
-        return () => observer.disconnect();
-    }, [shouldLoad]);
-
-    return failed ? <MediaPlaceholder failed /> : <img ref={imgRef} src={shouldLoad ? image : undefined} alt="" loading={defer ? "lazy" : "eager"} decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
 }
 
 function PromptSection({ label, text, onCopy }: { label: string; text: string; onCopy: (text: string, label: string) => void }) {

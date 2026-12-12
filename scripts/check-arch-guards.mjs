@@ -60,6 +60,7 @@ if (!nginxConf.includes("/api/internal/")) {
 // 6. 禁止已完成 shadcn/ui 迁移的核心前台模块回流 Ant Design
 const antdFreeTargets = [
     "web/src/components/auth",
+    "web/src/components/ui/base/list-search-input.tsx",
     "web/src/components/ui/shadcn",
     "web/src/components/image-size-picker.tsx",
     "web/src/components/model-picker.tsx",
@@ -91,6 +92,8 @@ const antdFreeTargets = [
     "web/src/pages/auth",
     "web/src/pages/route-error.tsx",
     "web/src/pages/create",
+    "web/src/pages/discover/index.tsx",
+    "web/src/pages/inspirations/index.tsx",
     "web/src/pages/workbench",
     "web/src/pages/assets",
     "web/src/pages/canvas/index.tsx",

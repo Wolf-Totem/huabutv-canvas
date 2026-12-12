@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
-import { App } from "antd";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Copy, Heart, LayoutGrid } from "lucide-react";
 
 import { PaginationBar } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState, WorkspaceState } from "@/components/layout/workspace-state";
 import { ListSearchInput } from "@/components/ui/base/list-search-input";
-import { Select } from "@/components/ui/base/select";
+import { useShadcnFeedback } from "@/components/ui/shadcn";
 import { useAuthEntry } from "@/hooks/use-auth-entry";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { listPublicDiscoverCanvases, toggleDiscoverCanvasLike, type DiscoverCanvasItem, type DiscoverCanvasPage, type DiscoverSortKey } from "@/services/api/discover";
 import { useUserStore } from "@/stores/use-user-store";
-import { DiscoverPreviewModal } from "./discover-preview-modal";
 import "./discover.css";
+
+const DiscoverPreviewModal = lazy(() => import("./discover-preview-modal").then((module) => ({ default: module.DiscoverPreviewModal })));
+const LegacyAntdScope = lazy(() => import("@/components/layout/legacy-antd-scope").then((module) => ({ default: module.LegacyAntdScope })));
 
 const SORT_OPTIONS: { label: string; value: DiscoverSortKey }[] = [
     { label: "推荐排序", value: "recommend" },
@@ -21,7 +22,7 @@ const SORT_OPTIONS: { label: string; value: DiscoverSortKey }[] = [
 ];
 
 export function DiscoverHall() {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const { openAuth } = useAuthEntry();
 
     const [pageData, setPageData] = useState<DiscoverCanvasPage | null>(null);
@@ -116,15 +117,21 @@ export function DiscoverHall() {
                         }}
                         className="discover-hall-search"
                     />
-                    <Select
-                        options={SORT_OPTIONS}
+                    <select
                         value={sort}
-                        onChange={(value) => {
-                            setSort(value as DiscoverSortKey);
+                        aria-label="发现广场排序"
+                        className="h-9 rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] px-3 text-xs text-[var(--user-ink)] outline-none transition hover:border-[var(--jm-border-strong)] focus-visible:ring-2 focus-visible:ring-[var(--jm-accent-soft)] cursor-pointer"
+                        onChange={(event) => {
+                            setSort(event.target.value as DiscoverSortKey);
                             setPage(1);
                         }}
-                        ariaLabel="发现广场排序"
-                    />
+                    >
+                        {SORT_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value} className="bg-[#151518] text-[#f5f5f7]">
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
                 </div>
             </header>
 
@@ -226,7 +233,13 @@ export function DiscoverHall() {
                 </>
             )}
 
-            <DiscoverPreviewModal item={previewItem} open={Boolean(previewItem)} onClose={() => setPreviewItem(null)} onItemUpdated={updateItemInPage} />
+            {previewItem ? (
+                <Suspense fallback={null}>
+                    <LegacyAntdScope workspace>
+                        <DiscoverPreviewModal item={previewItem} open onClose={() => setPreviewItem(null)} onItemUpdated={updateItemInPage} />
+                    </LegacyAntdScope>
+                </Suspense>
+            ) : null}
         </section>
     );
 }

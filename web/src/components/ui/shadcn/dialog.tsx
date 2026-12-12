@@ -3,7 +3,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Radix FocusScope 在 happy-dom 单元测试环境下依赖全局 NodeFilter 与 HTMLInputElement。
+// Radix FocusScope 在 happy-dom 单元测试环境下依赖全局 NodeFilter、HTMLInputElement 与 MutationObserver。
 if (typeof globalThis !== "undefined") {
     const g = globalThis as Record<string, unknown>;
     const w = typeof window !== "undefined" ? (window as unknown as Record<string, unknown>) : undefined;
@@ -12,6 +12,17 @@ if (typeof globalThis !== "undefined") {
     }
     if (typeof g.HTMLInputElement === "undefined") {
         g.HTMLInputElement = w?.HTMLInputElement ?? class HTMLInputElement {};
+    }
+    if (typeof g.MutationObserver === "undefined") {
+        g.MutationObserver =
+            w?.MutationObserver ??
+            class MutationObserver {
+                observe() {}
+                disconnect() {}
+                takeRecords() {
+                    return [];
+                }
+            };
     }
 }
 

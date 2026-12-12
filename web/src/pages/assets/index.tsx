@@ -1,3 +1,4 @@
+import { LegacyAntdScope } from "@/components/layout/legacy-antd-scope";
 import { workspacePath, workspaceTeamId } from "@/lib/workspace-routes";
 import { uploadImage } from "@/services/image-storage";
 import { assetStorageUsageQueryKey, AssetStorageUsage } from "./asset-storage-usage";
@@ -750,7 +751,7 @@ export default function AssetsPage() {
     };
 
     return (
-        <>
+        <LegacyAntdScope workspace>
             <WorkspacePage grid className="library-page assets-library-page canvas-library-page">
                 <div className="studio-band assets-library-header">
                     <div className="assets-header-main">
@@ -1560,6 +1561,6 @@ export default function AssetsPage() {
                 </ShadcnDialogContent>
             </ShadcnDialog>
             {teamsEnabled && teamShareIds ? <TeamAssetShareModal key={userId} assetIds={teamShareIds} onClose={() => setTeamShareIds(null)} /> : null}
-        </>
+        </LegacyAntdScope>
     );
 }

@@ -26,7 +26,7 @@ describe("authentication follows the application theme", () => {
         }
     });
 
-    test("auth inherits the global Ant Design provider instead of forcing dark controls", () => {
+    test("auth inherits the global theme provider instead of forcing dark controls", () => {
         const scene = source("pages/auth/auth-scene.tsx");
         expect(scene).not.toContain("ConfigProvider");
         expect(scene).not.toContain("getAntThemeConfig");
@@ -36,7 +36,9 @@ describe("authentication follows the application theme", () => {
         expect(scene).toContain("<BrandLogo theme={theme}");
         const provider = source("components/layout/app-providers.tsx");
         expect(provider).toContain("const skin = useEffectiveSkin()");
-        expect(provider).toContain("getAntThemeConfig(dark, skin)");
+        expect(provider).toContain("applySkinTheme(skin, theme)");
+        const legacyScope = source("components/layout/legacy-antd-scope.tsx");
+        expect(legacyScope).toContain("getAntThemeConfig(dark, skin)");
     });
 
     test("form links, tabs and notices do not assume white text", () => {

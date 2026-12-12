@@ -1,13 +1,12 @@
-import { App, Button, Dropdown } from "antd";
 import { ChevronDown, Download, Heart, Import, MoreHorizontal, Pencil, Plus, RotateCcw, SlidersHorizontal, Trash2 } from "lucide-react";
-import { ListSearchInput } from "@/components/ui/base/list-search-input";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PaginationBar } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState, WorkspaceState } from "@/components/layout/workspace-state";
+import { ListSearchInput } from "@/components/ui/base/list-search-input";
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
-import { Select } from "@/components/ui/base/select";
 import { Tooltip } from "@/components/ui/base/tooltip";
+import { ShadcnButton, ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, ShadcnDropdownMenuTrigger, useShadcnFeedback } from "@/components/ui/shadcn";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { catalogIdOf, inspirationSourceOf, inspirationSources, type CreationInspiration, type InspirationSourceId } from "@/lib/inspirations/catalog";
 import { isFreshInspiration, localDayKey, orderInspirationsByLatest, orderInspirationsForToday } from "@/lib/inspirations/daily-order";
@@ -15,9 +14,16 @@ import { isCustomInspiration, resolveInspirations } from "@/lib/inspirations/res
 import { loadInspirationCatalog, type InspirationCatalog } from "@/services/inspiration-catalog";
 import { useInspirationStore } from "@/stores/use-inspiration-store";
 import { useUserStore } from "@/stores/use-user-store";
-import { InspirationCover, InspirationDetailModal } from "./inspiration-detail-modal";
-import { InspirationEditorModal, type InspirationCategoryChoice } from "./inspiration-editor-modal";
+import { InspirationCover } from "./inspiration-cover";
+import type { InspirationCategoryChoice } from "./inspiration-editor-modal";
 import "./inspirations.css";
+
+const InspirationDetailModal = lazy(() => import("./inspiration-detail-modal").then((module) => ({ default: module.InspirationDetailModal })));
+const InspirationEditorModal = lazy(() => import("./inspiration-editor-modal").then((module) => ({ default: module.InspirationEditorModal })));
+const LegacyAntdScope = lazy(() => import("@/components/layout/legacy-antd-scope").then((module) => ({ default: module.LegacyAntdScope })));
+
+const SELECT_CLASS =
+    "h-9 w-full rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] px-3 text-xs text-[var(--user-ink)] outline-none transition hover:border-[var(--jm-border-strong)] focus-visible:ring-2 focus-visible:ring-[var(--jm-accent-soft)] cursor-pointer";
 
 type SourceFilter = "all" | InspirationSourceId;
 type ViewFilter = "all" | "favorites" | "hidden";
@@ -54,7 +60,7 @@ function useLocalDayKey(): string {
 
 /** 导出文件名带上日期，重复导出不会互相覆盖。 */
 function exportFileName() {
-    return `yingce-inspirations-${new Date().toISOString().slice(0, 10)}.json`;
+    return `huabutv-inspirations-${new Date().toISOString().slice(0, 10)}.json`;
 }
 
 function downloadText(text: string, fileName: string) {
@@ -67,7 +73,7 @@ function downloadText(text: string, fileName: string) {
 }
 
 export function InspirationHall({ onUse }: { onUse: (item: CreationInspiration) => void }) {
-    const { message, modal } = App.useApp();
+    const { message, confirm } = useShadcnFeedback();
     const inspirationSourcesVisible = useUserStore((state) => state.features.inspirationSourcesVisible);
 
     const custom = useInspirationStore((state) => state.custom);
@@ -297,12 +303,11 @@ export function InspirationHall({ onUse }: { onUse: (item: CreationInspiration) 
         (item: CreationInspiration) => {
             const id = catalogIdOf(item);
             const isCustom = isCustomInspiration(id);
-            modal.confirm({
-                className: "workspace-modal workspace-modal-compact",
+            confirm({
                 title: isCustom ? "删除这条灵感？" : "从库中隐藏这条灵感？",
                 content: isCustom ? `「${item.title}」会从本地灵感库移除，此操作不可撤销。` : `「${item.title}」来自外部目录，不能真正删除；隐藏后可用「已隐藏」视图恢复，重新导入外部目录也不会让它复现。`,
                 okText: isCustom ? "删除" : "隐藏",
-                okButtonProps: { danger: true },
+                danger: true,
                 cancelText: "保留",
                 onOk: () => {
                     removeEntry(id);
@@ -311,7 +316,7 @@ export function InspirationHall({ onUse }: { onUse: (item: CreationInspiration) 
                 },
             });
         },
-        [detail, message, modal, removeEntry],
+        [confirm, detail, message, removeEntry],
     );
 
     const handleSubmit = useCallback(
@@ -375,36 +380,41 @@ export function InspirationHall({ onUse }: { onUse: (item: CreationInspiration) 
                 </div>
                 <div className="inspiration-hall-actions">
                     <ListSearchInput placeholder="搜索标题或提示词…" aria-label="搜索灵感" value={search} onValueChange={setSearch} className="inspiration-hall-search" />
-                    <Button type="text" icon={<SlidersHorizontal className="size-4" />} aria-expanded={filtersOpen} aria-controls="inspiration-hall-filters" onClick={() => setFiltersOpen((open) => !open)} className="inspiration-hall-filter-toggle">
+                    <ShadcnButton variant="ghost" size="sm" aria-expanded={filtersOpen} aria-controls="inspiration-hall-filters" onClick={() => setFiltersOpen((open) => !open)} className="inspiration-hall-filter-toggle rounded-full">
+                        <SlidersHorizontal className="size-4" />
                         更多筛选{advancedFilterCount ? ` · ${advancedFilterCount}` : ""}
                         <ChevronDown className={filtersOpen ? "is-open" : undefined} aria-hidden="true" />
-                    </Button>
-                    <Button
+                    </ShadcnButton>
+                    <ShadcnButton
+                        variant="outline"
+                        size="sm"
+                        className="rounded-full"
                         disabled={!hydrated}
-                        icon={<Plus className="size-4" />}
                         onClick={() => {
                             setEditing(null);
                             setEditorOpen(true);
                         }}
                     >
+                        <Plus className="size-4" />
                         新建灵感
-                    </Button>
-                    <Dropdown
-                        trigger={["click"]}
-                        placement="bottomRight"
-                        menu={{
-                            items: [
-                                { key: "import", label: "导入灵感", icon: <Import className="size-4" />, disabled: !hydrated },
-                                { key: "export", label: "导出本地灵感", icon: <Download className="size-4" />, disabled: !hydrated },
-                            ],
-                            onClick: ({ key }) => {
-                                if (key === "import") importRef.current?.click();
-                                if (key === "export") handleExport();
-                            },
-                        }}
-                    >
-                        <Button type="text" icon={<MoreHorizontal className="size-4" />} aria-label="更多灵感管理操作" title="更多操作" />
-                    </Dropdown>
+                    </ShadcnButton>
+                    <ShadcnDropdownMenu>
+                        <ShadcnDropdownMenuTrigger asChild>
+                            <ShadcnButton variant="ghost" size="icon" className="rounded-full" aria-label="更多灵感管理操作" title="更多操作">
+                                <MoreHorizontal className="size-4" />
+                            </ShadcnButton>
+                        </ShadcnDropdownMenuTrigger>
+                        <ShadcnDropdownMenuContent align="end">
+                            <ShadcnDropdownMenuItem disabled={!hydrated} onSelect={() => importRef.current?.click()}>
+                                <Import className="size-4" />
+                                <span>导入灵感</span>
+                            </ShadcnDropdownMenuItem>
+                            <ShadcnDropdownMenuItem disabled={!hydrated} onSelect={handleExport}>
+                                <Download className="size-4" />
+                                <span>导出本地灵感</span>
+                            </ShadcnDropdownMenuItem>
+                        </ShadcnDropdownMenuContent>
+                    </ShadcnDropdownMenu>
                 </div>
             </header>
             {catalog && hydrated ? (
@@ -419,47 +429,65 @@ export function InspirationHall({ onUse }: { onUse: (item: CreationInspiration) 
                 <div id="inspiration-hall-filters" className="inspiration-hall-filters" role="group" aria-label="灵感进阶筛选">
                     <div className="inspiration-hall-field">
                         <span>浏览范围</span>
-                        <Select options={VIEW_OPTIONS} value={view} onChange={(value) => setView(value as ViewFilter)} ariaLabel="按全部、收藏或隐藏状态筛选灵感" />
+                        <select value={view} aria-label="按全部、收藏或隐藏状态筛选灵感" className={SELECT_CLASS} onChange={(event) => setView(event.target.value as ViewFilter)}>
+                            {VIEW_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value} className="bg-[#151518] text-[#f5f5f7]">
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
                     </div>
                     {inspirationSourcesVisible ? (
                         <div className="inspiration-hall-field">
                             <span>来源</span>
-                            <Select
-                                options={[
-                                    { label: "全部来源", value: "all" },
-                                    ...SOURCE_ORDER.filter((key) => (sourceCounts.get(key) ?? 0) > 0).map((key) => ({
-                                        label: `${inspirationSources[key].name ?? inspirationSources[key].label} (${sourceCounts.get(key) ?? 0})`,
-                                        value: key,
-                                    })),
-                                ]}
+                            <select
                                 value={source}
-                                onChange={(value) => {
-                                    setSource(value as SourceFilter);
+                                aria-label="按来源筛选灵感"
+                                className={SELECT_CLASS}
+                                onChange={(event) => {
+                                    setSource(event.target.value as SourceFilter);
                                     setCategory("all");
                                 }}
-                                ariaLabel="按来源筛选灵感"
-                            />
+                            >
+                                <option value="all" className="bg-[#151518] text-[#f5f5f7]">
+                                    全部来源
+                                </option>
+                                {SOURCE_ORDER.filter((key) => (sourceCounts.get(key) ?? 0) > 0).map((key) => (
+                                    <option key={key} value={key} className="bg-[#151518] text-[#f5f5f7]">
+                                        {`${inspirationSources[key].name ?? inspirationSources[key].label} (${sourceCounts.get(key) ?? 0})`}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
                     ) : null}
                     <div className="inspiration-hall-field">
                         <span>分类</span>
-                        <Select
-                            showSearch
-                            optionFilterProp="label"
-                            options={[{ label: "全部分类", value: "all" }, ...categoryChoices.map((choice) => ({ value: choice.value, label: `${choice.label} (${choice.count})` }))]}
-                            value={category}
-                            onChange={setCategory}
-                            ariaLabel="按分类筛选灵感"
-                        />
+                        <select value={category} aria-label="按分类筛选灵感" className={SELECT_CLASS} onChange={(event) => setCategory(event.target.value)}>
+                            <option value="all" className="bg-[#151518] text-[#f5f5f7]">
+                                全部分类
+                            </option>
+                            {categoryChoices.map((choice) => (
+                                <option key={choice.value} value={choice.value} className="bg-[#151518] text-[#f5f5f7]">
+                                    {`${choice.label} (${choice.count})`}
+                                </option>
+                            ))}
+                        </select>
                     </div>
                     <div className="inspiration-hall-field">
                         <span>排序</span>
-                        <Select options={SORT_OPTIONS} value={sort} onChange={(value) => setSort(value as SortKey)} ariaLabel="灵感排序" />
+                        <select value={sort} aria-label="灵感排序" className={SELECT_CLASS} onChange={(event) => setSort(event.target.value as SortKey)}>
+                            {SORT_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value} className="bg-[#151518] text-[#f5f5f7]">
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
                     </div>
                     {hasFilters ? (
-                        <Button type="text" icon={<RotateCcw className="size-4" />} onClick={resetFilters} className="inspiration-hall-reset">
+                        <ShadcnButton variant="ghost" size="sm" onClick={resetFilters} className="inspiration-hall-reset">
+                            <RotateCcw className="size-4" />
                             重置筛选
-                        </Button>
+                        </ShadcnButton>
                     ) : null}
                 </div>
             ) : null}
@@ -507,7 +535,13 @@ export function InspirationHall({ onUse }: { onUse: (item: CreationInspiration) 
                         kind={hasFilters ? "no-results" : "first-use"}
                         title={hasFilters && search.trim() ? `没有找到与“${search.trim()}”相关的灵感` : view === "favorites" ? "还没有收藏" : view === "hidden" ? "没有隐藏的条目" : "没有符合条件的灵感"}
                         description={view === "favorites" ? "点卡片右上角的爱心，把喜欢的创意留在这里。" : "试试其他类型、分类或关键词。"}
-                        action={hasFilters ? <Button onClick={resetFilters}>清除筛选</Button> : undefined}
+                        action={
+                            hasFilters ? (
+                                <ShadcnButton variant="outline" size="sm" onClick={resetFilters}>
+                                    清除筛选
+                                </ShadcnButton>
+                            ) : undefined
+                        }
                     />
                 )}
             </div>
@@ -523,31 +557,43 @@ export function InspirationHall({ onUse }: { onUse: (item: CreationInspiration) 
                     if (file) void handleImportFile(file);
                 }}
             />
-            <InspirationDetailModal
-                item={detail}
-                favorite={detail ? favorites.includes(catalogIdOf(detail)) : false}
-                categoryLabel={categoryLabel}
-                onClose={() => setDetail(null)}
-                onUse={handleUse}
-                onCopy={handleCopy}
-                onToggleFavorite={(item) => toggleFavorite(catalogIdOf(item))}
-                onEdit={(item) => {
-                    setDetail(null);
-                    setEditing(item);
-                    setEditorOpen(true);
-                }}
-                onDelete={handleDelete}
-            />
-            <InspirationEditorModal
-                open={editorOpen}
-                item={editing}
-                categoryOptions={categoryChoices}
-                onClose={() => {
-                    setEditorOpen(false);
-                    setEditing(null);
-                }}
-                onSubmit={handleSubmit}
-            />
+            {detail ? (
+                <Suspense fallback={null}>
+                    <LegacyAntdScope workspace>
+                        <InspirationDetailModal
+                            item={detail}
+                            favorite={favorites.includes(catalogIdOf(detail))}
+                            categoryLabel={categoryLabel}
+                            onClose={() => setDetail(null)}
+                            onUse={handleUse}
+                            onCopy={handleCopy}
+                            onToggleFavorite={(item) => toggleFavorite(catalogIdOf(item))}
+                            onEdit={(item) => {
+                                setDetail(null);
+                                setEditing(item);
+                                setEditorOpen(true);
+                            }}
+                            onDelete={handleDelete}
+                        />
+                    </LegacyAntdScope>
+                </Suspense>
+            ) : null}
+            {editorOpen ? (
+                <Suspense fallback={null}>
+                    <LegacyAntdScope workspace>
+                        <InspirationEditorModal
+                            open={editorOpen}
+                            item={editing}
+                            categoryOptions={categoryChoices}
+                            onClose={() => {
+                                setEditorOpen(false);
+                                setEditing(null);
+                            }}
+                            onSubmit={handleSubmit}
+                        />
+                    </LegacyAntdScope>
+                </Suspense>
+            ) : null}
         </section>
     );
 }
@@ -612,24 +658,25 @@ function InspirationCard({
                         </button>
                     </Tooltip>
                 ) : (
-                    <Dropdown
-                        trigger={["click"]}
-                        placement="bottomRight"
-                        open={menuOpen}
-                        onOpenChange={setMenuOpen}
-                        menu={{
-                            items: [
-                                { key: "edit", icon: <Pencil className="size-3.5" />, label: "编辑", onClick: onEdit },
-                                { key: "delete", icon: <Trash2 className="size-3.5" />, label: isCustomInspiration(catalogIdOf(item)) ? "删除" : "隐藏", danger: true, onClick: onDelete },
-                            ],
-                        }}
-                    >
-                        <button type="button" data-icon-only className="inspiration-card-action" aria-label={`更多灵感操作：${item.title}`} aria-haspopup="menu" aria-expanded={menuOpen}>
-                            <span aria-hidden="true">
-                                <MoreHorizontal className="size-3.5" />
-                            </span>
-                        </button>
-                    </Dropdown>
+                    <ShadcnDropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+                        <ShadcnDropdownMenuTrigger asChild>
+                            <button type="button" data-icon-only className="inspiration-card-action" aria-label={`更多灵感操作：${item.title}`} aria-haspopup="menu" aria-expanded={menuOpen}>
+                                <span aria-hidden="true">
+                                    <MoreHorizontal className="size-3.5" />
+                                </span>
+                            </button>
+                        </ShadcnDropdownMenuTrigger>
+                        <ShadcnDropdownMenuContent align="end">
+                            <ShadcnDropdownMenuItem onSelect={onEdit}>
+                                <Pencil className="size-3.5" />
+                                <span>编辑</span>
+                            </ShadcnDropdownMenuItem>
+                            <ShadcnDropdownMenuItem onSelect={onDelete} className="text-red-400 focus:text-red-300">
+                                <Trash2 className="size-3.5" />
+                                <span>{isCustomInspiration(catalogIdOf(item)) ? "删除" : "隐藏"}</span>
+                            </ShadcnDropdownMenuItem>
+                        </ShadcnDropdownMenuContent>
+                    </ShadcnDropdownMenu>
                 )}
             </div>
         </article>

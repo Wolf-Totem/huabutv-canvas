@@ -1,3 +1,4 @@
+import { LegacyAntdScope } from "@/components/layout/legacy-antd-scope";
 import { workspacePath, workspaceTeamId } from "@/lib/workspace-routes";
 import { CanvasWorkspacePanel } from "@/components/canvas/canvas-workspace-panel";
 import { CanvasGestureRenderWindow } from "./canvas-gesture-render-window";
@@ -249,7 +250,11 @@ export default function CanvasPage() {
 
     if (!mounted) return <CanvasRefreshShell />;
 
-    return <CanvasViewportPage key={id} />;
+    return (
+        <LegacyAntdScope workspace={false}>
+            <CanvasViewportPage key={id} />
+        </LegacyAntdScope>
+    );
 }
 
 function CanvasViewportPage() {

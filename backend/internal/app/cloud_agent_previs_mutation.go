@@ -28,6 +28,12 @@ const (
 	cloudAgentPrevisWorkstationHeight = 340.0
 )
 
+// cloudAgentPrevisAspectRatios 与前端 PREVIS_ASPECT_RATIOS（previs-optics.ts）同序；auto 跟随视口，未设置时按 9:16。
+var cloudAgentPrevisAspectRatios = []string{"auto", "2.39:1", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"}
+
+// cloudAgentPrevisMotionIDs 与前端 PREVIS_MOTIONS（previs-motion.ts）一一对应。
+var cloudAgentPrevisMotionIDs = []string{"idle", "walk", "run", "talk", "wave", "nod", "shake_head", "look_around", "point", "phone_call", "sit_idle", "clap", "fight_idle", "punch", "jump", "fall", "cry", "cheer", "slap", "hold_hand", "hit_react"}
+
 type cloudAgentPrevisSceneCreateArgs struct {
 	CanvasSnapshotHash string `json:"canvasSnapshotHash"`
 	SceneID            string `json:"sceneId"`

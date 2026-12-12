@@ -172,7 +172,7 @@ const routes: RouteObject[] = [
             { path: "/forgot-password", element: fullScreenDeferred(<ForgotPasswordPage />) },
         ],
     },
-    { path: "/share/canvas/:token", element: legacyFullScreenDeferred(<SharedCanvasPage />), errorElement: <RouteErrorPage /> },
+    { path: "/share/canvas/:token", element: fullScreenDeferred(<SharedCanvasPage />), errorElement: <RouteErrorPage /> },
     // H5 真人认证回跳页：多在未登录的手机上打开，不进入工作区登录守卫。
     { path: "/ark-portrait/result", element: legacyFullScreenDeferred(<ArkPortraitResultPage />, true), errorElement: <RouteErrorPage /> },
     ...(import.meta.env.DEV ? devRoutes() : []),
@@ -207,7 +207,7 @@ const routes: RouteObject[] = [
                     </RequireAuth>
                 ),
             },
-            { path: "/assets", element: <RequireAuth>{legacyDeferred(<AssetsPage />)}</RequireAuth> },
+            { path: "/assets", element: <RequireAuth>{deferred(<AssetsPage />)}</RequireAuth> },
             {
                 path: "/teams",
                 element: (
@@ -226,8 +226,8 @@ const routes: RouteObject[] = [
                 children: [
                     { index: true, element: <Navigate to="canvas" replace /> },
                     { path: "canvas", element: legacyDeferred(<CanvasPage />) },
-                    { path: "canvas/:id", element: legacyDeferred(<CanvasProjectPage />, <CanvasRefreshShell />, false) },
-                    { path: "assets", element: legacyDeferred(<AssetsPage />) },
+                    { path: "canvas/:id", element: deferred(<CanvasProjectPage />, <CanvasRefreshShell />) },
+                    { path: "assets", element: deferred(<AssetsPage />) },
                     { path: "create", element: <RequireFeature feature="creditsEnabled">{deferred(<CreatePage />)}</RequireFeature> },
                     { path: "members", element: legacyDeferred(<TeamMembersPage />) },
                     { path: "wallet", element: <RequireFeature feature="creditsEnabled">{legacyDeferred(<TeamWalletPage />)}</RequireFeature> },
@@ -295,7 +295,11 @@ const routes: RouteObject[] = [
             { path: "/canvas", element: <RequireAuth>{legacyDeferred(<CanvasPage />)}</RequireAuth> },
             {
                 path: "/canvas/:id",
-                element: <RequireAuth>{legacyDeferred(<CanvasProjectPage />, <CanvasRefreshShell />, false)}</RequireAuth>,
+                element: (
+                    <RequireAuth>
+                        <CanvasProjectPage />
+                    </RequireAuth>
+                ),
             },
             {
                 path: "/admin",
