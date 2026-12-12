@@ -1,0 +1,139 @@
+---
+title: 支付插件运行时
+description: 影策支付插件的运行时协议、原生包边界与安全约束
+---
+
+# 支付插件运行时
+
+支付渠道通过 `.yingce-plugin` 包接入。宿主只负责订单、幂等、配置加密、回调收件箱、积分入账和对账；插件负责渠道协议转换。
+
+## 包结构
+
+```text
+my-payment.yingce-plugin
+├── manifest.json
+├── backend/provider                  # 规范副本：linux/amd64
+├── backend/provider-linux-amd64
+├── backend/provider-linux-arm64
+├── backend/provider-darwin-amd64
+├── backend/provider-darwin-arm64
+├── backend/provider-windows-amd64.exe
+├── backend/provider-windows-arm64.exe
+├── assets/icon.svg
+└── docs/README.md
+```
+
+Manifest 的支付贡献声明 `runtime.backend` 为 `rpc` 或 `wasm`，并通过 `runtime.backendEntry` 指定后端入口。当前版本首先启用 `rpc`：宿主以一次 JSON 请求启动入口进程，进程返回一次 JSON 响应。WASM 使用相同的 `yingce.payment/v1` 数据契约，运行时启用后即可复用插件实现。
+
+`backendEntry` 仍写 `backend/provider`。宿主按当前 `GOOS/GOARCH` 依次尝试：
+
+1. `backend/provider-{goos}-{goarch}[.exe]`
+2. `backend/{goos}-{goarch}/provider[.exe]`
+3. `backend/provider[.exe]`，再回退到无扩展名的 `backend/provider`
+
+选中文件后会校验 ELF / Mach-O / PE 魔数和 CPU，不兼容的文件会被跳过，不会拿 Linux ELF 在 macOS 或 Windows 上硬启动。
+
+## 标准操作
+
+入口进程接收以下操作名：
+
+| 操作 | 返回值 |
+| --- | --- |
+| `validate_config` | 空数据；失败返回 `ok:false` |
+| `create_order` | `Checkout`：`mode`、`value`、`expiresAt` |
+| `query_order` | 标准 `Result` |
+| `close_order` | 标准 `Result` |
+| `verify_notification` | `Notification`，请求体通过 `bodyBase64` 传入 |
+| `download_trade_bill` | `BillRecord[]` |
+
+`create_order` 的 `Checkout.value` 随 `mode` 含义不同：`qr_code` 可以是待编码载荷（如微信支付 `weixin://...`），也可以是渠道已经画好的二维码图片 URL（如虎皮椒 `url_qrcode`，形如 `https://api.xunhupay.com/qrcode.png`）。钱包识别图片 URL 后直接展示，不会把图片地址再编码成新的二维码。`redirect` 由宿主包装成 `/api/payments/orders/:id/checkout` 跳转。扫码区固定白底深色码点，避免暗色主题反色后难扫。
+
+`create_order` 的请求中，`AmountFen` / `Currency` 是渠道实收金额与结算货币，`Method` 是用户选中的渠道内支付方式（可选字段，旧插件忽略即可）。
+
+### 支付方式与结算货币
+
+渠道内有多种支付方式时（如易支付的支付宝、微信支付），在 `paymentProviders[].methods` 声明目录（`id`、`label`、可选 `icon` 品牌键，如 `brand:alipay`），并用 `methodsField` 指向保存已启用方式的配置字段。配置值为逗号分隔的方式 ID，可写成 `id:名称` 增加目录外的方式；ID 只能是 1–32 位小写字母、数字、`-` 或 `_`。宿主把已启用方式返回给钱包逐个展示，校验用户选择后通过 `Method` 传给插件；配置值为空时不展示方式，由插件使用默认方式。未声明 `methodsField` 时目录中的方式全部启用。
+
+宿主读取渠道配置中的 `settlementCurrency`（`CNY` / `USD`，缺省 `CNY`）作为结算货币。商品货币不同时，宿主按充值设置中的 USD/CNY 汇率换算实收金额并写入订单快照；插件只需按收到的金额与货币下单，并在 `Result` / `Notification` 中返回实际结算货币。宿主以实收金额校验回调、查单与对账。
+
+请求固定带有 `version: "yingce.payment/v1"`。插件不得访问宿主数据库，不得自行入账积分。宿主目前控制进程工作目录、环境变量、标准输出大小和 30 秒超时；支付宝、微信实现还会在插件内部校验网关和账单下载域名。通用插件的操作系统级沙箱、签名校验和网络白名单尚未启用，不应直接运行不受信任的支付插件。
+
+## 原生包的平台边界
+
+`runtime.backend: "rpc"` 的入口是原生可执行文件，不是平台无关静态资源。仓库中的官方支付包同时包含 macOS、Linux、Windows 的 amd64/arm64 产物；`backend/provider` 固定为 `linux/amd64` 副本，供 Linux CI 和默认冒烟使用。
+
+官方 backend 镜像在 Docker 构建中读取 `TARGETOS` 和 `TARGETARCH`，设置 `PAYMENT_PLUGIN_GOOS` / `PAYMENT_PLUGIN_GOARCH`，只编译镜像目标平台并重新打包 `.yingce-plugin`，避免把 darwin/windows 二进制打进 Linux 镜像。目录文件与包内文件会比较内容，并在目标平台容器中真实执行冒烟请求。
+
+在 POSIX 环境重建官方支付包：
+
+```bash
+PAYMENT_PLUGIN_CGO_ENABLED=0 \
+  ./plugin-packages/build-packages.sh --payments-only
+```
+
+不设置 `PAYMENT_PLUGIN_GOOS` 时会交叉编译全部六个目标。只构建当前镜像平台时：
+
+```bash
+PAYMENT_PLUGIN_GOOS=linux \
+PAYMENT_PLUGIN_GOARCH=amd64 \
+PAYMENT_PLUGIN_CGO_ENABLED=0 \
+  ./plugin-packages/build-packages.sh --payments-only
+```
+
+第三方 RPC 插件至少需要提供当前宿主对应的 tagged 文件；只放 Linux ELF 时，macOS / Windows 会在启动前报格式不兼容，而不是当作脚本解释器缺失。
+
+## 运行时缓存与诊断
+
+宿主以完整 `.yingce-plugin` 字节的 SHA-256 作为 package 文件名和 `runtime/<digest>` 缓存键。provider 内容变化会产生新 digest 和新运行目录；解包先写临时目录，完成后写入 ready marker 并原子发布，旧目录不会覆盖新包，也不要求升级时手工清空整个数据卷。ready 检查接受任意平台的 RPC 产物，不要求 `backend/provider` 这个规范文件名一定存在。
+
+执行前，Linux 会拒绝 Mach-O、Windows PE、损坏的 ELF 和与当前 CPU 不匹配的 ELF；macOS 会拒绝 ELF/PE 以及 CPU 不匹配的 Mach-O；Windows 会拒绝 ELF/Mach-O 以及 CPU 不匹配的 PE。管理员可区分可执行文件缺失或加载器不可用、权限不足、格式或架构不兼容、进程异常退出、超时和无效 JSON。服务端启动日志只记录插件 ID、provider ID、宿主平台、可执行路径和操作系统错误；不会记录 RPC 请求、支付配置、密钥或插件 stderr。
+
+## Manifest 示例
+
+```json
+{
+  "apiVersion": "yingce.plugin/v1",
+  "id": "example-aggregate-payment",
+  "name": "Example 聚合支付",
+  "version": "1.0.0",
+  "author": "Example",
+  "enabled": true,
+  "runtime": { "backend": "rpc", "backendEntry": "backend/provider" },
+  "configuration": {
+    "fields": [
+      { "name": "merchantId", "type": "string", "required": true },
+      { "name": "secret", "type": "password", "required": true, "secret": true }
+    ]
+  },
+  "contributes": {
+    "paymentProviders": [{
+      "id": "example-qr",
+      "label": "Example 聚合支付",
+      "icon": "assets/icon.svg",
+      "checkoutMode": "qr_code",
+      "identityFields": ["merchantId"],
+      "expiryPolicy": { "defaultMinutes": 30, "minMinutes": 5, "maxMinutes": 1440 },
+      "notificationSuccess": { "status": 204 },
+      "notificationFailure": { "status": 400 }
+    }]
+  }
+}
+```
+
+历史订单绑定插件版本和包哈希。升级不会替换未完结订单所需的运行文件；宿主检测到未完结订单时会拒绝支付插件升级或卸载，直到订单进入终态。签名根、WASM 执行器和通用网络白名单将在后续安全阶段加入。
+
+## 本项目汇付扩展合同
+
+以下是当前定制源码的配套扩展，不代表仅导入插件即可让纯官方宿主获得相同能力。恢复和部署操作统一维护在 `docs/plans/agent-platform-operations.md` 的汇付章节。
+
+- `QueryRequest` 增加可选 `createdAt` 和 `closing`，`CloseRequest` 增加可选 `createdAt`；原 `MerchantOrderNo` 字段和 `yingce.payment/v1` 操作名不变。宿主从已保存订单传递创建时间和关单状态，插件不能自行猜测数据库归属。
+- 新汇付正扫订单使用32字符 `HF + 北京日期YYYYMMDD + 随机22位`，首次下单和刷新均使用同一原请求日期。不增加数据库字段。历史随机单号的创建日期仅作为有限查询候选；找不到记录不能证明二维码已关闭。
+- 关单查询使用 `/v2/trade/payment/scanpay/closequery`，以原支付交易定位；其中 `trans_stat` 是关单状态。`resp_code=00000000` 且 `trans_stat=S` 才确认关闭，P保持处理中，F保留待复核。原交易已支付时重新查询完整支付金额证据，仍由原到账事务校验并幂等入账。
+- 原支付查询的失败终态单独处理：验签成功且查询成功、`trans_stat=F`，商户/原订单匹配，并含可解析金额、渠道流水和有效结束时间时返回 `closed=true/PAYMENT_FAILED_FINAL`。宿主同时核对原订单金额/币种后调用原关闭事务；支付成功优先。这个F属于原支付，不能与关单请求/关单查询的F混用，也不能只凭closequery的原状态F结单。
+- 通知通过原验签、商户号与订单配置匹配、加密持久收件箱后，宿主返回可信订单号形成 `HTTP 200 + RECV_ORD_ID_{req_seq_id}`。重复可信通知返回相同应答；验签或入箱失败不成功应答。ACK代表已持久接收，金额、币种、渠道流水号不匹配的证据不能到账，留在原重试流程待复核。其他支付渠道继续使用原静态应答。
+- 源码清单中，国内包为 `official-payment-huifu-jspay@1.0.3`，海外包为 `huabu-payment-huifu-overseas@1.0.2`。海外 provider 为 `huabu-huifu-alipay-overseas`，选用“海外中转”时主动请求经国内 CONNECT 访问汇付 HTTPS 网关并验证 TLS。国内通知根地址只替换 origin，路径保留 provider/configId。实际安装、启用和历史配置版本以后台回读为准。
+- `closequery` 的空 `trans_stat` 返回 `CLOSE_UNCONFIRMED`，不能当作P而无限跳过关单；`CloseOrder` 仅在原支付已验签为P、没有可信关单成功/处理中证据时发送关单。非空未知状态拒绝处理；接口未查到交易不等于已关。扫码关单以官方 `trans_stat` 为准，不使用未在该接口声明的 `close_stat` 证明成功。
+- `download_trade_bill` 接入官方 `/v2/trade/check/filequery`，`bill_type=TRADE_BILL`，`file_date` 为交易日期次日；同步响应按原始嵌套JSON验签，文件/任务绑定商户、类型和日期。空文件只有生成任务S才返回空记录；未生成、失败或权限错误保留独立错误码，不返回可能被宿主降级为空账单的 `trade_bill_not_found`。
+- 只下载 `https://file.cloudpnr.com` 的ZIP，不跟随重定向；海外下载也走原CONNECT代理。解析官方UTF-8/GB18030 CSV列“请求流水号/外部订单号、汇付订单号、交易金额、交易日期、交易完成时间”，只核对本渠道成功消费。压缩包32MiB、累计解压64MiB、64个文件、5000条有效交易及宿主2MiB RPC响应边界，超限报错而非截断。
+- 商户日账单混合两个插件时，仅剔除本地历史配置能证明属于同商户另一渠道的订单，未知订单仍报异常。补单先用原订单配置和创建日期签名查单，再调用 `applyPaymentResult` 幂等履约。切换前由旧程序处理完存量代理用途未结单，保留原流水与证据。
+- 旧订单仍绑定原渠道、版本和配置，升级和卸载受未结订单保护。汇付插件支持查单、关单与对账，真实商户账单需运营开通且已生成。国内 CONNECT 仅放行所需官方网关和 `file.cloudpnr.com:443`。包、历史配置和密钥的配套恢复见仓库唯一手册 `docs/plans/agent-platform-operations.md`。

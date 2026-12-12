@@ -1,6 +1,0 @@
-FROM scratch
-COPY ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY huabutv-canvas-linux-amd64 /usr/local/bin/huabutv-canvas
-EXPOSE 18080
-HEALTHCHECK --interval=15s --timeout=3s --retries=5 CMD ["/usr/local/bin/huabutv-canvas", "--healthcheck"]
-ENTRYPOINT ["/usr/local/bin/huabutv-canvas"]

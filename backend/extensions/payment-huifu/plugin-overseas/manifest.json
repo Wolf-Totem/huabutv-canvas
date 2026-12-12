@@ -1,0 +1,37 @@
+{
+  "apiVersion": "yingce.plugin/v1",
+  "id": "huabu-payment-huifu-overseas",
+  "name": "支付宝（汇付海外）",
+  "version": "1.0.2",
+  "author": "画布TV",
+  "description": "海外主站通过国内代理调用汇付，国内通知转发；修复空关单状态并接入官方交易账单查询。",
+  "enabled": true,
+  "installable": true,
+  "runtime": { "backend": "rpc", "backendEntry": "backend/provider" },
+  "surfaces": ["wallet", "settings"],
+  "permissions": ["payment.create", "payment.query", "payment.close", "payment.reconcile"],
+  "configuration": {
+    "fields": [
+      { "name": "publicBaseUrl", "type": "url", "label": "海外主站公网地址", "required": true, "description": "主站HTTPS根地址。国内通知地址单独填写，不能在这里填代理端口。" },
+      { "name": "deploymentMode", "type": "string", "label": "使用场景", "required": true, "default": "海外中转", "values": ["海外中转", "国内直连"], "description": "海外中转：所有汇付主动请求走国内代理，通知先到国内。国内直连：用于迁移前测试。" },
+      { "name": "httpProxy", "type": "url", "label": "国内HTTP CONNECT代理", "secret": true, "description": "海外中转必填，例如 http://国内IP:18888；保存在加密配置中。代理不可用时报错，不自动直连。" },
+      { "name": "notifyBaseUrl", "type": "url", "label": "国内通知公网根地址", "description": "海外中转必填。推荐HTTPS根域名，也可经商户联调确认使用现有8787入口。自动保留providerId和configId。" },
+      { "name": "sysId", "type": "string", "label": "系统号 (sys_id)", "required": true },
+      { "name": "productId", "type": "string", "label": "产品号 (product_id)", "required": true },
+      { "name": "huifuId", "type": "string", "label": "商户号 (huifu_id)", "required": true },
+      { "name": "merchantPrivateKey", "type": "textarea", "label": "商户 RSA 私钥", "required": true, "secret": true },
+      { "name": "huifuPublicKey", "type": "textarea", "label": "汇付 RSA 公钥", "required": true },
+      { "name": "gateway", "type": "url", "label": "汇付官方支付网关", "required": true, "default": "https://api.huifu.com", "description": "海外模式仅允许 api.huifu.com 或 spin-test.cloudpnr.com 的HTTPS 443端口。" }
+    ]
+  },
+  "contributes": {
+    "paymentProviders": [{
+      "id": "huabu-huifu-alipay-overseas", "label": "支付宝（汇付海外）", "icon": "brand:alipay", "checkoutMode": "qr_code",
+      "identityFields": ["sysId", "huifuId"],
+      "expiryPolicy": { "defaultMinutes": 120, "minMinutes": 5, "maxMinutes": 1440 },
+      "notificationSuccess": { "status": 200, "contentType": "text/plain; charset=utf-8", "body": "RECV_ORD_ID_" },
+      "notificationFailure": { "status": 400, "contentType": "text/plain; charset=utf-8", "body": "fail" }
+    }]
+  },
+  "documentation": "# 支付宝（汇付海外）\n\n1.0.1与国内1.0.2共用官方关单及交易账单实现，保留独立渠道与国内CONNECT中转。closequery空状态不冒充P；原支付验签为P后可提交close，原支付S优先履约。未知状态、未匹配原交易、验签失败不得关闭。\n\n/v2/trade/check/filequery查询TRADE_BILL，file_date=交易日期+1日；官方file.cloudpnr.com HTTPS ZIP下载同样走国内代理，代理需放行该域名443。不自动改走海外直连，不跟随重定向。需向汇付运营申请对账单权限；未生成或权限不足返回明确错误，不能伪装对账成功。只核对成功消费，不实现退款。\n\n配套宿主保留原配置、CreatedAt/Closing、完整ACK、共享商户账单归属及原开站履约事务。升级须先清点旧单，经正常插件API安装；不得同版本换包或SQL改订单以绕过保护。完整恢复规则见《代理平台操作与更新手册》第20节。\n"
+}

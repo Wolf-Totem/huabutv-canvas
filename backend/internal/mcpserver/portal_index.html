@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>__BRAND__ · 外部 AI 工具插件（MCP）控制台</title>
+<style>
+  :root{--bg:#090d14;--card:#111722;--card2:#0d121c;--line:#1f2a3d;--ink:#edf3ff;--muted:#94a3b8;--accent:#22c55e;--accent-ink:#042411;--warn:#f59e0b;--danger:#ef4444;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 64px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .title{display:flex;align-items:center;gap:12px}
+  .badge{font-size:12px;background:rgba(34,197,94,.14);color:#86efac;border:1px solid rgba(34,197,94,.3);padding:3px 10px;border-radius:999px}
+  h1{margin:0;font-size:22px}
+  h2{margin:0 0 12px;font-size:16px}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .btn{border:1px solid var(--line);background:#182234;color:var(--ink);padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{border-color:#354768}
+  .btn-primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+  .btn-danger{background:rgba(239,68,68,.12);color:#fca5a5;border-color:rgba(239,68,68,.3)}
+  .guide{margin:20px 0;background:linear-gradient(135deg,#111a29,#0d1522);border:1px solid #23334c;border-radius:14px;padding:16px 18px;font-size:13px;color:#cbd5e1}
+  .guide strong{color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .stat small{display:block;color:var(--muted);font-size:12px}
+  .stat b{font-size:22px;display:block;margin-top:4px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tab{padding:6px 12px;border-radius:9px;background:var(--card2);border:1px solid var(--line);color:var(--muted);cursor:pointer;font-size:13px}
+  .tab.active{background:#1b2840;color:#fff;border-color:#3b82f6}
+  .mode-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  pre{margin:0;background:#080b11;border:1px solid #1b2538;border-radius:12px;padding:14px;overflow:auto;font-size:12.5px;color:#dbeafe;white-space:pre-wrap;word-break:break-all}
+  .form-row{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:14px}
+  @media(max-width:760px){.form-row{grid-template-columns:1fr}}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  input{width:100%;background:#0a0f18;border:1px solid #26344d;color:#fff;padding:9px 11px;border-radius:9px;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:500;font-size:12px}
+  .pill{padding:2px 8px;border-radius:999px;font-size:11px;background:#1e293b;color:#cbd5e1}
+  .pill.ok{background:rgba(34,197,94,.16);color:#86efac}
+  .pill.err{background:rgba(239,68,68,.16);color:#fca5a5}
+  .secret-banner{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.38);border-radius:12px;padding:14px;margin-bottom:14px;display:none}
+  .secret-banner code{display:block;background:#07110b;padding:10px;border-radius:8px;margin:8px 0;word-break:break-all;color:#bbf7d0}
+  .muted{color:var(--muted);font-size:13px}
+  .toast{position:fixed;right:20px;bottom:20px;background:#1e293b;color:#fff;padding:10px 16px;border-radius:10px;border:1px solid #334155;display:none;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="title">
+      <div>
+        <h1>__BRAND__ · 外部 AI 工具插件（MCP） <span class="badge">独立隔离服务</span></h1>
+        <div class="sub">让 Trae、WorkBuddy、Qoder、Cherry Studio、Cursor、Claude Code、Antigravity、Codex、OpenClaw 直接连上你的 __BRAND__ 账号生图、生视频，成品自动存回素材库。</div>
+      </div>
+    </div>
+    <div id="authActions">
+      <a class="btn" href="__MAIN_URL__" target="_blank" rel="noreferrer">返回 __BRAND__ 主站</a>
+    </div>
+  </div>
+
+  <div class="guide">
+    <strong>使用说明与防烧钱提示：</strong>
+    1）本服务与主站完全隔离，直接复用你在 __BRAND__ 的账号余额、VIP 分组折扣和模型清单；
+    2）<strong>两种接入方式任选</strong>：支持「弹窗一键登录（OAuth）」或「专属密钥（Bearer Key）」；
+    3）<strong>防 AI 死循环保护</strong>：每个密钥都可单独设置「每日最多花多少积分」与「每分钟最多调几次」，超过即自动拦停，随时可一键吊销。
+  </div>
+
+  <div id="guestBox" class="panel" style="display:none;text-align:center;padding:36px 20px">
+    <h2>先用你的 __BRAND__ 账号登录</h2>
+    <p class="muted">支持邮箱密码、微信扫码和第三方账号登录，登录完成后即可一键生成接入密钥与配置。</p>
+    <a class="btn btn-primary" href="/auth/login">使用 __BRAND__ 账号一键登录</a>
+  </div>
+
+  <div id="appBox" style="display:none">
+    <div class="grid">
+      <div class="stat"><small>当前账号</small><b id="stUser">-</b></div>
+      <div class="stat"><small>可用积分</small><b id="stCredits">-</b></div>
+      <div class="stat"><small>今日插件已用（估算）</small><b id="stToday">0</b></div>
+      <div class="stat"><small>远程 MCP 地址</small><b style="font-size:14px;word-break:break-all">__MCP_URL__</b></div>
+    </div>
+
+    <div class="panel">
+      <h2>1. 一键接入外部 AI 工具</h2>
+      <div class="mode-row">
+        <button class="tab active" data-mode="key" onclick="setAuthMode('key')">推荐：专属密钥模式（所有工具通用）</button>
+        <button class="tab" data-mode="oauth" onclick="setAuthMode('oauth')">免填密钥：OAuth 浏览器一键授权</button>
+      </div>
+      <div class="tabs" id="clientTabs"></div>
+      <pre id="snippetBox"></pre>
+      <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="copySnippet()">一键复制配置 / 指令</button>
+        <span class="muted" id="snippetHint"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>2. 密钥与防烧钱限额管理</h2>
+      <div id="newSecretBanner" class="secret-banner">
+        <strong>新密钥已生成（仅展示这一次，请立刻复制保存）：</strong>
+        <code id="newSecretCode"></code>
+        <button class="btn btn-primary" onclick="copyText(document.getElementById('newSecretCode').textContent)">复制新密钥</button>
+      </div>
+      <div class="form-row">
+        <div><label>密钥名称（便于区分给哪个工具用）</label><input id="inName" placeholder="例如：我的 Cursor / Claude Code" /></div>
+        <div><label>每日积分上限（0=不限）</label><input id="inDaily" type="number" min="0" value="200" /></div>
+        <div><label>频率上限（次/分钟）</label><input id="inRpm" type="number" min="1" max="120" value="10" /></div>
+        <button class="btn btn-primary" onclick="createKey()">生成专属密钥</button>
+      </div>
+      <div style="overflow:auto">
+        <table>
+          <thead><tr><th>名称</th><th>类型</th><th>前缀</th><th>今日已用 / 每日上限</th><th>频率上限</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="tokenRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>3. 最近调用记录（近 30 条）</h2>
+      <div style="overflow:auto">
+        <table>
+          <thead><tr><th>时间</th><th>工具</th><th>模型 / 任务号</th><th>预估积分</th><th>结果</th></tr></thead>
+          <tbody id="usageRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const MCP_URL = "__MCP_URL__";
+const CLIENTS = [
+  { id: "trae", label: "Trae" },
+  { id: "workbuddy", label: "WorkBuddy" },
+  { id: "qoder", label: "Qoder" },
+  { id: "cherry-studio", label: "Cherry Studio" },
+  { id: "cursor", label: "Cursor" },
+  { id: "antigravity", label: "Antigravity" },
+  { id: "claude-code", label: "Claude Code" },
+  { id: "codex", label: "Codex" },
+  { id: "openclaw", label: "OpenClaw" },
+  { id: "generic", label: "通用 MCP JSON" }
+];
+let currentClient = "trae";
+let authMode = "key";
+let latestPlaintextKey = "";
+
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.style.display = "block";
+  clearTimeout(window.__tt); window.__tt = setTimeout(() => el.style.display = "none", 2600);
+}
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); toast("已复制到剪贴板"); }
+  catch { toast("复制失败，请手动选中复制"); }
+}
+function setAuthMode(m){
+  authMode = m;
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b.dataset.mode === m));
+  renderSnippet();
+}
+function renderTabs(){
+  document.getElementById("clientTabs").innerHTML = CLIENTS.map(c =>
+    `<button class="tab ${c.id===currentClient?'active':''}" onclick="selectClient('${c.id}')">${c.label}</button>`
+  ).join("");
+}
+function selectClient(id){ currentClient = id; renderTabs(); renderSnippet(); }
+function buildSnippet(){
+  const key = latestPlaintextKey || "<把你生成的专属密钥贴在这里>";
+  const mcpObj = authMode === "key"
+    ? { mcpServers: { huabu: { type: "http", url: MCP_URL, headers: { Authorization: "Bearer " + key } } } }
+    : { mcpServers: { huabu: { type: "http", url: MCP_URL } } };
+  const jsonText = JSON.stringify(mcpObj, null, 2);
+  if (currentClient === "trae") {
+    return `# Trae 接入步骤：打开 Trae 右上角「设置 → MCP → 添加 → 手动添加」，粘贴下面配置即可：\n${jsonText}`;
+  }
+  if (currentClient === "workbuddy") {
+    return authMode === "key"
+      ? `# WorkBuddy 接入方式：\n# 方式一（推荐）：在 ~/.workbuddy/mcp.json 中加入下方配置\n# 方式二：左侧「连接器 → 自定义连接器」填地址 ${MCP_URL}，并在请求头中添加 Authorization: Bearer ${key}\n${jsonText}`
+      : `# WorkBuddy 一键授权方式：\n# 方式一：左侧「连接器 → 自定义连接器」直接填入地址 ${MCP_URL}，首次调用时在浏览器点「同意授权」\n# 方式二：将下方配置写入 ~/.workbuddy/mcp.json\n${jsonText}`;
+  }
+  if (currentClient === "qoder") {
+    return `# Qoder 接入步骤：打开「设置 → MCP Servers → 添加 JSON」，粘贴下方配置并保存：\n${jsonText}`;
+  }
+  if (currentClient === "cherry-studio") {
+    return authMode === "key"
+      ? `# Cherry Studio 接入步骤：打开「设置 → MCP 服务器 → 添加服务器」\n# · 类型选择：可流式传输的 HTTP（Streamable HTTP）\n# · URL 填写：${MCP_URL}\n# · 请求头（Headers）填写：Authorization=Bearer ${key}\n\n# 如使用 JSON 导入，可直接粘贴：\n${jsonText}`
+      : `# Cherry Studio 接入步骤：打开「设置 → MCP 服务器 → 添加服务器」\n# · 类型选择：可流式传输的 HTTP（Streamable HTTP）\n# · URL 填写：${MCP_URL}\n# · 若客户端支持 OAuth 会自动弹浏览器授权；如提示需要认证请切回「专属密钥模式」\n${jsonText}`;
+  }
+  if (currentClient === "claude-code") {
+    return authMode === "key"
+      ? `claude mcp add --transport http huabu ${MCP_URL} --header "Authorization: Bearer ${key}"`
+      : `claude mcp add --transport http huabu ${MCP_URL}\n# 首次调用 list_models 时会自动打开浏览器让你点击「同意授权」`;
+  }
+  if (currentClient === "codex") {
+    return authMode === "key"
+      ? `codex mcp add huabu --url ${MCP_URL} --bearer-token-env-var HUABU_MCP_TOKEN\n# 先在终端或系统环境变量中设置 HUABU_MCP_TOKEN=${key}`
+      : `codex mcp add huabu --url ${MCP_URL}\n# 首次调用工具时按提示在浏览器完成 __BRAND__ 授权即可`;
+  }
+  return jsonText;
+}
+function renderSnippet(){
+  document.getElementById("snippetBox").textContent = buildSnippet();
+  document.getElementById("snippetHint").textContent = authMode === "key"
+    ? (latestPlaintextKey ? "已自动填入刚生成的密钥，直接复制即可使用。" : "先在下方点「生成专属密钥」，系统会自动帮你填进上面的配置。")
+    : "支持 OAuth 2.1 自动发现的客户端无需填密钥，连接时会自动弹浏览器确认授权。";
+}
+function copySnippet(){ copyText(document.getElementById("snippetBox").textContent); }
+
+async function loadState(){
+  const res = await fetch("/portal-api/me");
+  const data = await res.json();
+  if (!data.authenticated) {
+    document.getElementById("guestBox").style.display = "block";
+    document.getElementById("appBox").style.display = "none";
+    return;
+  }
+  document.getElementById("guestBox").style.display = "none";
+  document.getElementById("appBox").style.display = "block";
+  document.getElementById("authActions").innerHTML =
+    `<a class="btn" href="__MAIN_URL__" target="_blank" rel="noreferrer">返回 __BRAND__</a>` +
+    `<button class="btn" onclick="logout()">退出登录</button>`;
+  document.getElementById("stUser").textContent = `${data.account.displayName || data.account.username} (${data.account.userGroup})`;
+  document.getElementById("stCredits").textContent = data.account.availableCredits + " 积分";
+  document.getElementById("stToday").textContent = data.todaySpentCredits + " 积分";
+  document.getElementById("inDaily").value = data.defaultDailyCredits;
+  document.getElementById("inRpm").value = data.defaultRequestsPerMin;
+
+  const tbody = document.getElementById("tokenRows");
+  const tokens = data.tokens || [];
+  tbody.innerHTML = tokens.length ? tokens.map(t => {
+    const active = !t.revokedAt;
+    const cap = t.dailyLimitMicrocredits > 0 ? `${t.todaySpentCredits} / ${t.dailyLimitCredits} 积分` : `${t.todaySpentCredits} / 不限`;
+    return `<tr>
+      <td>${esc(t.name)}</td>
+      <td>${t.kind === "oauth" ? "OAuth 授权" : "专属密钥"}</td>
+      <td><code>${esc(t.tokenPrefix)}</code></td>
+      <td>${esc(cap)}</td>
+      <td>${t.rpmLimit} 次/分</td>
+      <td><span class="pill ${active?'ok':'err'}">${active?'有效':'已吊销'}</span></td>
+      <td>${active ? `<button class="btn btn-danger" onclick="revokeKey('${t.id}')">吊销</button>` : '-'}</td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="7" class="muted">还没有生成任何接入密钥，点上方「生成专属密钥」即可开始。</td></tr>`;
+
+  const ubody = document.getElementById("usageRows");
+  const usage = data.usage || [];
+  ubody.innerHTML = usage.length ? usage.map(u => {
+    const dt = new Date(u.createdAt).toLocaleString("zh-CN");
+    const ok = u.status === "ok";
+    return `<tr>
+      <td>${esc(dt)}</td>
+      <td><code>${esc(u.toolName)}</code></td>
+      <td>${esc(u.model || '-')} ${u.taskId ? `<br/><small class="muted">${esc(u.taskId)}</small>` : ''}</td>
+      <td>${u.chargeMicrocredits > 0 ? esc(u.chargeCredits) + " 积分" : "-"}</td>
+      <td><span class="pill ${ok?'ok':'err'}">${esc(u.status)}</span> ${u.errorText ? `<small class="muted">${esc(u.errorText)}</small>` : ''}</td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="5" class="muted">暂无外部工具调用记录。</td></tr>`;
+}
+
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+async function createKey(){
+  const res = await fetch("/portal-api/tokens", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: document.getElementById("inName").value.trim(),
+      dailyCredits: Number(document.getElementById("inDaily").value || 0),
+      rpmLimit: Number(document.getElementById("inRpm").value || 10)
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) { toast(data.error || "生成失败"); return; }
+  latestPlaintextKey = data.token;
+  document.getElementById("newSecretCode").textContent = data.token;
+  document.getElementById("newSecretBanner").style.display = "block";
+  document.getElementById("inName").value = "";
+  renderSnippet();
+  toast("专属密钥已生成，已自动填入上方配置");
+  await loadState();
+}
+async function revokeKey(id){
+  if (!confirm("确认吊销该密钥？吊销后外部工具将立刻无法再使用此密钥。")) return;
+  const res = await fetch("/portal-api/tokens/" + encodeURIComponent(id), { method: "DELETE" });
+  if (res.ok) { toast("已吊销"); await loadState(); }
+  else { toast("吊销失败"); }
+}
+async function logout(){
+  await fetch("/auth/logout", { method: "POST" });
+  location.reload();
+}
+renderTabs();
+renderSnippet();
+loadState();
+</script>
+</body>
+</html>

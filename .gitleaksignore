@@ -1,0 +1,36 @@
+# Reviewed false positives: operation idempotency fixture and public pose identifier.
+d85d73113fade826c49100e74bc2a7a887a68de9:backend/internal/app/storyboard_direct_test.go:generic-api-key:329
+948b1ba7049d5918e68ddb9a02fcfac9ed5c6ee1:docs/content/docs/canvas/pose-library.mdx:generic-api-key:105
+# Exact final-tree findings: test-only signing values, model ids, storage key and public WeChat hosts.
+backend/internal/app/storyboard_direct_test.go:generic-api-key:329
+docs/content/docs/canvas/pose-library.mdx:generic-api-key:105
+backend/payment-plugins/zhifufm_test.go:generic-api-key:14
+backend/payment-plugins/provider_test.go:generic-api-key:262
+backend/payment-plugins/wechat.go:generic-api-key:172
+backend/payment-plugins/wechat.go:generic-api-key:183
+backend/payment-plugins/wechat.go:generic-api-key:191
+# Public IndexedDB key; upstream added a recovery import above this constant.
+web/src/services/creation-conversation-store.ts:generic-api-key:5
+web/test/channel-model-editor-form.test.ts:generic-api-key:134
+web/test/channel-model-editor-form.test.ts:generic-api-key:155
+web/test/channel-model-editor-form.test.ts:generic-api-key:163
+web/test/channel-model-editor-form.test.ts:generic-api-key:169
+# Reviewed upstream CSS selectors, not credentials.
+38c878a41e3599b9ca7119449e246aa6eb02b98f:web/src/themes/yunhe-xianguan/theme.css:generic-api-key:709
+38c878a41e3599b9ca7119449e246aa6eb02b98f:web/src/themes/longying-ink/theme.css:generic-api-key:795
+web/src/themes/yunhe-xianguan/theme.css:generic-api-key:709
+web/src/themes/longying-ink/theme.css:generic-api-key:795
+# Existing protocol identifiers in test fixtures after upstream inserted tests.
+web/test/channel-model-editor-form.test.ts:generic-api-key:239
+web/test/channel-model-editor-form.test.ts:generic-api-key:260
+web/test/channel-model-editor-form.test.ts:generic-api-key:268
+web/test/channel-model-editor-form.test.ts:generic-api-key:274
+# v1.9.0 reviewed false positives: UUID idempotency fixture, model IDs and CSS selector.
+1fa28368a19c9fab563c2002d63c9df473bc00dd:backend/internal/protocol/video_order_test.go:generic-api-key:16
+backend/internal/protocol/video_order_test.go:generic-api-key:16
+backend/internal/app/storyboard_direct_test.go:generic-api-key:342
+web/src/themes/longying-ink/theme.css:generic-api-key:727
+web/test/channel-model-editor-form.test.ts:generic-api-key:250
+web/test/channel-model-editor-form.test.ts:generic-api-key:271
+web/test/channel-model-editor-form.test.ts:generic-api-key:279
+web/test/channel-model-editor-form.test.ts:generic-api-key:285

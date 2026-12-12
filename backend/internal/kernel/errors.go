@@ -1,66 +1,69 @@
 package kernel
 
-import (
-	"errors"
-	"net/http"
-)
-
+// AppError 是业务层对外公开的结构化错误。
+// Message 必须可安全展示给用户，Cause 仅用于保留内部诊断链路，不得直接写入 HTTP 响应。
 type AppError struct {
-	HTTPStatus int
-	Code       int
-	Reason     string
-	Message    string
-	Err        error
+	Status    int
+	Code      int
+	Reason    ErrorReason
+	Message   string
+	Retryable bool
+	Cause     error
+	Details   map[string]any
 }
 
 func (e *AppError) Error() string {
-	if e.Message != "" {
-		return e.Message
+	if e == nil {
+		return ""
 	}
-	if e.Err != nil {
-		return e.Err.Error()
-	}
-	return e.Reason
+	return e.Message
 }
 
-func (e *AppError) Unwrap() error { return e.Err }
+func (e *AppError) Unwrap() error {
+	if e == nil {
+		return nil
+	}
+	return e.Cause
+}
 
-func BadRequest(reason, message string) *AppError {
-	return &AppError{HTTPStatus: http.StatusBadRequest, Code: 40001, Reason: reason, Message: message}
+func NewAppError(status int, message string) *AppError {
+	return &AppError{Status: status, Code: status, Reason: ReasonForStatus(status), Message: message}
+}
+
+func WrapAppError(status int, message string, cause error) *AppError {
+	err := NewAppError(status, message)
+	err.Cause = cause
+	return err
+}
+
+func RateLimited(message string) *AppError {
+	return &AppError{Status: CodeTooManyRequests, Code: CodeRateLimited, Reason: ReasonRateLimited, Message: message, Retryable: true}
+}
+
+func QuotaExceeded(message string) *AppError {
+	return &AppError{Status: CodeForbidden, Code: CodeQuotaExceeded, Reason: ReasonQuotaExceeded, Message: message}
+}
+
+func StorageCapacityExceeded(message string) *AppError {
+	return &AppError{Status: CodeForbidden, Code: CodeQuotaExceeded, Reason: ReasonStorageCapacityExceeded, Message: message}
+}
+
+func StorageReadOnly(message string, details map[string]any) *AppError {
+	return &AppError{Status: CodeForbidden, Code: CodeStorageReadOnly, Reason: ReasonStorageReadOnly, Message: message, Details: details}
+}
+
+func BadAuthRequest(message string) *AppError {
+	return NewAppError(400, message)
+}
+
+func NotFound(message string) *AppError {
+	return NewAppError(404, message)
 }
 
 func Unauthorized(message string) *AppError {
-	return &AppError{HTTPStatus: http.StatusUnauthorized, Code: 40101, Reason: "unauthorized", Message: message}
+	return NewAppError(401, message)
 }
 
-func Forbidden(reason, message string) *AppError {
-	return &AppError{HTTPStatus: http.StatusForbidden, Code: 40301, Reason: reason, Message: message}
-}
-
-func NotFound(reason, message string) *AppError {
-	return &AppError{HTTPStatus: http.StatusNotFound, Code: 40401, Reason: reason, Message: message}
-}
-
-func Conflict(reason, message string) *AppError {
-	return &AppError{HTTPStatus: http.StatusConflict, Code: 40901, Reason: reason, Message: message}
-}
-
-func TooManyRequests(message string) *AppError {
-	return &AppError{HTTPStatus: http.StatusTooManyRequests, Code: 42901, Reason: "rate_limited", Message: message}
-}
-
-func ServiceUnavailable(message string) *AppError {
-	return &AppError{HTTPStatus: http.StatusServiceUnavailable, Code: 50301, Reason: "service_unavailable", Message: message}
-}
-
-func Internal(message string, err error) *AppError {
-	return &AppError{HTTPStatus: http.StatusInternalServerError, Code: 50001, Reason: "internal_error", Message: message, Err: err}
-}
-
-func AsAppError(err error) (*AppError, bool) {
-	var target *AppError
-	if errors.As(err, &target) && target != nil {
-		return target, true
-	}
-	return nil, false
+func Forbidden(message string) *AppError {
+	return NewAppError(403, message)
 }

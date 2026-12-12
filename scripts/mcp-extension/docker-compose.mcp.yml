@@ -1,0 +1,46 @@
+# 独立隔离 MCP 服务叠加编排文件（与 docker-compose.deploy.yml / docker-compose.media.yml 并行叠加）
+# 启动示例：
+#   docker compose -f docker-compose.deploy.yml -f docker-compose.media.yml -f scripts/mcp-extension/docker-compose.mcp.yml up -d huabu-mcp
+services:
+  backend:
+    environment:
+      CANVAS_MCP_BRIDGE_SECRET: ${CANVAS_MCP_BRIDGE_SECRET:?请配置至少 24 位随机密钥 CANVAS_MCP_BRIDGE_SECRET}
+      CANVAS_MCP_PUBLIC_BASE_URL: ${CANVAS_MCP_PUBLIC_BASE_URL:-https://mcp.huabu.app}
+
+  huabu-mcp:
+    image: ${HUABU_MCP_IMAGE:-huabu-mcp:latest}
+    build:
+      context: ../..
+      dockerfile: scripts/mcp-extension/Dockerfile
+    environment:
+      TZ: Asia/Shanghai
+      MCP_LISTEN_ADDR: ":8095"
+      MCP_PUBLIC_BASE_URL: ${CANVAS_MCP_PUBLIC_BASE_URL:-https://mcp.huabu.app}
+      MCP_MAIN_SITE_PUBLIC_URL: ${CANVAS_PUBLIC_BASE_URL:-https://huabu.app}
+      MCP_BACKEND_INTERNAL_URL: http://backend:8080
+      MCP_BRIDGE_SECRET: ${CANVAS_MCP_BRIDGE_SECRET:?请配置至少 24 位随机密钥 CANVAS_MCP_BRIDGE_SECRET}
+      MCP_DATA_DIR: /data
+      MCP_BRAND_NAME: ${MCP_BRAND_NAME:-画布APP}
+      MCP_DEFAULT_DAILY_CREDITS: ${MCP_DEFAULT_DAILY_CREDITS:-200}
+      MCP_DEFAULT_RPM_LIMIT: ${MCP_DEFAULT_RPM_LIMIT:-10}
+    ports:
+      - "127.0.0.1:${HUABU_MCP_PORT:-8095}:8095"
+    volumes:
+      - ${HUABU_MCP_DATA_PATH:-huabu-mcp-data}:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,noexec,size=32m
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  huabu-mcp-data:

@@ -1,28 +1,57 @@
-# huabutv-canvas
+# 画布 APP
 
-轻量、开源、可扩展的 AI 无限画布与后台接口驱动应用底座。
+画布 APP 是面向 AI 图片、视频和短剧创作的工作台，提供无限画布、官方短剧制作台、AI Agent、资产管理和模型渠道。
 
-## 核心设计理念
+[主站](https://huabu.app) · [项目仓库](https://github.com/Wolf-Totem/huabu-app-canvas) · [操作与更新手册](docs/plans/agent-platform-operations.md)
 
-- **单一 UI 库**：全站统一 `shadcn/ui (Radix UI)` + `Tailwind CSS v4` + `lucide-react`，零多库打架、零 `!important` 样式覆盖战争。
-- **唯一全局配置中心**：所有品牌外观、功能开关、上传限制、默认画幅/分辨率、账务参数、扩展菜单统一走 `GET /api/v1/config/bootstrap`（支持 ETag 304）与 `/api/v1/admin/config/:domain`，前端唯一 `useGlobalConfigStore`，彻底消灭页面分散接口与硬编码。
-- **极薄稳定底座 + 后台热扩展**：后端 8 个清晰内核包（`configcenter`、`auth`、`billing`、`storage`、`outbound`、`protocol`、`task`、`canvas`、`extension`），未来新业务优先通过声明式 AI 协议包、SDUI 后台下发界面、进程级 RPC 适配器或独立 Sidecar 扩展热挂载，原则上不动底层底座。
-- **极致轻量**：纯 Go 零 CGO 单二进制（SQLite 开发 / PostgreSQL 生产）、画板只保留按需懒加载的 **Excalidraw**、生产整套常驻内存 < 450 MB，2 核 3.5G 云服务器轻松流畅运行。
-- **默认安全加固**：出站默认拦截本机/私网/`100.64.0.0/10`（含阿里云元数据）/`0.0.0.0/8`、动态拼接 `<品牌标识>/1.0 (+<站点首页>)` User-Agent、强制 `TrustedProxies` 与 IP/账号双维度限流、强制任务幂等键防重扣费、全站 `recover()` 与优雅停机。
+## 主要功能
 
-## 快速开始（本地开发）
+- 无限画布组织文本、图片、视频、音频、世界引擎节点与生成任务，支持节点互相引用和 Agent 操作。
+- 世界引擎（内测中）提供 3D 场景、角色动画、摄影机与时间轴，支持推拉摇移、环绕、跟拍、希区柯克变焦及 Agent 辅助运镜，可导出构图截图、白模视频和深度图。
+- 官方短剧制作台按项目、分集和镜头段组织制作，复用项目风格、角色、场景、道具和媒体资源。
+- 系统渠道可选用新极途文本、创无界图片和创无界视频协议，媒体任务支持异步回查。
+- 国内和海外汇付支付插件并存，海外站通过国内支付服务完成回调。
+- R2 媒体域名使用 `m.huabu.app`，支持可配置的网络探测和服务器临时转发。
 
-```bash
-# 1. 启动后端（默认 SQLite 零外部依赖）
-cd backend
+## 项目结构
+
+- `web/`：React、TypeScript、Vite 主站及管理后台。
+- `backend/`：Go API、任务、账务、权限及独立扩展模块。
+- `yingce-agent/`：生产环境独立 Agent 服务。
+- `backend/extensions/payment-huifu/`、`plugin-packages/gway/`：汇付支付实现和请求协议声明。
+- `scripts/customization/`：二开快照、覆盖检查与恢复工具。
+- `docs/` 收录专题说明和[文档索引](docs/index.md)。
+
+## 本地开发
+
+后端使用 Go 1.25，前端使用 Bun。先安装 Agent runtime 依赖，再启动后端：
+
+```powershell
+cd backend/agent-runtime/pi
+npm ci
+cd ../..
+$env:CANVAS_BACKEND_DATA_DIR = "../.local/project-workbench-debug"
 go run ./cmd/server
-
-# 2. 启动前端
-cd web
-npm install
-npm run dev
 ```
 
-## 开源许可
+另开终端，在仓库根目录启动前端：
 
-MIT License，详见 [LICENSE](LICENSE)。
+```powershell
+cd web
+bun install --frozen-lockfile
+bun run dev
+```
+
+本地不设置 `YINGCE_AGENT_URL` 时使用嵌入 Agent；生产使用独立 Agent 容器。不要连接生产数据库进行开发或测试。
+
+## 部署与更新
+
+本项目基于[影策 open-ai-canvas](https://github.com/ddcat-ai/open-ai-canvas)二次开发，保留上游许可和署名。生产更新必须先进行上游差异对比、二开覆盖检查、数据库备份恢复演练和专项验证，再统一发布后端、前端与独立 Agent。直接替换为官方镜像会丢失本项目的二开集成。
+
+本轮候选退役代理分销和分镜直导，只维护汇付支付、请求协议、R2 三项二开。视频新单采用官方 v1.9.0 计费规则，历史数据按本站 Schema 120 保留。生产尚未切换，已有租户、旧项目、计费影响及切换条件见[操作与更新手册](docs/plans/agent-platform-operations.md)。
+
+密钥、生产配置、数据库、上传文件、备份和构建产物不提交到仓库。公网部署需配置 HTTPS、明确的 CORS 白名单、独立数据库权限和受保护的数据目录。
+
+## 许可
+
+遵循 [MIT License](LICENSE)，并保留仓库中的原作者署名及第三方许可文件。

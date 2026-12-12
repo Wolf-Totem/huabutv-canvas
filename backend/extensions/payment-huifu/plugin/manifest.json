@@ -1,0 +1,108 @@
+{
+  "apiVersion": "yingce.plugin/v1",
+  "id": "official-payment-huifu-jspay",
+  "name": "支付宝",
+  "version": "1.0.3",
+  "author": "汇付斗拱",
+  "description": "支付宝扫码支付，修复空关单状态阻止关单，按汇付官方filequery下载交易账单。升级前须核对旧单，禁止同版本覆盖绕过保护。",
+  "enabled": true,
+  "installable": true,
+  "runtime": {
+    "backend": "rpc",
+    "backendEntry": "backend/provider"
+  },
+  "surfaces": [
+    "wallet",
+    "settings"
+  ],
+  "permissions": [
+    "payment.create",
+    "payment.query",
+    "payment.close",
+    "payment.reconcile"
+  ],
+  "configuration": {
+    "fields": [
+      {
+        "name": "publicBaseUrl",
+        "type": "url",
+        "label": "服务器公网地址",
+        "required": true,
+        "description": "用于确认异步通知可达。实际 notify_url 由宿主生成，须为 http/https 且不能带查询参数。"
+      },
+      {
+        "name": "sysId",
+        "type": "string",
+        "label": "系统号 (sys_id)",
+        "required": true,
+        "description": "渠道商填渠道商 huifu_id；直连商户填商户 huifu_id。"
+      },
+      {
+        "name": "productId",
+        "type": "string",
+        "label": "产品号 (product_id)",
+        "required": true,
+        "description": "汇付分配的产品号，例如 YYZY。"
+      },
+      {
+        "name": "huifuId",
+        "type": "string",
+        "label": "商户号 (huifu_id)",
+        "required": true
+      },
+      {
+        "name": "merchantPrivateKey",
+        "type": "textarea",
+        "label": "商户 RSA 私钥",
+        "required": true,
+        "secret": true,
+        "description": "请求加签。PEM 或裸 Base64。"
+      },
+      {
+        "name": "huifuPublicKey",
+        "type": "textarea",
+        "label": "汇付 RSA 公钥",
+        "required": true,
+        "description": "同步响应与异步通知验签。PEM 或裸 Base64。"
+      },
+      {
+        "name": "gateway",
+        "type": "url",
+        "label": "支付网关",
+        "required": true,
+        "default": "https://api.huifu.com",
+        "description": "官方生产地址 https://api.huifu.com。联调环境填写汇付提供的测试网关，必须是 https。"
+      }
+    ]
+  },
+  "contributes": {
+    "paymentProviders": [
+      {
+        "id": "huifu-aggregate-native",
+        "label": "支付宝",
+        "icon": "brand:alipay",
+        "checkoutMode": "qr_code",
+        "identityFields": [
+          "sysId",
+          "huifuId"
+        ],
+        "expiryPolicy": {
+          "defaultMinutes": 120,
+          "minMinutes": 5,
+          "maxMinutes": 1440
+        },
+        "notificationSuccess": {
+          "status": 200,
+          "contentType": "text/plain; charset=utf-8",
+          "body": "RECV_ORD_ID_"
+        },
+        "notificationFailure": {
+          "status": 400,
+          "contentType": "text/plain; charset=utf-8",
+          "body": "fail"
+        }
+      }
+    ]
+  },
+  "documentation": "# 支付宝\n\n1.0.2修复closequery空状态导致关单不提交。trans_stat=P等待、S且业务成功才确认关闭；空状态不是P，仅在原支付已验签确认P时允许提交close，未知状态拒绝处理。原支付已成功时优先按原实收金额履约。\n\n按汇付官方/v2/trade/check/filequery查询TRADE_BILL，file_date=交易日期+1日。下载官方HTTPS ZIP，解析UTF-8/GB18030交易CSV，按请求流水号/hf_seq_id/交易金额核对。需向汇付运营申请开通对账单；无文件时只有对应task_stat=S才可判定为空，未生成与权限错误不能视作空账单。退款未实现。\n\n须配套宿主历史配置查单、原支付履约及共享商户账单归属接入。升级先暂停新支付并核对旧版本未结订单；不能同版本覆盖或绕过生命周期保护。历史配置、密钥、通知路径和插件包保留。海外使用独立huabu-payment-huifu-overseas插件。恢复规则统一见《代理平台操作与更新手册》第20节。\n"
+}
