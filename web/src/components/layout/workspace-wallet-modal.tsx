@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { App, Button, Input, Skeleton } from "antd";
 import { ChevronLeft, ChevronRight, CircleAlert, Coins, CreditCard, HardDrive, History, RefreshCw, TicketCheck, WalletCards } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -27,15 +27,47 @@ import { useUserStore } from "@/stores/use-user-store";
 type WalletModalTab = "topup" | "redeem" | "income" | "history" | "orders";
 
 const storageGrantsQueryKey = ["account-storage-grants"] as const;
+const walletTopupConfigQueryKey = ["wallet-topup-config"] as const;
+
+async function fetchWalletTopupConfig() {
+    const [productResult, providerResult, settingsResult] = await Promise.all([listTopupProducts(), listPaymentProviders(), getPaymentSettings()]);
+    const enabledProducts = productResult.products.filter((item) => item.enabled);
+    const usableProviders = providerResult.providers.filter((item) => item.enabled && item.pluginEnabled && item.configured);
+    const options = paymentOptionsFromProviders(usableProviders);
+    return {
+        products: enabledProducts,
+        paymentOptions: options,
+        usdCnyRate: settingsResult.settings.usdCnyRate || "",
+    };
+}
+
+/** 登录后空闲或鼠标悬停「充值」按钮时预热套餐与支付渠道，点击打开钱包实现 0ms 秒开。 */
+export function prefetchWalletTopupConfig(queryClient: QueryClient) {
+    void queryClient.prefetchQuery({
+        queryKey: walletTopupConfigQueryKey,
+        queryFn: fetchWalletTopupConfig,
+        staleTime: 60_000,
+    });
+}
 
 export function WorkspaceWalletHost() {
     useMembershipBoundary();
+    const queryClient = useQueryClient();
     const creditsEnabled = useUserStore((state) => state.features.creditsEnabled);
     const loggedIn = useUserStore((state) => Boolean(state.user));
+    const userId = useUserStore((state) => state.user?.id);
     const { pathname, search } = useLocation();
     const navigate = useNavigate();
     const [open, setOpen] = useState(false);
     const [openDetail, setOpenDetail] = useState<WorkspaceWalletOpenDetail>({});
+
+    useEffect(() => {
+        if (!loggedIn || !userId) return;
+        const timer = window.setTimeout(() => {
+            prefetchWalletTopupConfig(queryClient);
+        }, 1200);
+        return () => window.clearTimeout(timer);
+    }, [loggedIn, userId, queryClient]);
 
     // 积分关闭时仍要能打开充值页购买存储空间，只是隐藏积分余额、兑换和积分记录。
     const applyOpen = (detail: WorkspaceWalletOpenDetail = {}) => {
@@ -107,21 +139,28 @@ export function WorkspaceWalletModal({
     const [walletLoading, setWalletLoading] = useState(false);
     const [walletError, setWalletError] = useState("");
     const [page, setPage] = useState(1);
-    const [products, setProducts] = useState<TopupProduct[]>([]);
-    const [paymentOptions, setPaymentOptions] = useState<PaymentOption[]>([]);
-    const [usdCnyRate, setUsdCnyRate] = useState("");
-    const [paymentsLoading, setPaymentsLoading] = useState(false);
     const [selectedProductId, setSelectedProductId] = useState("");
     const [selectedOptionKey, setSelectedOptionKey] = useState("");
     const [code, setCode] = useState("");
     const [redeeming, setRedeeming] = useState(false);
     const requestSequence = useRef(0);
     const storageQuery = useAccountFileStorageUsage(open);
+    const topupConfigQuery = useQuery({
+        queryKey: walletTopupConfigQueryKey,
+        queryFn: fetchWalletTopupConfig,
+        enabled: open,
+        staleTime: 60_000,
+        gcTime: 10 * 60_000,
+    });
+    const products = topupConfigQuery.data?.products || [];
+    const paymentOptions = topupConfigQuery.data?.paymentOptions || [];
+    const usdCnyRate = topupConfigQuery.data?.usdCnyRate || "";
+    const paymentsLoading = topupConfigQuery.isLoading && !topupConfigQuery.data;
     const membershipEnd = useUserStore((state) => state.userGroup?.membershipEndsAt);
     const currentUser = useUserStore((state) => state.user);
     const userId = currentUser?.id;
     const membership = useQuery({ queryKey: [...membershipQueryKey, userId], queryFn: getMembership, enabled: open && (Boolean(membershipEnd) || products.some((p) => p.kind === "membership")) });
-    const grantsQuery = useQuery({ queryKey: storageGrantsQueryKey, queryFn: listMyStorageGrants, enabled: open });
+    const grantsQuery = useQuery({ queryKey: storageGrantsQueryKey, queryFn: listMyStorageGrants, enabled: open, staleTime: 60_000 });
     const storageMeter = accountStorageMeter(storageQuery.data);
 
     const selectedProduct = useMemo(() => products.find((item) => item.id === selectedProductId), [products, selectedProductId]);
@@ -158,25 +197,21 @@ export function WorkspaceWalletModal({
         setFocusKind(initialCategory && initialCategory !== "all" ? initialCategory : undefined);
         setPage(1);
         void reloadWallet(1, initialTab === "income" ? "income" : "expenses");
-        setPaymentsLoading(true);
-        Promise.all([listTopupProducts(), listPaymentProviders(), getPaymentSettings()])
-            .then(([productResult, providerResult, settingsResult]) => {
-                const enabledProducts = productResult.products.filter((item) => item.enabled);
-                const usableProviders = providerResult.providers.filter((item) => item.enabled && item.pluginEnabled && item.configured);
-                const options = paymentOptionsFromProviders(usableProviders);
-                setProducts(enabledProducts);
-                setPaymentOptions(options);
-                setUsdCnyRate(settingsResult.settings.usdCnyRate || "");
-                // 从容量入口进入时优先选中存储空间套餐。
-                const preferred = enabledProducts.filter((item) => !initialCategory || initialCategory === "all" || item.kind === initialCategory);
-                setSelectedProductId((current) =>
-                    current && enabledProducts.some((item) => item.id === current) && !initialCategory ? current : preferred.find((item) => item.canPurchase)?.id || enabledProducts.find((item) => item.canPurchase)?.id || "",
-                );
-                setSelectedOptionKey((current) => (current && options.some((item) => item.key === current) ? current : options[0]?.key || ""));
-            })
-            .catch((error) => message.error(error instanceof Error ? error.message : t("account.wallet.configLoadFailed")))
-            .finally(() => setPaymentsLoading(false));
     }, [open]);
+
+    useEffect(() => {
+        if (!open || !topupConfigQuery.data) return;
+        const { products: enabledProducts, paymentOptions: options } = topupConfigQuery.data;
+        const preferred = enabledProducts.filter((item) => !initialCategory || initialCategory === "all" || item.kind === initialCategory);
+        setSelectedProductId((current) => (current && enabledProducts.some((item) => item.id === current) && !initialCategory ? current : preferred.find((item) => item.canPurchase)?.id || enabledProducts.find((item) => item.canPurchase)?.id || ""));
+        setSelectedOptionKey((current) => (current && options.some((item) => item.key === current) ? current : options[0]?.key || ""));
+    }, [open, topupConfigQuery.data, initialCategory]);
+
+    useEffect(() => {
+        if (!open || !topupConfigQuery.isError) return;
+        const error = topupConfigQuery.error;
+        message.error(error instanceof Error ? error.message : t("account.wallet.configLoadFailed"));
+    }, [open, topupConfigQuery.isError, topupConfigQuery.error]);
 
     useEffect(() => {
         if (!open || !paymentInvalid) return;
@@ -288,30 +323,36 @@ export function WorkspaceWalletModal({
 
     return (
         <>
-            <AppModal flush open={open} title={null} footer={null} centered width="min(1160px, calc(100vw - 32px))" onCancel={onClose} rootClassName="workspace-wallet-modal workspace-wallet-theater">
+            <AppModal
+                flush
+                open={open}
+                title={null}
+                footer={null}
+                centered={false}
+                width="100vw"
+                style={{ top: 0, maxWidth: "100vw", padding: 0, margin: 0 }}
+                onCancel={onClose}
+                rootClassName="workspace-wallet-modal workspace-wallet-theater workspace-wallet-fullscreen"
+            >
                 <div className="workspace-wallet-shell is-theater">
                     <header className="wallet-theater-topbar">
                         <div className="wallet-theater-user">
                             {currentUser ? <UserAvatar user={currentUser} className="wallet-theater-avatar" /> : null}
-                            <div className="wallet-theater-user-meta">
-                                <strong>{currentUser?.displayName || currentUser?.username || t("nav.tools.wallet")}</strong>
-                                <div className="wallet-theater-user-pills">
-                                    {creditsEnabled ? (
-                                        <span
-                                            className="wallet-theater-stat-pill is-credits"
-                                            title={hasRestrictedCredits && account ? `通用 ${formatCredits(account.availableMicrocredits, 6)}` : t("account.wallet.reserved", { amount: wallet ? formatCredits(reserved, 6) : "--" })}
-                                        >
-                                            <Coins className="size-3.5" aria-hidden="true" />
-                                            <span>{t("shell.account.availableCredits")}</span>
-                                            <b>{wallet ? formatCredits(available, 6) : "--"}</b>
-                                        </span>
-                                    ) : null}
-                                    <button type="button" className="wallet-theater-stat-pill is-storage" aria-label={t("account.wallet.viewStorage")} onClick={() => focusProducts("storage")}>
-                                        <HardDrive className="size-3.5" aria-hidden="true" />
-                                        <span>{storageQuery.data ? `${storageMeter.usedLabel} / ${storageMeter.totalLabel}` : "--"}</span>
-                                    </button>
-                                </div>
-                            </div>
+                            <strong className="wallet-theater-username">{currentUser?.displayName || currentUser?.username || t("nav.tools.wallet")}</strong>
+                            {creditsEnabled ? (
+                                <span
+                                    className="wallet-theater-stat-pill is-credits"
+                                    title={hasRestrictedCredits && account ? `通用 ${formatCredits(account.availableMicrocredits, 6)}` : t("account.wallet.reserved", { amount: wallet ? formatCredits(reserved, 6) : "--" })}
+                                >
+                                    <Coins className="size-3.5" aria-hidden="true" />
+                                    <span>{t("shell.credits")}</span>
+                                    <b>{wallet ? formatCredits(available, 6) : "--"}</b>
+                                </span>
+                            ) : null}
+                            <button type="button" className="wallet-theater-stat-pill is-storage" aria-label={t("account.wallet.viewStorage")} onClick={() => focusProducts("storage")}>
+                                <HardDrive className="size-3.5" aria-hidden="true" />
+                                <span>{storageQuery.data ? `${storageMeter.usedLabel} / ${storageMeter.totalLabel}` : "--"}</span>
+                            </button>
                         </div>
 
                         <div className="workspace-wallet-tabs wallet-theater-tabs" role="tablist" aria-label={t("nav.tools.wallet")}>
@@ -340,8 +381,6 @@ export function WorkspaceWalletModal({
                                 </>
                             ) : null}
                         </div>
-
-                        <div className="wallet-theater-topbar-spacer" aria-hidden="true" />
                     </header>
 
                     {activeTab === "orders" ? (

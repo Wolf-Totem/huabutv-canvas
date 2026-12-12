@@ -181,7 +181,11 @@ test("wallet shows the queued switch and sends the displayed membership offer to
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 20));
         });
-        expect([...document.querySelectorAll("[data-topup-kind] h3")].map((heading) => heading.textContent)).toEqual(["会员卡", "加油包套餐", "存储空间套餐"]);
+        expect([...document.querySelectorAll("[data-topup-kind-tab]")].map((btn) => btn.getAttribute("data-topup-kind-tab"))).toEqual(["membership", "credits", "storage"]);
+        const membershipTab = document.querySelector<HTMLButtonElement>('[data-topup-kind-tab="membership"]');
+        if (membershipTab && membershipTab.getAttribute("aria-pressed") !== "true") {
+            await act(async () => membershipTab.click());
+        }
         const month = document.querySelector<HTMLButtonElement>('[data-plan="membership-month"]')!;
         const week = document.querySelector<HTMLButtonElement>('[data-plan="membership-week"]')!;
         expect(document.querySelector(".wallet-membership-card")).toBe(week);

@@ -2,10 +2,16 @@ import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { cn } from "@/lib/utils";
 
-// Radix FocusScope 在 happy-dom 单元测试环境下依赖全局 NodeFilter 常量。
-if (typeof globalThis !== "undefined" && typeof (globalThis as Record<string, unknown>).NodeFilter === "undefined") {
-    const winFilter = typeof window !== "undefined" ? (window as unknown as Record<string, unknown>).NodeFilter : undefined;
-    (globalThis as Record<string, unknown>).NodeFilter = winFilter ?? { SHOW_ELEMENT: 1, FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3 };
+// Radix FocusScope 在 happy-dom 单元测试环境下依赖全局 NodeFilter 与 HTMLInputElement。
+if (typeof globalThis !== "undefined") {
+    const g = globalThis as Record<string, unknown>;
+    const w = typeof window !== "undefined" ? (window as unknown as Record<string, unknown>) : undefined;
+    if (typeof g.NodeFilter === "undefined") {
+        g.NodeFilter = w?.NodeFilter ?? { SHOW_ELEMENT: 1, FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3 };
+    }
+    if (typeof g.HTMLInputElement === "undefined") {
+        g.HTMLInputElement = w?.HTMLInputElement ?? class HTMLInputElement {};
+    }
 }
 
 export const ShadcnPopover = PopoverPrimitive.Root;

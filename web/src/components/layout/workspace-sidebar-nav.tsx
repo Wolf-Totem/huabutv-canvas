@@ -65,8 +65,8 @@ function toolItem(slug: NavigationToolSlug, to: string, t: TFunction): Workspace
 }
 
 function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boolean, isAdmin: boolean): { groups: WorkspaceNavGroup[]; footer: WorkspaceNavItem[] } {
-    // 融合即梦 AI 清晰层级与 LibTV 科技质感：极细横杆分区 + 专属彩色线性图标 + 状态胶囊 + 亮白字体；
-    // 普通用户隐藏偏底层协议配置的「插件」入口，仅管理员可见，保持工作台清爽直观。
+    // 1:1 对标即梦 AI 左侧导航栏：纯黑哑光底色 + 精致极简纯白/银灰线性图标 + 极细横杆分区 + 克制 Hot/New/Beta 小胶囊；
+    // 普通用户隐藏偏底层协议配置的「插件」入口，仅管理员可见。
     const groups: WorkspaceNavGroup[] = [
         {
             items: [
@@ -74,13 +74,13 @@ function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boo
                 ...(features.imageWorkbenchEnabled ? [{ id: "toolbox-image", title: t("nav.sidebar.toolboxImage"), collapsedTitle: "图片", icon: ImagePlay, to: "/toolbox/image" }] : []),
                 ...(features.videoWorkbenchEnabled ? [{ id: "toolbox-video", title: t("nav.sidebar.toolboxVideo"), collapsedTitle: "视频", icon: Video, to: "/toolbox/video" }] : []),
                 { ...toolItem("canvas", "/canvas", t), title: t("nav.sidebar.canvas"), collapsedTitle: "画布", badge: "Hot", badgeTone: "hot" as const },
-                ...(features.shortDramaEnabled ? [{ ...toolItem("projects", "/projects", t), title: t("nav.sidebar.projects"), collapsedTitle: "短剧", badge: "New", badgeTone: "new" as const }] : []),
                 { ...toolItem("assets", "/assets", t), title: t("nav.sidebar.assets"), collapsedTitle: "资产" },
             ],
         },
         {
             heading: t("nav.sidebar.headingTools"),
             items: [
+                ...(features.shortDramaEnabled ? [{ ...toolItem("projects", "/projects", t), title: t("nav.sidebar.projects"), collapsedTitle: "短剧", badge: "New", badgeTone: "new" as const }] : []),
                 ...(features.ecommerceEnabled ? [{ id: "ecommerce", title: t("nav.sidebar.ecommerce"), collapsedTitle: "电商", icon: Store, to: "/ecommerce" }] : []),
                 ...(canUseSkills ? [{ ...toolItem("skills", "/skills", t), title: t("nav.sidebar.skills"), collapsedTitle: "技能" }] : []),
                 ...(isAdmin && features.pluginCenterEnabled ? [{ ...toolItem("plugins", "/plugins", t), title: t("nav.sidebar.plugins"), collapsedTitle: "插件" }] : []),
@@ -167,24 +167,27 @@ function WorkspaceSwitcher({ collapsed, onNavigate, onExpand, onCollapse }: { co
         />
     );
     return (
-        <div className={cn("app-workspace-sidebar-brand-row relative shrink-0", collapsed && "is-collapsed")}>
-            {user && teamsEnabled && !collapsed ? (
-                <TeamSpaceSwitcher collapsed={false} onNavigate={onNavigate} />
-            ) : (
+        <div className={cn("jm-sidebar-header shrink-0", collapsed && "is-collapsed")}>
+            <div className={cn("app-workspace-sidebar-brand-row relative shrink-0", collapsed && "is-collapsed")}>
                 <Link to="/" onClick={onNavigate} className="app-workspace-sidebar-brand-button group" aria-label={t("shell.brandHome", { brand: appearance.brandName })}>
                     {mark}
                     {!collapsed ? <span className="app-workspace-brand-wordmark truncate">{appearance.brandName}</span> : null}
                 </Link>
-            )}
-            <button
-                type="button"
-                className="product-icon-button app-workspace-brand-toggle"
-                aria-label={t(collapsed ? "shell.expandSidebarMenu" : "shell.collapseSidebar")}
-                title={t(collapsed ? "shell.expandSidebarMenu" : "shell.collapseSidebar")}
-                onClick={collapsed ? onExpand : onCollapse}
-            >
-                {collapsed ? <PanelLeftOpen className="size-4" strokeWidth={1.65} aria-hidden /> : <PanelLeftClose className="size-4" strokeWidth={1.65} aria-hidden />}
-            </button>
+                <button
+                    type="button"
+                    className="product-icon-button app-workspace-brand-toggle"
+                    aria-label={t(collapsed ? "shell.expandSidebarMenu" : "shell.collapseSidebar")}
+                    title={t(collapsed ? "shell.expandSidebarMenu" : "shell.collapseSidebar")}
+                    onClick={collapsed ? onExpand : onCollapse}
+                >
+                    {collapsed ? <PanelLeftOpen className="size-4" strokeWidth={1.65} aria-hidden /> : <PanelLeftClose className="size-4" strokeWidth={1.65} aria-hidden />}
+                </button>
+            </div>
+            {user && teamsEnabled && !collapsed ? (
+                <div className="jm-space-switcher-wrap">
+                    <TeamSpaceSwitcher collapsed={false} onNavigate={onNavigate} />
+                </div>
+            ) : null}
         </div>
     );
 }
@@ -226,7 +229,7 @@ function NavItem({
             <span className="app-workspace-nav-main flex min-w-0 items-center gap-3">
                 {Icon ? (
                     <span className="app-workspace-nav-icon jm-nav-icon" data-nav-icon={item.id} aria-hidden>
-                        <Icon className="size-[18px] shrink-0" strokeWidth={1.9} />
+                        <Icon className="size-[17px] shrink-0" strokeWidth={1.75} />
                     </span>
                 ) : (
                     <span className="size-1.5 shrink-0 rounded-full bg-current opacity-60" aria-hidden />

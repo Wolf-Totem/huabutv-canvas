@@ -667,48 +667,83 @@
 }
 
 /* ==========================================================================
-   即梦风剧场级积分充值中心（.workspace-wallet-theater）
-   - 取消旧紫粉模糊光斑背景，换为深邃剧场暗底 + 顶部悬浮胶囊页签
-   - 4 列深海宝石蓝科技卡片（积分）& 深海青蓝卡片（存储），带右上角微点阵肌理、角标与通栏电光蓝按钮
+   即梦风 100vw × 100vh 全屏剧场级积分充值中心（.workspace-wallet-fullscreen）
+   - 真正铺满整个视口（无狭窄小弹框、无横向滚动条、无截断标签、无生硬白底 AntD 按钮）
+   - 4 列深海宝石蓝科技卡片（积分）& 深海青蓝卡片（存储），带右上角微点阵肌理与电光蓝通栏按钮
    ========================================================================== */
-.workspace-wallet-theater .ant-modal-container {
-    background: #070a10;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 22px;
-    max-height: min(92vh, 880px);
-    box-shadow: 0 32px 96px rgba(0, 0, 0, 0.78);
+.workspace-wallet-modal.workspace-wallet-fullscreen .ant-modal-wrap {
+    overflow: hidden;
 }
 
-html:not(.dark) .workspace-wallet-theater .ant-modal-container {
-    background: #f6f8fc;
-    border-color: rgba(15, 23, 42, 0.12);
-    box-shadow: 0 28px 80px rgba(15, 23, 42, 0.22);
+html .workspace-wallet-modal.workspace-wallet-fullscreen .ant-modal {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    top: 0;
+    margin: 0;
+    padding: 0;
 }
 
-.workspace-wallet-theater .ant-modal-container::before,
-.workspace-wallet-theater .workspace-wallet-shell::before,
-.workspace-wallet-theater .workspace-wallet-shell::after {
+html .workspace-wallet-modal.workspace-wallet-fullscreen .ant-modal-container {
+    width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    border: 0;
+    border-radius: 0;
+    background: #08090c;
+    box-shadow: none;
+}
+
+html:not(.dark) .workspace-wallet-modal.workspace-wallet-fullscreen .ant-modal-container {
+    background: #f6f7f9;
+}
+
+html .workspace-wallet-modal.workspace-wallet-fullscreen .ant-modal-close {
+    top: 14px;
+    inset-inline-end: 20px;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #d4d4d8;
+}
+
+html .workspace-wallet-modal.workspace-wallet-fullscreen .ant-modal-close:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+
+html:not(.dark) .workspace-wallet-modal.workspace-wallet-fullscreen .ant-modal-close {
+    background: rgba(15, 17, 21, 0.06);
+    color: #3f3f46;
+}
+
+html .workspace-wallet-modal.workspace-wallet-theater .ant-modal-container::before,
+html .workspace-wallet-modal.workspace-wallet-theater .workspace-wallet-shell::before,
+html .workspace-wallet-modal.workspace-wallet-theater .workspace-wallet-shell::after {
     display: none;
 }
 
-.workspace-wallet-theater .workspace-wallet-shell.is-theater {
-    height: min(92vh, 880px);
-    min-height: min(640px, 90vh);
+html .workspace-wallet-modal.workspace-wallet-fullscreen .workspace-wallet-shell.is-theater {
+    height: 100vh;
+    min-height: 100vh;
     background: transparent;
 }
 
 .wallet-theater-topbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(44px, 1fr);
+    position: relative;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 16px;
-    padding: 16px 56px 14px 24px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    min-height: 62px;
+    padding: 10px 68px 10px 28px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.065);
     flex-shrink: 0;
 }
 
 html:not(.dark) .wallet-theater-topbar {
-    border-bottom-color: rgba(15, 23, 42, 0.08);
+    border-bottom-color: rgba(15, 17, 21, 0.08);
 }
 
 .wallet-theater-user {
@@ -716,36 +751,21 @@ html:not(.dark) .wallet-theater-topbar {
     align-items: center;
     gap: 10px;
     min-width: 0;
+    flex-shrink: 0;
 }
 
 .wallet-theater-avatar {
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
     border-radius: 999px;
     flex-shrink: 0;
 }
 
-.wallet-theater-user-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-}
-
-.wallet-theater-user-meta > strong {
-    font-size: 13px;
-    font-weight: 600;
+.wallet-theater-username {
+    font-size: 13.5px;
+    font-weight: 500;
     color: var(--user-ink);
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.wallet-theater-user-pills {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
 }
 
 .wallet-theater-stat-pill {
@@ -753,71 +773,100 @@ html:not(.dark) .wallet-theater-topbar {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: 22px;
-    padding: 0 8px;
+    height: 26px;
+    padding: 0 10px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--user-ink-muted);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.045);
+    color: #a1a1aa;
     font-size: 12px;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .wallet-theater-stat-pill.is-credits b {
-    color: #38bdf8;
+    color: #f5f5f7;
     font-weight: 600;
 }
 
 .wallet-theater-stat-pill.is-storage {
     cursor: pointer;
     transition:
-        border-color 150ms ease,
-        color 150ms ease;
+        border-color 140ms ease,
+        color 140ms ease;
 }
 
 .wallet-theater-stat-pill.is-storage:hover {
-    border-color: rgba(56, 189, 248, 0.45);
-    color: var(--user-ink);
-}
-
-html:not(.dark) .wallet-theater-stat-pill {
-    border-color: rgba(15, 23, 42, 0.1);
-    background: #ffffff;
-}
-
-html:not(.dark) .wallet-theater-stat-pill.is-credits b {
-    color: #1d4ed8;
-}
-
-.workspace-wallet-theater .workspace-wallet-tabs.wallet-theater-tabs {
-    margin: 0;
-    padding: 4px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.04);
-    gap: 2px;
-}
-
-html:not(.dark) .workspace-wallet-theater .workspace-wallet-tabs.wallet-theater-tabs {
-    border-color: rgba(15, 23, 42, 0.1);
-    background: #e9eef6;
-}
-
-.workspace-wallet-theater .workspace-wallet-tabs.wallet-theater-tabs button {
-    border-radius: 999px;
-    padding: 6px 14px;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.workspace-wallet-theater .workspace-wallet-tabs.wallet-theater-tabs button[aria-selected="true"] {
-    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.24);
     color: #ffffff;
 }
 
-html:not(.dark) .workspace-wallet-theater .workspace-wallet-tabs.wallet-theater-tabs button[aria-selected="true"] {
+html:not(.dark) .wallet-theater-stat-pill {
+    border-color: rgba(15, 17, 21, 0.1);
     background: #ffffff;
-    color: #0f172a;
+    color: #52525b;
+}
+
+html:not(.dark) .wallet-theater-stat-pill.is-credits b {
+    color: #111113;
+}
+
+/* 居中单行悬浮胶囊导航（彻底禁止横向滚动条与文字截断） */
+.workspace-wallet-fullscreen .workspace-wallet-tabs.wallet-theater-tabs {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: #141519;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    overflow: visible;
+    max-width: none;
+    gap: 2px;
+}
+
+html:not(.dark) .workspace-wallet-fullscreen .workspace-wallet-tabs.wallet-theater-tabs {
+    border-color: rgba(15, 17, 21, 0.1);
+    background: #ebedf0;
+}
+
+.workspace-wallet-fullscreen .workspace-wallet-tabs.wallet-theater-tabs button {
+    border-radius: 999px;
+    padding: 6px 15px;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+    color: #a1a1aa;
+}
+
+.workspace-wallet-fullscreen .workspace-wallet-tabs.wallet-theater-tabs button:hover {
+    color: #f5f5f7;
+}
+
+.workspace-wallet-fullscreen .workspace-wallet-tabs.wallet-theater-tabs button[aria-selected="true"] {
+    background: #282a31;
+    color: #ffffff;
+}
+
+html:not(.dark) .workspace-wallet-fullscreen .workspace-wallet-tabs.wallet-theater-tabs button {
+    color: #52525b;
+}
+
+html:not(.dark) .workspace-wallet-fullscreen .workspace-wallet-tabs.wallet-theater-tabs button[aria-selected="true"] {
+    background: #ffffff;
+    color: #111113;
+}
+
+/* 非充值页（订单/兑换/流水）在全屏下居中展示，宽度舒适不拉散 */
+.workspace-wallet-fullscreen .workspace-wallet-content:not(.wallet-topup),
+.workspace-wallet-fullscreen .payment-orders-panel {
+    width: min(1040px, 100%);
+    margin-inline: auto;
+    padding: 28px 28px 32px;
 }
 
 .wallet-theater-body {
@@ -833,10 +882,11 @@ html:not(.dark) .workspace-wallet-theater .workspace-wallet-tabs.wallet-theater-
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 24px 32px 20px;
+    padding: 36px 36px 28px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    align-items: center;
+    gap: 24px;
 }
 
 .wallet-theater-hero {
@@ -844,96 +894,103 @@ html:not(.dark) .workspace-wallet-theater .workspace-wallet-tabs.wallet-theater-
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: 8px;
+    gap: 6px;
 }
 
 .wallet-theater-hero h2 {
-    margin: 2px 0 0;
-    font-size: 26px;
+    margin: 0;
+    font-size: 30px;
     font-weight: 600;
-    letter-spacing: -0.02em;
-    color: #f8fafc;
+    letter-spacing: -0.025em;
+    color: #ffffff;
 }
 
 .wallet-theater-hero p {
     margin: 0;
-    font-size: 13px;
-    color: #94a3b8;
+    font-size: 13.5px;
+    color: #8e9099;
 }
 
 html:not(.dark) .wallet-theater-hero h2 {
-    color: #0f172a;
+    color: #111113;
 }
 
 html:not(.dark) .wallet-theater-hero p {
-    color: #475569;
+    color: #52525b;
 }
 
-.wallet-theater-kind-switch {
+/* 极简轻量下划线分类切换（替代厚重双层胶囊） */
+.wallet-theater-kind-tabs {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 999px;
-    border: 1px solid rgba(56, 189, 248, 0.22);
-    background: rgba(12, 24, 46, 0.72);
-    margin-bottom: 4px;
+    gap: 24px;
+    margin-top: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 0;
 }
 
-html:not(.dark) .wallet-theater-kind-switch {
-    border-color: rgba(37, 99, 235, 0.2);
-    background: #e8f0fe;
+html:not(.dark) .wallet-theater-kind-tabs {
+    border-bottom-color: rgba(15, 17, 21, 0.08);
 }
 
-.wallet-theater-kind-pill {
+.wallet-theater-kind-link {
     appearance: none;
+    position: relative;
     border: 0;
     background: transparent;
-    color: #9fb3cc;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 14px;
-    border-radius: 999px;
-    font-size: 12.5px;
+    padding: 8px 4px 10px;
+    color: #8e9099;
+    font-size: 14px;
     font-weight: 500;
     cursor: pointer;
-    transition:
-        background-color 160ms ease,
-        color 160ms ease;
+    transition: color 150ms ease;
 }
 
-.wallet-theater-kind-pill:hover {
+.wallet-theater-kind-link:hover {
+    color: #e4e4e7;
+}
+
+.wallet-theater-kind-link.is-active {
     color: #ffffff;
+    font-weight: 600;
 }
 
-.wallet-theater-kind-pill.is-active {
-    background: linear-gradient(180deg, #1d6bf3 0%, #1453d4 100%);
-    color: #ffffff;
+.wallet-theater-kind-link.is-active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: #38bdf8;
 }
 
-html:not(.dark) .wallet-theater-kind-pill {
-    color: #334155;
+html:not(.dark) .wallet-theater-kind-link {
+    color: #71717a;
 }
 
-html:not(.dark) .wallet-theater-kind-pill.is-active {
-    color: #ffffff;
+html:not(.dark) .wallet-theater-kind-link.is-active {
+    color: #111113;
+}
+
+html:not(.dark) .wallet-theater-kind-link.is-active::after {
+    background: #1d4ed8;
 }
 
 .wallet-theater-storage-bar {
-    max-width: 980px;
+    max-width: 1120px;
     width: 100%;
     margin-inline: auto;
 }
 
-/* 4 列剧场级深海宝石蓝科技套餐卡片网格 */
+/* 4 列全屏剧场级深海宝石蓝科技套餐卡片网格（复刻即梦原图比例与留白） */
 .wallet-theater-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    gap: 18px;
     width: 100%;
-    max-width: 1040px;
+    max-width: 1120px;
     margin-inline: auto;
 }
 
@@ -943,52 +1000,49 @@ html:not(.dark) .wallet-theater-kind-pill.is-active {
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 20px 18px 18px;
+    gap: 14px;
+    padding: 22px 20px 20px;
     border-radius: 18px;
-    border: 1px solid rgba(56, 189, 248, 0.22);
-    background: linear-gradient(165deg, #0b2447 0%, #091833 50%, #070e1d 100%);
-    box-shadow:
-        inset 0 1px 0 rgba(125, 211, 252, 0.2),
-        0 14px 32px -18px rgba(0, 0, 0, 0.8);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    background: linear-gradient(165deg, #0b2447 0%, #091833 52%, #070e1d 100%);
+    box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.18);
     color: #f8fafc;
     cursor: pointer;
     transition:
-        transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 180ms ease,
-        background 200ms ease;
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 160ms ease,
+        background 180ms ease;
 }
 
-/* 右上角科技微点阵光感（复刻即梦卡片肌理） */
 .wallet-theater-card::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background-image: radial-gradient(rgba(96, 165, 250, 0.2) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(96, 165, 250, 0.22) 1px, transparent 1px);
     background-size: 12px 12px;
     mask-image: linear-gradient(215deg, rgba(0, 0, 0, 0.72) 0%, transparent 56%);
     -webkit-mask-image: linear-gradient(215deg, rgba(0, 0, 0, 0.72) 0%, transparent 56%);
 }
 
 .wallet-theater-card.is-storage {
-    border-color: rgba(45, 212, 191, 0.24);
+    border-color: rgba(45, 212, 191, 0.22);
     background: linear-gradient(165deg, #072b38 0%, #081b25 52%, #060f16 100%);
 }
 
 .wallet-theater-card.is-storage::after {
-    background-image: radial-gradient(rgba(45, 212, 191, 0.2) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(45, 212, 191, 0.22) 1px, transparent 1px);
 }
 
 .wallet-theater-card:hover:not(.is-disabled) {
     transform: translateY(-3px);
-    border-color: rgba(56, 189, 248, 0.65);
+    border-color: rgba(56, 189, 248, 0.62);
     background: linear-gradient(165deg, #0f305e 0%, #0a1e40 52%, #081224 100%);
 }
 
 .wallet-theater-card.is-storage:hover:not(.is-disabled) {
-    border-color: rgba(45, 212, 191, 0.68);
+    border-color: rgba(45, 212, 191, 0.65);
     background: linear-gradient(165deg, #093949 0%, #09222f 52%, #07131c 100%);
 }
 
@@ -996,16 +1050,14 @@ html:not(.dark) .wallet-theater-kind-pill.is-active {
     border-color: #38bdf8;
     box-shadow:
         inset 0 0 0 1px rgba(56, 189, 248, 0.65),
-        inset 0 1px 0 rgba(186, 230, 253, 0.35),
-        0 18px 40px -18px rgba(0, 0, 0, 0.88);
+        inset 0 1px 0 rgba(186, 230, 253, 0.35);
 }
 
 .wallet-theater-card.is-storage.is-selected {
     border-color: #2dd4bf;
     box-shadow:
         inset 0 0 0 1px rgba(45, 212, 191, 0.65),
-        inset 0 1px 0 rgba(153, 246, 228, 0.35),
-        0 18px 40px -18px rgba(0, 0, 0, 0.88);
+        inset 0 1px 0 rgba(153, 246, 228, 0.35);
 }
 
 .wallet-theater-card.is-disabled {
@@ -1021,7 +1073,7 @@ html:not(.dark) .wallet-theater-kind-pill.is-active {
 }
 
 .wallet-theater-card-title {
-    font-size: 14px;
+    font-size: 14.5px;
     font-weight: 600;
     color: #f8fafc;
     white-space: nowrap;
@@ -1055,7 +1107,6 @@ html:not(.dark) .wallet-theater-kind-pill.is-active {
     display: flex;
     align-items: baseline;
     gap: 6px;
-    margin-top: 2px;
 }
 
 .wallet-theater-metric-icon {
@@ -1070,7 +1121,7 @@ html:not(.dark) .wallet-theater-kind-pill.is-active {
 }
 
 .wallet-theater-metric-num {
-    font-size: 24px;
+    font-size: 26px;
     font-weight: 700;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
@@ -1092,7 +1143,7 @@ html:not(.dark) .wallet-theater-kind-pill.is-active {
     margin: 0;
     min-height: 36px;
     font-size: 12px;
-    line-height: 1.5;
+    line-height: 1.55;
     color: #a9bed8;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -1105,17 +1156,17 @@ html:not(.dark) .wallet-theater-kind-pill.is-active {
     align-items: baseline;
     gap: 2px;
     margin-top: auto;
-    padding-top: 4px;
+    padding-top: 6px;
 }
 
 .wallet-theater-card-price small {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     color: #e2e8f0;
 }
 
 .wallet-theater-card-price b {
-    font-size: 28px;
+    font-size: 30px;
     font-weight: 700;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
@@ -1136,19 +1187,18 @@ html:not(.dark) .wallet-theater-kind-pill.is-active {
 .wallet-theater-card-cta {
     appearance: none;
     width: 100%;
-    height: 38px;
+    height: 40px;
     margin-top: 4px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: linear-gradient(180deg, #1d75f5 0%, #1458d6 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: linear-gradient(180deg, #1b74f0 0%, #1256d0 100%);
     color: #ffffff;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
     transition:
-        background 160ms ease,
-        transform 140ms ease;
+        background 150ms ease,
+        transform 120ms ease;
 }
 
 .wallet-theater-card-cta:hover:not(:disabled) {
@@ -1172,12 +1222,12 @@ html:not(.dark) .wallet-theater-kind-pill.is-active {
     cursor: not-allowed;
 }
 
-/* 亮色模式卡片适配（清透冰蓝科技卡） */
+/* 亮色模式卡片适配 */
 html:not(.dark) .wallet-theater-card {
     background: linear-gradient(165deg, #eff6ff 0%, #f8fbff 55%, #ffffff 100%);
     border-color: rgba(37, 99, 235, 0.22);
-    box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.18);
-    color: #0f172a;
+    box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.16);
+    color: #111113;
 }
 
 html:not(.dark) .wallet-theater-card.is-storage {
@@ -1189,7 +1239,7 @@ html:not(.dark) .wallet-theater-card-title,
 html:not(.dark) .wallet-theater-metric-num,
 html:not(.dark) .wallet-theater-card-price b,
 html:not(.dark) .wallet-theater-card-price small {
-    color: #0f172a;
+    color: #111113;
 }
 
 html:not(.dark) .wallet-theater-metric-unit {
@@ -1197,26 +1247,45 @@ html:not(.dark) .wallet-theater-metric-unit {
 }
 
 html:not(.dark) .wallet-theater-card-desc {
-    color: #475569;
+    color: #52525b;
 }
 
 .wallet-theater-disclaimer {
     margin: 4px 0 0;
     text-align: center;
     font-size: 12px;
-    color: #64748b;
+    color: #71717a;
 }
 
+/* 底部通栏深色结算条（彻底取代默认白底 AntD 按钮） */
 .wallet-theater-checkout {
     padding: 14px 28px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(10, 14, 22, 0.92);
-    backdrop-filter: blur(18px);
+    background: #0f1014;
+    flex-shrink: 0;
 }
 
 html:not(.dark) .wallet-theater-checkout {
-    border-top-color: rgba(15, 23, 42, 0.08);
-    background: rgba(255, 255, 255, 0.96);
+    border-top-color: rgba(15, 17, 21, 0.08);
+    background: #ffffff;
+}
+
+.wallet-theater-checkout-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    max-width: 1120px;
+    margin-inline: auto;
+}
+
+.wallet-theater-checkout-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
 }
 
 .wallet-theater-providers {
@@ -1230,28 +1299,95 @@ html:not(.dark) .wallet-theater-checkout {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px;
-    border-radius: 10px;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #17181d;
+    color: #e4e4e7;
+    cursor: pointer;
+    transition:
+        border-color 140ms ease,
+        background-color 140ms ease;
+}
+
+.wallet-theater-providers button.is-selected {
+    border-color: #38bdf8;
+    background: rgba(20, 88, 214, 0.24);
+    color: #ffffff;
+}
+
+html:not(.dark) .wallet-theater-providers button {
+    border-color: rgba(15, 17, 21, 0.12);
+    background: #f4f4f5;
+    color: #18181b;
+}
+
+html:not(.dark) .wallet-theater-providers button.is-selected {
+    border-color: #1d4ed8;
+    background: #eff6ff;
+    color: #1d4ed8;
 }
 
 .wallet-theater-provider-name {
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 500;
     white-space: nowrap;
+}
+
+.wallet-theater-submit-btn {
+    appearance: none;
+    height: 40px;
+    padding: 0 28px;
+    border-radius: 999px;
+    border: 0;
+    background: linear-gradient(180deg, #1b74f0 0%, #1256d0 100%);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        background 150ms ease,
+        transform 120ms ease;
+}
+
+.wallet-theater-submit-btn.is-storage {
+    background: linear-gradient(180deg, #0d8ea8 0%, #0a6b82 100%);
+}
+
+.wallet-theater-submit-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, #2b83ff 0%, #1a64eb 100%);
+}
+
+.wallet-theater-submit-btn.is-storage:hover:not(:disabled) {
+    background: linear-gradient(180deg, #10a0bd 0%, #0d7d96 100%);
+}
+
+.wallet-theater-submit-btn:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.wallet-theater-submit-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+@media (max-width: 1180px) {
+    .workspace-wallet-fullscreen .workspace-wallet-tabs.wallet-theater-tabs {
+        position: static;
+        transform: none;
+    }
+
+    .wallet-theater-topbar {
+        flex-wrap: wrap;
+        padding: 12px 58px 12px 20px;
+    }
 }
 
 @media (max-width: 1024px) {
     .wallet-theater-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .wallet-theater-topbar {
-        grid-template-columns: 1fr;
-        padding: 14px 48px 12px 18px;
-    }
-
-    .wallet-theater-topbar-spacer {
-        display: none;
     }
 }
 
@@ -1261,6 +1397,6 @@ html:not(.dark) .wallet-theater-checkout {
     }
 
     .wallet-theater-stage {
-        padding: 18px 16px;
+        padding: 20px 16px;
     }
 }

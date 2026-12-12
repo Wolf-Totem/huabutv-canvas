@@ -53,6 +53,15 @@ function productAvailability(product: TopupProduct) {
     return "";
 }
 
+function paymentOptionBrandLabel(option: PaymentOption) {
+    if (option.icon === "brand:alipay" || option.providerId === "alipay-page-pay" || option.providerId === "official-payment-alipay-page") return "支付宝";
+    if (option.icon === "brand:wechat-pay" || option.providerId === "wechat-native" || option.providerId === "official-payment-wechat-native") return "微信支付";
+    if (option.icon === "brand:qq-pay") return "QQ 钱包";
+    if (option.icon === "brand:usdt") return "USDT";
+    if (option.providerId === "zhifufm-pay" || option.providerId === "official-payment-zhifufm") return "支付 FM";
+    return option.name;
+}
+
 /** 选中商品的权益摘要，结算栏与卡片共用。 */
 export function topupProductValue(product: TopupProduct) {
     if (product.kind === "membership") {
@@ -312,11 +321,11 @@ export function WalletTopupPanel({
     );
 
     const availableKinds = useMemo(
-        () => (["credits", "storage", "membership"] as const).filter((kind) => byKind[kind].length > 0 || (kind === "storage" && products.length > 0) || (kind === "membership" && (membership?.periods.length || membershipError))),
+        () => (["membership", "credits", "storage"] as const).filter((kind) => byKind[kind].length > 0 || (kind === "storage" && products.length > 0) || (kind === "membership" && (membership?.periods.length || membershipError))),
         [byKind, membership?.periods.length, membershipError, products.length],
     );
 
-    const [activeKind, setActiveKind] = useState<TopupProductKind>(() => focusKind || "credits");
+    const [activeKind, setActiveKind] = useState<TopupProductKind>(() => focusKind || (byKind.membership.length > 0 ? "membership" : "credits"));
 
     useEffect(() => {
         if (focusKind && availableKinds.includes(focusKind)) {
@@ -361,24 +370,22 @@ export function WalletTopupPanel({
     return (
         <div className="workspace-wallet-content wallet-topup wallet-theater-body">
             <div className="wallet-theater-stage">
-                {/* 居中剧场级头部标题 + 分类切换胶囊 */}
+                {/* 居中剧场级头部标题 + 极简文字下划线分类切换（零双层胶囊堆叠） */}
                 <div className="wallet-theater-hero">
+                    <h2>{activeMeta.title}</h2>
+                    <p>{activeMeta.subtitle}</p>
                     {availableKinds.length > 1 ? (
-                        <div className="wallet-theater-kind-switch" role="group" aria-label="套餐分类">
+                        <div className="wallet-theater-kind-tabs" role="group" aria-label="套餐分类">
                             {availableKinds.map((kind) => {
-                                const Icon = KIND_META[kind].icon;
                                 const active = activeKind === kind;
                                 return (
-                                    <button key={kind} type="button" aria-pressed={active} className={cn("wallet-theater-kind-pill", active && "is-active")} onClick={() => handleSwitchKind(kind)}>
-                                        <Icon className="size-3.5" aria-hidden="true" />
+                                    <button key={kind} type="button" data-topup-kind-tab={kind} aria-pressed={active} className={cn("wallet-theater-kind-link", active && "is-active")} onClick={() => handleSwitchKind(kind)}>
                                         <span>{KIND_META[kind].title}</span>
                                     </button>
                                 );
                             })}
                         </div>
                     ) : null}
-                    <h2>{activeMeta.title}</h2>
-                    <p>{activeMeta.subtitle}</p>
                 </div>
 
                 {activeKind === "storage" ? <StorageSummary usage={storageUsage} grants={storageGrants} onCleanAssets={onCleanAssets} /> : null}
@@ -422,65 +429,69 @@ export function WalletTopupPanel({
 
             {products.length ? (
                 <footer className="wallet-topup-checkout wallet-theater-checkout">
-                    <div className={cn("wallet-topup-checkout-summary", selectedProduct && `is-${selectedProduct.kind}`)}>
-                        {selectedProduct && SelectedIcon ? (
-                            <>
-                                <span className="wallet-topup-kind-icon" aria-hidden="true">
-                                    <SelectedIcon />
-                                </span>
-                                <span>
-                                    <strong>{selectedProduct.name}</strong>
-                                    <small>
-                                        {topupProductValue(selectedProduct)}
-                                        {selectedProduct.kind === "storage" ? ` · ${formatStorageDuration(selectedProduct.storageDurationDays)}` : ""}
-                                    </small>
-                                </span>
-                                <b className="wallet-topup-checkout-price">
-                                    {formatPaymentAmount(selectedProduct.amountFen, selectedProduct.currency)}
-                                    {showConvertedCharge && selectedCharge ? (
-                                        <small title={t("account.wallet.topup.convertedTitle", { rate: usdCnyRate })}>{t("account.wallet.topup.convertedAmount", { amount: formatPaymentAmount(selectedCharge.amountFen, selectedCharge.currency) })}</small>
-                                    ) : null}
-                                </b>
-                            </>
-                        ) : (
-                            <span className="wallet-topup-checkout-hint">{t("account.wallet.topup.selectPlan")}</span>
-                        )}
-                    </div>
-                    {paymentOptions.length ? (
-                        <div className="workspace-wallet-providers wallet-theater-providers" role="radiogroup" aria-label={t("account.wallet.topup.paymentMethod")}>
-                            {paymentOptions.map((option) => {
-                                const unavailable = Boolean(selectedProduct && !chargeFor(option));
-                                return (
-                                    <button
-                                        key={option.key}
-                                        type="button"
-                                        role="radio"
-                                        aria-label={option.name}
-                                        aria-checked={selectedOptionKey === option.key}
-                                        className={selectedOptionKey === option.key ? "is-selected" : ""}
-                                        disabled={unavailable}
-                                        title={unavailable ? t("account.wallet.topup.currencyUnsupported", { settlement: option.settlementCurrency, currency: selectedProduct?.currency }) : option.name}
-                                        onClick={() => onSelectOption(option.key)}
-                                    >
-                                        <PaymentBrandIcon providerId={option.providerId} icon={option.icon} compact />
-                                        <span className="wallet-theater-provider-name">{option.name}</span>
-                                    </button>
-                                );
-                            })}
+                    <div className="wallet-theater-checkout-inner">
+                        <div className={cn("wallet-topup-checkout-summary", selectedProduct && `is-${selectedProduct.kind}`)}>
+                            {selectedProduct && SelectedIcon ? (
+                                <>
+                                    <span className="wallet-topup-kind-icon" aria-hidden="true">
+                                        <SelectedIcon />
+                                    </span>
+                                    <span>
+                                        <strong>{selectedProduct.name}</strong>
+                                        <small>
+                                            {topupProductValue(selectedProduct)}
+                                            {selectedProduct.kind === "storage" ? ` · ${formatStorageDuration(selectedProduct.storageDurationDays)}` : ""}
+                                        </small>
+                                    </span>
+                                    <b className="wallet-topup-checkout-price">
+                                        {formatPaymentAmount(selectedProduct.amountFen, selectedProduct.currency)}
+                                        {showConvertedCharge && selectedCharge ? (
+                                            <small title={t("account.wallet.topup.convertedTitle", { rate: usdCnyRate })}>
+                                                {t("account.wallet.topup.convertedAmount", { amount: formatPaymentAmount(selectedCharge.amountFen, selectedCharge.currency) })}
+                                            </small>
+                                        ) : null}
+                                    </b>
+                                </>
+                            ) : (
+                                <span className="wallet-topup-checkout-hint">{t("account.wallet.topup.selectPlan")}</span>
+                            )}
                         </div>
-                    ) : (
-                        <span className="wallet-topup-checkout-hint">{t("account.wallet.topup.noProvider")}</span>
-                    )}
-                    <Button
-                        type="primary"
-                        size="large"
-                        className="wallet-theater-pay-btn"
-                        loading={creating}
-                        disabled={!selectedProduct || !selectedProduct.canPurchase || !selectedOptionPayable || (selectedProduct.kind === "membership" && (!membership?.salesEnabled || !!membershipError))}
-                        onClick={() => onPay()}
-                    >
-                        {t("account.wallet.topup.payNow")}
-                    </Button>
+                        <div className="wallet-theater-checkout-right">
+                            {paymentOptions.length ? (
+                                <div className="workspace-wallet-providers wallet-theater-providers" role="radiogroup" aria-label={t("account.wallet.topup.paymentMethod")}>
+                                    {paymentOptions.map((option) => {
+                                        const unavailable = Boolean(selectedProduct && !chargeFor(option));
+                                        return (
+                                            <button
+                                                key={option.key}
+                                                type="button"
+                                                role="radio"
+                                                aria-label={option.name}
+                                                aria-checked={selectedOptionKey === option.key}
+                                                className={selectedOptionKey === option.key ? "is-selected" : ""}
+                                                disabled={unavailable}
+                                                title={unavailable ? t("account.wallet.topup.currencyUnsupported", { settlement: option.settlementCurrency, currency: selectedProduct?.currency }) : option.name}
+                                                onClick={() => onSelectOption(option.key)}
+                                            >
+                                                <PaymentBrandIcon providerId={option.providerId} icon={option.icon} compact />
+                                                <span className="wallet-theater-provider-name">{paymentOptionBrandLabel(option)}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <span className="wallet-topup-checkout-hint">{t("account.wallet.topup.noProvider")}</span>
+                            )}
+                            <button
+                                type="button"
+                                className={cn("wallet-theater-submit-btn", selectedProduct?.kind === "storage" && "is-storage")}
+                                disabled={creating || !selectedProduct || !selectedProduct.canPurchase || !selectedOptionPayable || (selectedProduct.kind === "membership" && (!membership?.salesEnabled || !!membershipError))}
+                                onClick={() => onPay()}
+                            >
+                                {creating ? "正在拉起支付…" : t("account.wallet.topup.payNow")}
+                            </button>
+                        </div>
+                    </div>
                 </footer>
             ) : (
                 <div className="workspace-wallet-inline-state">

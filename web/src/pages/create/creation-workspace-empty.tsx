@@ -424,7 +424,7 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
                     ))}
 
                     <Link to={workspacePath("/mcp")} className="jm-tool-grid-card">
-                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[#2dd4bf]">
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink)]">
                             <Plug className="size-5" aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1">
@@ -435,7 +435,7 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
 
                     {isAdmin ? (
                         <Link to={workspacePath("/plugins")} className="jm-tool-grid-card">
-                            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[#818cf8]">
+                            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink)]">
                                 <Blocks className="size-5" aria-hidden="true" />
                             </span>
                             <span className="min-w-0 flex-1">

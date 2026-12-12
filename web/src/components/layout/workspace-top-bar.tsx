@@ -17,7 +17,9 @@ import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { useWalletBalance } from "@/hooks/use-wallet-balance";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSpaceCreditOverview } from "@/hooks/use-space-credit-overview";
+import { useQueryClient } from "@tanstack/react-query";
 import { openWorkspaceWallet } from "@/lib/workspace-wallet";
+import { prefetchWalletTopupConfig } from "@/components/layout/workspace-wallet-modal";
 import { workspacePageTitleKey } from "@/lib/workspace-page-title";
 import { teamCredits, teamIdFromPath } from "@/lib/team-query-keys";
 import { TeamInvitationTrigger } from "./team-invitation-center";
@@ -26,6 +28,7 @@ import { openSpaceDirectory } from "./team-space-directory";
 export function WorkspaceTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen: boolean; onToggleSidebar: () => void }) {
     const brandName = useAppearanceStore((state) => state.appearance.brandName);
     const { t } = useTranslation();
+    const queryClient = useQueryClient();
     const theme = useThemeStore((state) => state.theme);
     const setTheme = useThemeStore((state) => state.setTheme);
     const user = useUserStore((state) => state.user);
@@ -111,7 +114,14 @@ export function WorkspaceTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen:
                                 {teamTotal && <small>{teamTotal}</small>}
                             </button>
                         ) : (
-                            <button type="button" className="app-workspace-topbar-credit-pill" aria-label={t("shell.openWallet", { balance })} onClick={() => openWorkspaceWallet()}>
+                            <button
+                                type="button"
+                                className="app-workspace-topbar-credit-pill"
+                                aria-label={t("shell.openWallet", { balance })}
+                                onPointerEnter={() => prefetchWalletTopupConfig(queryClient)}
+                                onFocus={() => prefetchWalletTopupConfig(queryClient)}
+                                onClick={() => openWorkspaceWallet()}
+                            >
                                 <BalanceMark aria-hidden />
                                 <span>{t("shell.credits")}</span>
                                 <strong>{balance}</strong>
@@ -122,7 +132,13 @@ export function WorkspaceTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen:
                                 查看额度
                             </Link>
                         ) : (
-                            <button type="button" className="app-workspace-topbar-topup" onClick={() => openWorkspaceWallet({ tab: "topup", category: "credits" })}>
+                            <button
+                                type="button"
+                                className="app-workspace-topbar-topup"
+                                onPointerEnter={() => prefetchWalletTopupConfig(queryClient)}
+                                onFocus={() => prefetchWalletTopupConfig(queryClient)}
+                                onClick={() => openWorkspaceWallet({ tab: "topup", category: "credits" })}
+                            >
                                 {t("account.wallet.tabTopup")}
                             </button>
                         )}
