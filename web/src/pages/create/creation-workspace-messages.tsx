@@ -8,14 +8,15 @@ import { AlertCircle, AlertTriangle, CircleStop, CloudOff, Copy, Download, FileT
 import { GenerationToolCard, type GenerationToolStatus } from "@/components/ai/generation-tool-card";
 import { GenerationPhaseSteps } from "@/components/ai/generation-phase-steps";
 import { MessageReasoning } from "@/components/ai/message-reasoning";
-import { AIMessageMarkdown } from "@/components/ai/ai-message-markdown";
 import { WorkingDots } from "@/components/ai/working-indicator";
 import { UserAvatar } from "@/components/layout/user-avatar";
 import { generationErrorMessage } from "@/lib/generation-error";
 import { isGenerationCostUncertainError } from "@/lib/canvas/canvas-generation-batch";
 import { generationPhaseHint, generationPhaseLabel, generationPhaseStep, generationTaskPhase, generationTaskSavingState, generationTaskShowsProgress, type GenerationPhase } from "@/lib/generation-task-display";
 import { useTaskElapsed } from "@/hooks/use-task-elapsed";
-import { useEffect, useState, type CSSProperties, type ReactNode, type VideoHTMLAttributes } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode, type VideoHTMLAttributes } from "react";
+
+const AIMessageMarkdown = lazy(() => import("@/components/ai/ai-message-markdown").then((module) => ({ default: module.AIMessageMarkdown })));
 import { useCopyText } from "@/hooks/use-copy-text";
 import { type CreationReference, displayCreationPrompt } from "./creation-references";
 import { useUserStore } from "@/stores/use-user-store";
@@ -27,9 +28,7 @@ import { useAssetStore, type Asset, type ImageAsset, type VideoAsset } from "@/s
 import { creationResultAssetIds, creationResultStorageKeys } from "@/lib/canvas/canvas-asset-handoff";
 import { resolveMediaUrl } from "@/services/file-storage";
 import { resolveImageUrl } from "@/services/image-storage";
-import { Button } from "antd";
-import { CanvasImagePreview } from "@/components/canvas/canvas-image-preview";
-import { AppModal } from "@/components/ui/product/app-modal";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogDescription, ShadcnDialogTitle } from "@/components/ui/shadcn";
 import { creationResultEntries } from "./creation-result-urls";
 import { CREATION_IMAGE_DRAG_TYPE, type CreationImageDrag } from "./creation-reference-drop";
 
@@ -112,7 +111,9 @@ export function CreationMessageView({
                     ) : null}
                     <div className="creation-message-content">
                         {item.content ? (
-                            <AIMessageMarkdown isStreaming={item.status === "streaming"}>{item.content}</AIMessageMarkdown>
+                            <Suspense fallback={<div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{item.content}</div>}>
+                                <AIMessageMarkdown isStreaming={item.status === "streaming"}>{item.content}</AIMessageMarkdown>
+                            </Suspense>
                         ) : (
                             <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                                 <WorkingDots dotSize={5} gap={2} />
@@ -518,14 +519,29 @@ export function MediaResult({
                 <span>{isVideo ? "视频结果" : isAudio ? `${displayResultUrls.length} 段音频` : `${displayResultUrls.length} 张图片`}</span>
                 {item.mode === "image" && item.status === "done"
                     ? resultEntries.map(({ key }, index) => (
-                          <Button key={key} type="link" size="small" disabled={imageReferenceBusy} onClick={() => onUseImageReference({ messageId: item.id, resultKey: key })}>
+                          <ShadcnButton
+                              key={key}
+                              variant="ghost"
+                              size="xs"
+                              className="h-auto px-1.5 py-0.5 text-[var(--jm-accent)] hover:bg-transparent hover:underline"
+                              disabled={imageReferenceBusy}
+                              onClick={() => onUseImageReference({ messageId: item.id, resultKey: key })}
+                          >
                               {displayResultUrls.length === 1 ? "用作参考图" : `用作参考图 ${index + 1}`}
-                          </Button>
+                          </ShadcnButton>
                       ))
                     : null}
-                <Button type="link" size="small" loading={openingCanvas} disabled={!canContinueWithResults} title={canContinueWithResults ? undefined : "素材保存完成后才能转入画布"} onClick={() => onContinueCanvas(resultAssetIds)}>
+                <ShadcnButton
+                    variant="ghost"
+                    size="xs"
+                    className="h-auto px-1.5 py-0.5 text-[var(--jm-accent)] hover:bg-transparent hover:underline"
+                    loading={openingCanvas}
+                    disabled={!canContinueWithResults}
+                    title={canContinueWithResults ? undefined : "素材保存完成后才能转入画布"}
+                    onClick={() => onContinueCanvas(resultAssetIds)}
+                >
                     添加到画布
-                </Button>
+                </ShadcnButton>
                 {displayResultUrls.map((url, index) => (
                     <a key={`download-${index}`} href={url} download>
                         {displayResultUrls.length > 1 ? (
@@ -801,12 +817,28 @@ function CreationSignedVideo({ storageKey, src = "", ...props }: Omit<VideoHTMLA
 }
 
 export function CreationMediaPreviewModal({ url, storageKey, type, onClose }: { url: string; storageKey?: string; type: "image" | "video"; onClose: () => void }) {
-    if (type === "image") return <CanvasImagePreview storageKey={storageKey} src={url} alt="媒体预览" onClose={onClose} />;
+    const open = Boolean(url || storageKey);
+    if (!open) return null;
 
     return (
-        <AppModal flush open={Boolean(url)} title={null} footer={null} centered destroyOnHidden width="min(1160px, calc(100vw - 32px))" onCancel={onClose} className="creation-media-preview-modal">
-            {url || storageKey ? <CreationSignedVideo controls autoPlay className="creation-media-preview-video" storageKey={storageKey} src={url} /> : null}
-        </AppModal>
+        <ShadcnDialog
+            open={open}
+            onOpenChange={(next) => {
+                if (!next) onClose();
+            }}
+        >
+            <ShadcnDialogContent className="creation-media-preview-modal w-[min(1160px,calc(100vw-32px))] max-w-none overflow-hidden p-0">
+                <ShadcnDialogTitle className="sr-only">媒体预览</ShadcnDialogTitle>
+                <ShadcnDialogDescription className="sr-only">{type === "image" ? "图片预览窗口" : "视频预览窗口"}</ShadcnDialogDescription>
+                {type === "image" ? (
+                    <div className="flex max-h-[86dvh] w-full items-center justify-center bg-black/85 p-3">
+                        <CachedResourceImage storageKey={storageKey} src={url} alt="媒体预览" className="max-h-[82dvh] max-w-full rounded-xl object-contain" />
+                    </div>
+                ) : url || storageKey ? (
+                    <CreationSignedVideo controls autoPlay className="creation-media-preview-video" storageKey={storageKey} src={url} />
+                ) : null}
+            </ShadcnDialogContent>
+        </ShadcnDialog>
     );
 }
 

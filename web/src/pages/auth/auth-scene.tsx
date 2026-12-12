@@ -1,11 +1,11 @@
 import { motion, useReducedMotion } from "motion/react";
-import { App } from "antd";
 import { ArrowLeft, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, Outlet, useLocation, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import { LanguageMenu } from "@/components/layout/language-menu";
+import { useShadcnFeedback } from "@/components/ui/shadcn";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { SiteComplianceFooter } from "@/components/layout/site-compliance-footer";
@@ -34,7 +34,7 @@ export function AuthScene() {
 function AuthDialogRedirect() {
     const location = useLocation();
     const [params] = useSearchParams();
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const signedIn = useUserStore((state) => Boolean(state.user));
     const next = safeAuthNext(params.get("next"));
     const handled = useRef(false);

@@ -92,13 +92,31 @@ const TeamsPage = preloadableLazy(() => import("@/pages/teams"));
 const TeamWorkspacePage = preloadableLazy<object>(() => import("@/pages/teams").then((module) => ({ default: module.TeamWorkspacePage })));
 const TeamMembersPage = preloadableLazy<object>(() => import("@/pages/teams/members").then((module) => ({ default: module.TeamMembersPane })));
 const TeamWalletPage = preloadableLazy<object>(() => import("@/pages/teams/wallet").then((module) => ({ default: module.TeamWalletPane })));
+const LegacyAntdScope = preloadableLazy<{ children: ReactNode; workspace?: boolean }>(() => import("@/components/layout/legacy-antd-scope"));
 
 function deferred(element: ReactNode, fallback: ReactNode = <WorkspaceRouteLoader />) {
     return <Suspense fallback={fallback}>{element}</Suspense>;
 }
 
+/** 仅对仍含 Ant Design 组件的路由按需挂载 AntD ConfigProvider 与 App 壳层，避免污染纯 shadcn 主路由首屏。 */
+function legacyDeferred(element: ReactNode, fallback: ReactNode = <WorkspaceRouteLoader />, workspace = true) {
+    return (
+        <Suspense fallback={fallback}>
+            <LegacyAntdScope workspace={workspace}>{element}</LegacyAntdScope>
+        </Suspense>
+    );
+}
+
 function fullScreenDeferred(element: ReactNode) {
     return <Suspense fallback={<FullScreenLoader label="正在打开创作空间" detail="准备当前页面" />}>{element}</Suspense>;
+}
+
+function legacyFullScreenDeferred(element: ReactNode, workspace = false) {
+    return (
+        <Suspense fallback={<FullScreenLoader label="正在打开创作空间" detail="准备当前页面" />}>
+            <LegacyAntdScope workspace={workspace}>{element}</LegacyAntdScope>
+        </Suspense>
+    );
 }
 
 function AuthenticatedWorkspaceLayout() {
@@ -154,9 +172,9 @@ const routes: RouteObject[] = [
             { path: "/forgot-password", element: fullScreenDeferred(<ForgotPasswordPage />) },
         ],
     },
-    { path: "/share/canvas/:token", element: fullScreenDeferred(<SharedCanvasPage />), errorElement: <RouteErrorPage /> },
+    { path: "/share/canvas/:token", element: legacyFullScreenDeferred(<SharedCanvasPage />), errorElement: <RouteErrorPage /> },
     // H5 真人认证回跳页：多在未登录的手机上打开，不进入工作区登录守卫。
-    { path: "/ark-portrait/result", element: fullScreenDeferred(<ArkPortraitResultPage />), errorElement: <RouteErrorPage /> },
+    { path: "/ark-portrait/result", element: legacyFullScreenDeferred(<ArkPortraitResultPage />, true), errorElement: <RouteErrorPage /> },
     ...(import.meta.env.DEV ? devRoutes() : []),
     {
         element: <AuthenticatedWorkspaceLayout />,
@@ -164,12 +182,12 @@ const routes: RouteObject[] = [
         children: [
             { path: "/", element: deferred(<CreatePage />) },
             { path: "/create", element: deferred(<CreatePage />) },
-            { path: "/ecommerce", element: <RequireAuth>{deferred(<EcommercePage />)}</RequireAuth> },
+            { path: "/ecommerce", element: <RequireAuth>{legacyDeferred(<EcommercePage />)}</RequireAuth> },
             {
                 path: "/toolbox/image",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="imageWorkbenchEnabled">{deferred(<ImageWorkbenchPage />)}</RequireFeature>
+                        <RequireFeature feature="imageWorkbenchEnabled">{legacyDeferred(<ImageWorkbenchPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -177,7 +195,7 @@ const routes: RouteObject[] = [
                 path: "/toolbox/video",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="videoWorkbenchEnabled">{deferred(<VideoWorkbenchPage />)}</RequireFeature>
+                        <RequireFeature feature="videoWorkbenchEnabled">{legacyDeferred(<VideoWorkbenchPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -185,16 +203,16 @@ const routes: RouteObject[] = [
                 path: "/tasks",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="taskCenterEnabled">{deferred(<TasksPage />)}</RequireFeature>
+                        <RequireFeature feature="taskCenterEnabled">{legacyDeferred(<TasksPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
-            { path: "/assets", element: <RequireAuth>{deferred(<AssetsPage />)}</RequireAuth> },
+            { path: "/assets", element: <RequireAuth>{legacyDeferred(<AssetsPage />)}</RequireAuth> },
             {
                 path: "/teams",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="teamsEnabled">{deferred(<TeamsPage />)}</RequireFeature>
+                        <RequireFeature feature="teamsEnabled">{legacyDeferred(<TeamsPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -202,27 +220,27 @@ const routes: RouteObject[] = [
                 path: "/teams/:teamId",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="teamsEnabled">{deferred(<TeamWorkspacePage />)}</RequireFeature>
+                        <RequireFeature feature="teamsEnabled">{legacyDeferred(<TeamWorkspacePage />)}</RequireFeature>
                     </RequireAuth>
                 ),
                 children: [
                     { index: true, element: <Navigate to="canvas" replace /> },
-                    { path: "canvas", element: deferred(<CanvasPage />) },
-                    { path: "canvas/:id", element: deferred(<CanvasProjectPage />, <CanvasRefreshShell />) },
-                    { path: "assets", element: deferred(<AssetsPage />) },
+                    { path: "canvas", element: legacyDeferred(<CanvasPage />) },
+                    { path: "canvas/:id", element: legacyDeferred(<CanvasProjectPage />, <CanvasRefreshShell />, false) },
+                    { path: "assets", element: legacyDeferred(<AssetsPage />) },
                     { path: "create", element: <RequireFeature feature="creditsEnabled">{deferred(<CreatePage />)}</RequireFeature> },
-                    { path: "members", element: deferred(<TeamMembersPage />) },
-                    { path: "wallet", element: <RequireFeature feature="creditsEnabled">{deferred(<TeamWalletPage />)}</RequireFeature> },
+                    { path: "members", element: legacyDeferred(<TeamMembersPage />) },
+                    { path: "wallet", element: <RequireFeature feature="creditsEnabled">{legacyDeferred(<TeamWalletPage />)}</RequireFeature> },
                     { path: "*", element: deferred(<NotFound />) },
                 ],
             },
-            { path: "/skills", element: <RequireAuth>{deferred(<SkillsPage />)}</RequireAuth> },
-            { path: "/skills/:skillId/edit", element: <RequireSkillAdmin>{deferred(<SkillWorkbenchPage />)}</RequireSkillAdmin> },
+            { path: "/skills", element: <RequireAuth>{legacyDeferred(<SkillsPage />)}</RequireAuth> },
+            { path: "/skills/:skillId/edit", element: <RequireSkillAdmin>{legacyDeferred(<SkillWorkbenchPage />)}</RequireSkillAdmin> },
             {
                 path: "/plugins",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="pluginCenterEnabled">{deferred(<PluginsPage />)}</RequireFeature>
+                        <RequireFeature feature="pluginCenterEnabled">{legacyDeferred(<PluginsPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -230,7 +248,7 @@ const routes: RouteObject[] = [
                 path: "/plugins/eagle",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="pluginCenterEnabled">{deferred(<EagleLibraryPage />)}</RequireFeature>
+                        <RequireFeature feature="pluginCenterEnabled">{legacyDeferred(<EagleLibraryPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -239,13 +257,13 @@ const routes: RouteObject[] = [
                 path: "/wallet",
                 element: <RequireAuth>{null}</RequireAuth>,
             },
-            { path: "/settings", element: <RequireAuth>{deferred(<SettingsPage />)}</RequireAuth> },
-            { path: "/referral", element: <RequireAuth>{deferred(<ReferralPage />)}</RequireAuth> },
+            { path: "/settings", element: <RequireAuth>{legacyDeferred(<SettingsPage />)}</RequireAuth> },
+            { path: "/referral", element: <RequireAuth>{legacyDeferred(<ReferralPage />)}</RequireAuth> },
             {
                 path: "/projects",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="shortDramaEnabled">{deferred(<ProjectsPage />)}</RequireFeature>
+                        <RequireFeature feature="shortDramaEnabled">{legacyDeferred(<ProjectsPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -253,7 +271,7 @@ const routes: RouteObject[] = [
                 path: "/projects/new",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="shortDramaEnabled">{deferred(<ProjectCreatePage />)}</RequireFeature>
+                        <RequireFeature feature="shortDramaEnabled">{legacyDeferred(<ProjectCreatePage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -261,7 +279,7 @@ const routes: RouteObject[] = [
                 path: "/projects/:projectId",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="shortDramaEnabled">{deferred(<ProjectDetailPage />, <StudioOpening />)}</RequireFeature>
+                        <RequireFeature feature="shortDramaEnabled">{legacyDeferred(<ProjectDetailPage />, <StudioOpening />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -269,23 +287,19 @@ const routes: RouteObject[] = [
                 path: "/projects/:projectId/e/:episodeId",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="shortDramaEnabled">{deferred(<ProjectDetailPage />, <StudioOpening />)}</RequireFeature>
+                        <RequireFeature feature="shortDramaEnabled">{legacyDeferred(<ProjectDetailPage />, <StudioOpening />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
             { path: "/projects/:projectId/*", element: <Navigate to=".." relative="path" replace /> },
-            { path: "/canvas", element: <RequireAuth>{deferred(<CanvasPage />)}</RequireAuth> },
+            { path: "/canvas", element: <RequireAuth>{legacyDeferred(<CanvasPage />)}</RequireAuth> },
             {
                 path: "/canvas/:id",
-                element: (
-                    <RequireAuth>
-                        <CanvasProjectPage />
-                    </RequireAuth>
-                ),
+                element: <RequireAuth>{legacyDeferred(<CanvasProjectPage />, <CanvasRefreshShell />, false)}</RequireAuth>,
             },
             {
                 path: "/admin",
-                element: <RequireAuth>{deferred(<AdminPage />)}</RequireAuth>,
+                element: <RequireAuth>{legacyDeferred(<AdminPage />, <WorkspaceRouteLoader />, false)}</RequireAuth>,
                 children: [
                     { index: true, element: <AnalyticsPage /> },
                     { path: "traffic", element: <TrafficPage /> },

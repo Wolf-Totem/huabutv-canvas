@@ -1,7 +1,7 @@
 import { workspacePath, workspaceTeamId } from "@/lib/workspace-routes";
 import { captureSkillLibraryAccess, hasSkillLibraryAccess, isSkillLibraryAccessCurrent, useSkillLibraryAccess } from "@/lib/skill-access";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { App, Button, Spin } from "antd";
+import { ShadcnButton, ShadcnSpinner, useShadcnFeedback } from "@/components/ui/shadcn";
 import { Tooltip } from "@/components/ui/base/tooltip";
 import { History, Maximize2, PenLine } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -106,6 +106,7 @@ import { useGlobalConfigStore } from "@/stores/use-global-config-store";
 import type { HomeHallMode } from "@/stores/use-user-store";
 
 const AssetLibraryPickerModal = lazy(() => import("@/components/assets/asset-library-picker-modal").then((module) => ({ default: module.AssetLibraryPickerModal })));
+const LegacyAntdScope = lazy(() => import("@/components/layout/legacy-antd-scope").then((module) => ({ default: module.LegacyAntdScope })));
 const InspirationHall = lazy(() => import("@/pages/inspirations"));
 const DiscoverHall = lazy(() => import("@/pages/discover"));
 const loadCreationRuntime = () => import("./creation-runtime");
@@ -151,7 +152,7 @@ function writeComposerPref(key: string, value: boolean) {
 export default function CreatePage() {
     const { t } = useTranslation();
     const [agentMode, setAgentMode] = useState(false);
-    const { message: toast, modal } = App.useApp();
+    const { message: toast, confirm } = useShadcnFeedback();
     const navigate = useNavigate();
     const [openingCanvas, setOpeningCanvas] = useState(false);
     const openingCanvasRef = useRef(false);
@@ -1629,12 +1630,11 @@ export default function CreatePage() {
         const scope = getActiveUserScope();
         const title = conversation.title.trim() || t("create.conversation.untitled");
         const label = title.length > 32 ? `${title.slice(0, 32)}...` : title;
-        modal.confirm({
-            className: "workspace-modal workspace-modal-compact",
+        confirm({
             title: t("create.page.deleteTitle"),
             content: t("create.page.deleteContent", { title: label }),
             okText: t("create.history.delete"),
-            okButtonProps: { danger: true },
+            danger: true,
             cancelText: t("create.page.deleteKeep"),
             onOk: async () => {
                 try {
@@ -1744,8 +1744,7 @@ export default function CreatePage() {
             void retryFailedMessage(item, index);
             return;
         }
-        modal.confirm({
-            className: "workspace-modal workspace-modal-compact",
+        confirm({
             title: t(resultMayExist ? "create.page.regenerateTitle" : "create.page.regenerateUncertainTitle"),
             content: t(resultMayExist ? "create.page.regenerateContent" : "create.page.regenerateUncertainContent"),
             okText: t("create.page.regenerateConfirm"),
@@ -1767,14 +1766,14 @@ export default function CreatePage() {
                     <p role="alert" className="mb-3 text-sm text-foreground/65">
                         创作记录读取失败：{conversationStorageError}
                     </p>
-                    <Button
+                    <ShadcnButton
                         onClick={() => {
                             setConversationStorageError("");
                             setConversationLoadAttempt((attempt) => attempt + 1);
                         }}
                     >
                         重试
-                    </Button>
+                    </ShadcnButton>
                 </div>
             </div>
         );
@@ -1782,7 +1781,7 @@ export default function CreatePage() {
     if (!hydrated || !activeConversation)
         return (
             <div className="grid h-full place-items-center">
-                <Spin />
+                <ShadcnSpinner size="lg" />
             </div>
         );
 
@@ -2113,37 +2112,39 @@ export default function CreatePage() {
             />
             {libraryOpen ? (
                 <Suspense fallback={null}>
-                    <AssetLibraryPickerModal
-                        remoteLibrary
-                        remoteKind={workspaceTeamId ? "text" : undefined}
-                        confirmLabel={workspaceTeamId ? (count) => `插入文本（${count}）` : undefined}
-                        acceptRemoteItems
-                        remoteItemDisabledReason={(asset) => creationLibraryDisabledReason(mode, asset.kind, videoReferenceLimits, Boolean(workspaceTeamId))}
-                        open={libraryOpen}
-                        items={libraryItems}
-                        categoryLabels={{ ...creationAssetCategoryLabels, ...externalAssetSources.categoryLabels }}
-                        folders={externalAssetSources.folders}
-                        initialSelectedIds={attachments.flatMap((item) => (item.id.startsWith("asset:") ? [item.id.slice(6)] : item.id.startsWith("external:") ? [item.id] : []))}
-                        upload={
-                            workspaceTeamId
-                                ? undefined
-                                : {
-                                      accept: creationUploadAccept(mode),
-                                      description: mode === "text" ? t("create.page.uploadHintText") : mode === "video" ? t("create.page.uploadHintVideo") : mode === "audio" ? t("create.page.uploadHintAudio") : t("create.page.uploadHintImage"),
-                                      onUpload: uploadLibraryAssets,
-                                      external: {
-                                          accept: "image/*",
-                                          description: t("create.page.uploadHintEagle"),
-                                          onUpload: (files, folderId) => {
-                                              if (!requireCreationLogin()) return Promise.resolve([]);
-                                              return externalAssetSources.uploadExternalFiles(files, folderId);
+                    <LegacyAntdScope workspace>
+                        <AssetLibraryPickerModal
+                            remoteLibrary
+                            remoteKind={workspaceTeamId ? "text" : undefined}
+                            confirmLabel={workspaceTeamId ? (count) => `插入文本（${count}）` : undefined}
+                            acceptRemoteItems
+                            remoteItemDisabledReason={(asset) => creationLibraryDisabledReason(mode, asset.kind, videoReferenceLimits, Boolean(workspaceTeamId))}
+                            open={libraryOpen}
+                            items={libraryItems}
+                            categoryLabels={{ ...creationAssetCategoryLabels, ...externalAssetSources.categoryLabels }}
+                            folders={externalAssetSources.folders}
+                            initialSelectedIds={attachments.flatMap((item) => (item.id.startsWith("asset:") ? [item.id.slice(6)] : item.id.startsWith("external:") ? [item.id] : []))}
+                            upload={
+                                workspaceTeamId
+                                    ? undefined
+                                    : {
+                                          accept: creationUploadAccept(mode),
+                                          description: mode === "text" ? t("create.page.uploadHintText") : mode === "video" ? t("create.page.uploadHintVideo") : mode === "audio" ? t("create.page.uploadHintAudio") : t("create.page.uploadHintImage"),
+                                          onUpload: uploadLibraryAssets,
+                                          external: {
+                                              accept: "image/*",
+                                              description: t("create.page.uploadHintEagle"),
+                                              onUpload: (files, folderId) => {
+                                                  if (!requireCreationLogin()) return Promise.resolve([]);
+                                                  return externalAssetSources.uploadExternalFiles(files, folderId);
+                                              },
                                           },
-                                      },
-                                  }
-                        }
-                        onClose={() => setLibraryOpen(false)}
-                        onConfirm={handleLibrarySelect}
-                    />
+                                      }
+                            }
+                            onClose={() => setLibraryOpen(false)}
+                            onConfirm={handleLibrarySelect}
+                        />
+                    </LegacyAntdScope>
                 </Suspense>
             ) : null}
         </>

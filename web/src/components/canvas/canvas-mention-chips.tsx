@@ -30,12 +30,15 @@ import {
     Blocks,
     Aperture,
 } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { type CanvasResourceReference } from "@/lib/canvas/canvas-resource-references";
-import { CanvasImagePreview } from "./canvas-image-preview";
 import { useTranslation } from "react-i18next";
 import { CanvasNodeType } from "@/types/canvas";
 import { reportResourcePreviewFailure } from "./use-resolved-canvas-resource-references";
+
+const CanvasImagePreview = lazy(() => import("./canvas-image-preview").then((module) => ({ default: module.CanvasImagePreview })));
+const LegacyAntdScope = lazy(() => import("@/components/layout/legacy-antd-scope").then((module) => ({ default: module.LegacyAntdScope })));
 
 export const TOOL_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
     Brush,
@@ -142,7 +145,13 @@ export function referencePreviewUrl(reference: CanvasResourceReference) {
 export function InlineReferencePreview({ reference, onClose }: { reference: CanvasResourceReference; onClose: () => void }) {
     const { t } = useTranslation();
     const url = referencePreviewUrl(reference);
-    return <CanvasImagePreview src={url} alt={reference.label} title={t("canvasB.mention.previewLabel", { label: reference.label })} onClose={onClose} />;
+    return (
+        <Suspense fallback={null}>
+            <LegacyAntdScope workspace>
+                <CanvasImagePreview src={url} alt={reference.label} title={t("canvasB.mention.previewLabel", { label: reference.label })} onClose={onClose} />
+            </LegacyAntdScope>
+        </Suspense>
+    );
 }
 
 // 加载失败过的缩略图地址。重绘时直接显示图标，等解析出新地址再换回图片，避免反复请求坏地址。

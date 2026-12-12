@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { App } from "antd";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { AuthPanel } from "@/components/auth/auth-panel";
+import { useShadcnFeedback } from "@/components/ui/shadcn";
 import { authPageURL, rememberReferralCode, safeAuthNext, type AuthView } from "@/lib/auth-entry";
 import { useUserStore } from "@/stores/use-user-store";
 
@@ -10,7 +10,7 @@ import { useUserStore } from "@/stores/use-user-store";
 export function AuthRoutePanel({ view }: { view: AuthView }) {
     const navigate = useNavigate();
     const [params] = useSearchParams();
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const user = useUserStore((state) => state.user);
     const hydrated = useUserStore((state) => state.hydrated);
     const next = safeAuthNext(params.get("next"));

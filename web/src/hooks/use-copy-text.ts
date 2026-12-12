@@ -1,10 +1,10 @@
 import copy from "copy-to-clipboard";
-import { App } from "antd";
+import { useShadcnFeedback } from "@/components/ui/shadcn";
 
 const COPIED_HINT = "已复制";
 
 export function useCopyText() {
-    const feedback = App.useApp().message;
+    const feedback = useShadcnFeedback().message;
     return (value: string, successText = COPIED_HINT) => {
         copy(String(value));
         feedback.success(successText);

@@ -1,9 +1,9 @@
 import { workspacePath } from "@/lib/workspace-routes";
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
-import { App, Button } from "antd";
 import { ArrowUpRight, FolderOpen, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router";
+import { ShadcnButton, useShadcnFeedback } from "@/components/ui/shadcn";
 import { useAuthEntry } from "@/hooks/use-auth-entry";
 import { AgentOrb } from "@/components/ui/agent-orb";
 import { canvasDraftNavigationState, useCanvasStore } from "@/stores/canvas/use-canvas-store";
@@ -15,7 +15,7 @@ export function CreationAgentEntry() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { openAuth } = useAuthEntry();
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const hydrated = useCanvasStore((state) => state.hydrated);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -63,13 +63,15 @@ export function CreationAgentEntry() {
                 <p>{t("create.agentEntry.description")}</p>
             </div>
             <div className="creation-agent-actions">
-                <Button type="primary" icon={<ArrowRight />} loading={busy} disabled={!hydrated} onClick={() => void start()}>
+                <ShadcnButton variant="primary" loading={busy} disabled={!hydrated} onClick={() => void start()}>
+                    {!busy ? <ArrowRight className="size-4" /> : null}
                     {created.current ? t("create.agentEntry.retryEnter") : t("create.agentEntry.newCanvas")}
-                    <ArrowUpRight />
-                </Button>
-                <Button icon={<FolderOpen />} disabled={busy} onClick={() => navigate(workspacePath("/canvas?agent=1"))}>
+                    <ArrowUpRight className="size-4" />
+                </ShadcnButton>
+                <ShadcnButton disabled={busy} onClick={() => navigate(workspacePath("/canvas?agent=1"))}>
+                    <FolderOpen className="size-4" />
                     {t("create.agentEntry.continueExisting")}
-                </Button>
+                </ShadcnButton>
             </div>
             {error ? (
                 <p className="creation-agent-error" role="alert">

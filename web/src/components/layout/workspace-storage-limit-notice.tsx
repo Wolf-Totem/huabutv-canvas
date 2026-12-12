@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { App, Button } from "antd";
 import axios from "axios";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
+
+import { ShadcnButton, useShadcnFeedback } from "@/components/ui/shadcn";
 
 import { translate } from "@/i18n";
 import { accountFileStorageUsageQueryKey } from "@/lib/account-storage-usage";
@@ -17,7 +18,7 @@ const NOTICE_INTERVAL_MS = 20_000;
  * 只补充提醒，调用方原有的错误处理和提示保持不变。
  */
 export function WorkspaceStorageLimitNotice() {
-    const { notification } = App.useApp();
+    const { notification } = useShadcnFeedback();
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const lastNoticeAt = useRef(0);
@@ -35,27 +36,28 @@ export function WorkspaceStorageLimitNotice() {
                         key: NOTICE_KEY,
                         title: readOnly ? translate("account.layout.storageNotice.readOnlyTitle") : translate("account.layout.storageNotice.fullTitle"),
                         description: readOnly ? translate("account.layout.storageNotice.readOnlyDescription") : translate("account.layout.storageNotice.fullDescription"),
-                        actions: (
+                        action: (
                             <span style={{ display: "inline-flex", gap: "var(--space-2, 8px)" }}>
-                                <Button
-                                    size="small"
+                                <ShadcnButton
+                                    size="xs"
+                                    variant="default"
                                     onClick={() => {
                                         notification.destroy(NOTICE_KEY);
                                         navigate("/assets");
                                     }}
                                 >
                                     {translate("account.layout.storageNotice.cleanUp")}
-                                </Button>
-                                <Button
-                                    size="small"
-                                    type="primary"
+                                </ShadcnButton>
+                                <ShadcnButton
+                                    size="xs"
+                                    variant="primary"
                                     onClick={() => {
                                         notification.destroy(NOTICE_KEY);
                                         openStoragePurchase();
                                     }}
                                 >
                                     {translate("account.layout.storageNotice.buy")}
-                                </Button>
+                                </ShadcnButton>
                             </span>
                         ),
                     });

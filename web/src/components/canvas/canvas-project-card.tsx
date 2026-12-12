@@ -2,7 +2,8 @@ import { workspacePath } from "@/lib/workspace-routes";
 import { Check, Clapperboard, CloudUpload, Download, FileText, Frame, Image as ImageIcon, MoreHorizontal, Music2, Pencil, Play, Plus, Settings2, SquareDashed, Trash2, Video, X, Blocks } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { App, Dropdown, Input } from "antd";
+
+import { ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, ShadcnDropdownMenuSeparator, ShadcnDropdownMenuTrigger, ShadcnInput, useShadcnFeedback } from "@/components/ui/shadcn";
 
 import { useCanvasStore, type CanvasProject } from "@/stores/canvas/use-canvas-store";
 import { useCanvasUiStore } from "@/stores/canvas/use-canvas-ui-store";
@@ -34,7 +35,7 @@ export function CanvasCreateCard({ disabled, onClick }: { disabled?: boolean; on
 }
 
 export function CanvasProjectCard({ project, projectName, variant = "library", readOnly = false, footer }: { project: CanvasProject; projectName?: string; variant?: "library" | "recent"; readOnly?: boolean; footer?: ReactNode }) {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const renameProject = useCanvasStore((state) => state.renameProject);
@@ -91,8 +92,8 @@ export function CanvasProjectCard({ project, projectName, variant = "library", r
             <div className={cn("app-canvas-project-body", compact ? "is-compact" : "")}>
                 <div className="canvas-project-heading-row">
                     {editing && !readOnly ? (
-                        <Input
-                            className="canvas-project-title-input"
+                        <ShadcnInput
+                            className="canvas-project-title-input h-8"
                             value={editingTitle}
                             onClick={(event) => event.stopPropagation()}
                             onChange={(event) => setEditingTitle(event.target.value)}
@@ -125,21 +126,24 @@ export function CanvasProjectCard({ project, projectName, variant = "library", r
                             <button type="button" onClick={() => startEditing(project.id, project.title)} aria-label={`重命名 ${project.title}`} title="重命名">
                                 <Pencil className="size-3.5" />
                             </button>
-                            <Dropdown
-                                trigger={["click"]}
-                                menu={{
-                                    onClick: ({ domEvent }) => domEvent.stopPropagation(),
-                                    items: [
-                                        { key: "export", icon: <Download className="size-3.5" />, label: "导出画布", onClick: () => void exportCanvasProjects([project], project.title || "画布") },
-                                        { type: "divider" },
-                                        { key: "delete", danger: true, icon: <Trash2 className="size-3.5" />, label: "删除", onClick: () => setDeleteIds([project.id]) },
-                                    ],
-                                }}
-                            >
-                                <button type="button" aria-label={`${project.title} 画布操作`} title="更多操作">
-                                    <MoreHorizontal className="size-4" />
-                                </button>
-                            </Dropdown>
+                            <ShadcnDropdownMenu>
+                                <ShadcnDropdownMenuTrigger asChild>
+                                    <button type="button" aria-label={`${project.title} 画布操作`} title="更多操作">
+                                        <MoreHorizontal className="size-4" />
+                                    </button>
+                                </ShadcnDropdownMenuTrigger>
+                                <ShadcnDropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
+                                    <ShadcnDropdownMenuItem onSelect={() => void exportCanvasProjects([project], project.title || "画布")}>
+                                        <Download className="size-3.5" />
+                                        <span>导出画布</span>
+                                    </ShadcnDropdownMenuItem>
+                                    <ShadcnDropdownMenuSeparator />
+                                    <ShadcnDropdownMenuItem destructive onSelect={() => setDeleteIds([project.id])}>
+                                        <Trash2 className="size-3.5" />
+                                        <span>删除</span>
+                                    </ShadcnDropdownMenuItem>
+                                </ShadcnDropdownMenuContent>
+                            </ShadcnDropdownMenu>
                         </div>
                     ) : null}
                 </div>

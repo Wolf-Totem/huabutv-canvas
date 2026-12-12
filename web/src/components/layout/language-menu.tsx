@@ -1,6 +1,7 @@
-import { Dropdown } from "antd";
 import { Check, ChevronDown, Languages } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, ShadcnDropdownMenuTrigger } from "@/components/ui/shadcn";
 
 import { switchLocale } from "@/i18n";
 import { SUPPORTED_LOCALES, type AppLocale } from "@/i18n/locales";
@@ -18,15 +19,26 @@ export function LanguageMenu({ variant = "topbar", className }: { variant?: "top
     const locale = useLocaleStore((state) => state.locale);
     const current = SUPPORTED_LOCALES.find((item) => item.code === locale) ?? SUPPORTED_LOCALES[0];
     return (
-        <Dropdown
-            trigger={["click"]}
-            placement="bottomRight"
-            rootClassName="language-menu-dropdown"
-            menu={{
-                selectedKeys: [locale],
-                items: SUPPORTED_LOCALES.map((item) => ({
-                    key: item.code,
-                    label: (
+        <ShadcnDropdownMenu>
+            <ShadcnDropdownMenuTrigger asChild>
+                <button
+                    type="button"
+                    className={cn(variant === "topbar" ? "app-workspace-topbar-icon-button" : "auth-scene-return language-menu-auth-trigger", "language-menu-trigger", className)}
+                    aria-label={t("language.selectLabel")}
+                    title={t("language.selectLabel")}
+                >
+                    <Languages aria-hidden />
+                    {variant === "auth" ? (
+                        <>
+                            <span>{current.short}</span>
+                            <ChevronDown aria-hidden className="language-menu-chevron" />
+                        </>
+                    ) : null}
+                </button>
+            </ShadcnDropdownMenuTrigger>
+            <ShadcnDropdownMenuContent align="end" className="language-menu-dropdown min-w-[196px]">
+                {SUPPORTED_LOCALES.map((item) => (
+                    <ShadcnDropdownMenuItem key={item.code} onSelect={() => switchLocale(item.code as AppLocale)} className={cn("justify-between py-2", item.code === locale && "bg-[var(--jm-surface-hover)]")}>
                         <span className="language-menu-option" lang={item.code}>
                             <span className="language-menu-option-copy">
                                 <strong>{item.label}</strong>
@@ -34,26 +46,10 @@ export function LanguageMenu({ variant = "topbar", className }: { variant?: "top
                             </span>
                             {item.code === locale ? <Check aria-hidden className="language-menu-option-check" /> : null}
                         </span>
-                    ),
-                })),
-                onClick: ({ key }) => switchLocale(key as AppLocale),
-            }}
-        >
-            <button
-                type="button"
-                className={cn(variant === "topbar" ? "app-workspace-topbar-icon-button" : "auth-scene-return language-menu-auth-trigger", "language-menu-trigger", className)}
-                aria-label={t("language.selectLabel")}
-                title={t("language.selectLabel")}
-            >
-                <Languages aria-hidden />
-                {variant === "auth" ? (
-                    <>
-                        <span>{current.short}</span>
-                        <ChevronDown aria-hidden className="language-menu-chevron" />
-                    </>
-                ) : null}
-            </button>
-        </Dropdown>
+                    </ShadcnDropdownMenuItem>
+                ))}
+            </ShadcnDropdownMenuContent>
+        </ShadcnDropdownMenu>
     );
 }
 

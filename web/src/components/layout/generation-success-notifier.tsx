@@ -1,6 +1,7 @@
-import { App, Button } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+
+import { ShadcnButton, useShadcnFeedback } from "@/components/ui/shadcn";
 
 import { translate } from "@/i18n";
 import { generationNoticeKind, generationNoticePromptExcerpt, generationNoticeThumbnail } from "@/lib/generation-notice";
@@ -28,7 +29,7 @@ const WATCH_LIMIT = 8;
  * 回到页面再补一条汇总通知。开关在「设置 → 偏好设置 → 通知」，默认开启。
  */
 export function GenerationSuccessNotifier() {
-    const { notification } = App.useApp();
+    const { notification } = useShadcnFeedback();
     const navigate = useNavigate();
     const { pathname } = useLocation();
     const pathnameRef = useRef(pathname);
@@ -63,11 +64,14 @@ export function GenerationSuccessNotifier() {
             const key = `generation-success:${first.id}`;
             notification.open({
                 key,
-                className: "generation-success-notice",
-                role: "status",
+                tone: "success",
                 duration: 6,
-                icon: <GenerationSuccessMark />,
-                title,
+                title: (
+                    <span className="inline-flex items-center gap-2">
+                        <GenerationSuccessMark />
+                        <span>{title}</span>
+                    </span>
+                ),
                 description:
                     canvasTitle || excerpt || thumbnail ? (
                         <span className="generation-success-notice-body">
@@ -78,16 +82,17 @@ export function GenerationSuccessNotifier() {
                             </span>
                         </span>
                     ) : undefined,
-                actions: target ? (
-                    <Button
-                        size="small"
+                action: target ? (
+                    <ShadcnButton
+                        size="xs"
+                        variant="default"
                         onClick={() => {
                             notification.destroy(key);
                             navigate(target);
                         }}
                     >
                         {translate(canvasId ? "shell.generationNotice.viewCanvas" : "shell.generationNotice.viewTasks")}
-                    </Button>
+                    </ShadcnButton>
                 ) : undefined,
             });
         };

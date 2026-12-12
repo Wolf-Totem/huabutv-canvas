@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, App, Button, Tag } from "antd";
 import { Link } from "react-router";
 import { UserPlus } from "lucide-react";
-import { AppModal } from "@/components/ui/product/app-modal";
+import { ShadcnAlert, ShadcnBadge, ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogDescription, ShadcnDialogTitle, useShadcnFeedback } from "@/components/ui/shadcn";
 import { teamKeys } from "@/lib/team-query-keys";
 import { ApiError } from "@/services/api/request";
 import { listMyTeamInvitations, respondTeamInvitation } from "@/services/api/teams";
@@ -46,7 +45,7 @@ export function TeamInvitationCenter() {
     const [open, setOpen] = useState(false);
     const [acceptedTeam, setAcceptedTeam] = useState<string>();
     const queryClient = useQueryClient();
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const invitations = useTeamInvitations(userId, true);
     useEffect(() => {
         if (!(invitations.error instanceof ApiError) || invitations.error.reason !== "team_feature_disabled") return;
@@ -72,57 +71,73 @@ export function TeamInvitationCenter() {
         <>
             {!invitations.isError && invitations.data?.length && !open ? (
                 <div className="fixed bottom-5 right-5 z-40 rounded-xl border border-border bg-background p-3 shadow-lg">
-                    <Button icon={<UserPlus className="size-4" />} onClick={() => setOpen(true)}>
+                    <ShadcnButton size="sm" onClick={() => setOpen(true)}>
+                        <UserPlus className="size-4" />
                         你有 {invitations.data.length} 个团队邀请
-                    </Button>
+                    </ShadcnButton>
                 </div>
             ) : null}
-            <AppModal centered title="团队邀请" open={open} onCancel={() => setOpen(false)} width={520} footer={null}>
-                <div className="max-h-[62dvh] space-y-4 overflow-y-auto overscroll-contain">
-                    <p className="text-sm text-foreground/60">接受后可进入相应的公司或小组，与成员共享素材。</p>
-                    {acceptedTeam ? (
-                        <Alert
-                            type="success"
-                            title="已加入团队"
-                            action={
-                                <Link to={`/teams/${encodeURIComponent(acceptedTeam)}`} onClick={() => setOpen(false)}>
-                                    进入团队
-                                </Link>
-                            }
-                        />
-                    ) : null}
-                    {invitations.isError ? <Alert type="error" title="邀请读取失败" description={invitations.error.message} action={<Button onClick={() => void invitations.refetch()}>重试</Button>} /> : null}
-                    {invitations.isPending ? <p role="status">正在读取邀请…</p> : null}
-                    {invitations.data?.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-foreground/60">暂无待处理邀请</p> : null}
-                    {!invitations.isError &&
-                        invitations.data?.map((invitation) => (
-                            <article key={invitation.id} className="space-y-3 rounded-xl border border-border p-4">
-                                <div className="flex items-center justify-between gap-2">
-                                    <strong>
-                                        {invitation.parentName ? `${invitation.parentName} / ` : ""}
-                                        {invitation.teamName}
-                                    </strong>
-                                    <Tag>成员</Tag>
-                                </div>
-                                <p className="text-sm">{invitation.inviterName} 邀请你加入团队</p>
-                                <p className="text-xs text-foreground/60">有效期至 {new Date(invitation.expiresAt).toLocaleString()}</p>
-                                <div className="flex justify-end gap-2">
-                                    <Button disabled={respond.isPending} onClick={() => respond.mutate({ id: invitation.id, action: "reject" })}>
-                                        拒绝
-                                    </Button>
-                                    <Button
-                                        type="primary"
-                                        loading={respond.isPending && respond.variables?.id === invitation.id && respond.variables.action === "accept"}
-                                        disabled={respond.isPending}
-                                        onClick={() => respond.mutate({ id: invitation.id, action: "accept" })}
-                                    >
-                                        接受邀请
-                                    </Button>
-                                </div>
-                            </article>
-                        ))}
-                </div>
-            </AppModal>
+            <ShadcnDialog open={open} onOpenChange={setOpen}>
+                <ShadcnDialogContent className="w-[min(92vw,520px)]">
+                    <ShadcnDialogTitle className="text-base font-semibold">团队邀请</ShadcnDialogTitle>
+                    <ShadcnDialogDescription className="mt-1 text-sm text-[var(--user-ink-muted)]">接受后可进入相应的公司或小组，与成员共享素材。</ShadcnDialogDescription>
+                    <div className="mt-4 max-h-[62dvh] space-y-4 overflow-y-auto overscroll-contain">
+                        {acceptedTeam ? (
+                            <ShadcnAlert
+                                tone="success"
+                                title="已加入团队"
+                                action={
+                                    <Link to={`/teams/${encodeURIComponent(acceptedTeam)}`} onClick={() => setOpen(false)} className="text-xs font-medium text-[var(--jm-accent)] underline">
+                                        进入团队
+                                    </Link>
+                                }
+                            />
+                        ) : null}
+                        {invitations.isError ? (
+                            <ShadcnAlert
+                                tone="error"
+                                title="邀请读取失败"
+                                description={invitations.error.message}
+                                action={
+                                    <ShadcnButton size="xs" onClick={() => void invitations.refetch()}>
+                                        重试
+                                    </ShadcnButton>
+                                }
+                            />
+                        ) : null}
+                        {invitations.isPending ? <p role="status">正在读取邀请…</p> : null}
+                        {invitations.data?.length === 0 ? <p className="rounded-xl border border-dashed border-[var(--jm-border)] p-8 text-center text-[var(--user-ink-muted)]">暂无待处理邀请</p> : null}
+                        {!invitations.isError &&
+                            invitations.data?.map((invitation) => (
+                                <article key={invitation.id} className="space-y-3 rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] p-4">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <strong>
+                                            {invitation.parentName ? `${invitation.parentName} / ` : ""}
+                                            {invitation.teamName}
+                                        </strong>
+                                        <ShadcnBadge>成员</ShadcnBadge>
+                                    </div>
+                                    <p className="text-sm">{invitation.inviterName} 邀请你加入团队</p>
+                                    <p className="text-xs text-[var(--user-ink-soft)]">有效期至 {new Date(invitation.expiresAt).toLocaleString()}</p>
+                                    <div className="flex justify-end gap-2">
+                                        <ShadcnButton size="sm" disabled={respond.isPending} onClick={() => respond.mutate({ id: invitation.id, action: "reject" })}>
+                                            拒绝
+                                        </ShadcnButton>
+                                        <ShadcnButton
+                                            size="sm"
+                                            variant="primary"
+                                            loading={respond.isPending && respond.variables?.id === invitation.id && respond.variables.action === "accept"}
+                                            disabled={respond.isPending}
+                                            onClick={() => respond.mutate({ id: invitation.id, action: "accept" })}
+                                        >
+                                            接受邀请
+                                        </ShadcnButton>
+                                    </div>
+                                </article>
+                            ))}
+                    </div>
+                </ShadcnDialogContent>
+            </ShadcnDialog>
         </>
     );
 }

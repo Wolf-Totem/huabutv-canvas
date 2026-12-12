@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Input, type InputRef } from "antd";
-import { ArrowUpRight, Building2, Check, Layers2, Plus, Search, UserRound, UsersRound, Wallet } from "lucide-react";
+import { ArrowUpRight, Building2, Check, Layers2, Plus, Search, UserRound, UsersRound, Wallet, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { AppModal } from "@/components/ui/product/app-modal";
+import { ShadcnAlert, ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogDescription, ShadcnDialogTitle, ShadcnInput } from "@/components/ui/shadcn";
 import { useSpaceCreditOverview } from "@/hooks/use-space-credit-overview";
 import { teamCredits, teamIdFromPath, teamKeys } from "@/lib/team-query-keys";
 import { openWorkspaceWallet } from "@/lib/workspace-wallet";
@@ -77,7 +76,7 @@ export function TeamSpaceDirectoryHost({ userId }: { userId: string }) {
     const overview = useSpaceCreditOverview();
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
-    const searchRef = useRef<InputRef>(null);
+    const searchRef = useRef<HTMLInputElement>(null);
     const { pathname } = useLocation();
     const navigate = useNavigate();
     const client = useQueryClient();
@@ -98,6 +97,13 @@ export function TeamSpaceDirectoryHost({ userId }: { userId: string }) {
     useEffect(() => {
         if (open && creditsEnabled) void client.invalidateQueries({ queryKey: teamKeys.credits(userId) });
     }, [client, creditsEnabled, open, userId]);
+    useEffect(() => {
+        if (open) {
+            const frame = window.requestAnimationFrame(() => searchRef.current?.focus());
+            return () => window.cancelAnimationFrame(frame);
+        }
+        return undefined;
+    }, [open]);
     const goto = (path: string) => {
         setOpen(false);
         navigate(path);
@@ -105,56 +111,74 @@ export function TeamSpaceDirectoryHost({ userId }: { userId: string }) {
     const query = creditsEnabled ? overview : list;
     const spaces = creditsEnabled ? overview.data && creditRows(overview.data) : list.data;
     return (
-        <AppModal
-            centered
-            title="切换空间"
-            open={open}
-            onCancel={() => setOpen(false)}
-            width={560}
-            afterOpenChange={(visible) => {
-                if (visible) searchRef.current?.focus();
-            }}
-            footer={null}
-        >
-            <div className="space-directory">
-                <Input ref={searchRef} allowClear prefix={<Search className="size-4 text-muted-foreground" aria-hidden />} aria-label="搜索空间" placeholder="搜索个人空间、公司或小组" value={search} onChange={(event) => setSearch(event.target.value)} />
-                {creditsEnabled ? <p className="space-directory-caption">右侧为你在该空间的可用额度。公共积分须先分配给成员。</p> : null}
-                <div className="space-directory-scroll">
-                    {query.isError ? (
-                        <Alert type="error" title="空间列表读取失败" description={query.error.message} action={<Button onClick={() => void query.refetch()}>重试</Button>} />
-                    ) : spaces ? (
-                        <SpaceRows
-                            spaces={spaces}
-                            personalBalance={creditsEnabled ? overview.data?.personal.availableMicrocredits : undefined}
-                            filter={search}
-                            activeId={teamIdFromPath(pathname) || ""}
-                            onChoose={(id) => goto(id ? `/teams/${encodeURIComponent(id)}` : "/")}
-                        />
-                    ) : (
-                        <p className="space-directory-empty" role="status">
-                            正在读取空间…
-                        </p>
-                    )}
+        <ShadcnDialog open={open} onOpenChange={setOpen}>
+            <ShadcnDialogContent className="w-[min(92vw,560px)]">
+                <ShadcnDialogTitle className="text-base font-semibold">切换空间</ShadcnDialogTitle>
+                <ShadcnDialogDescription className="sr-only">搜索并切换个人空间、公司或小组</ShadcnDialogDescription>
+                <div className="space-directory mt-4">
+                    <div className="relative flex items-center">
+                        <Search className="pointer-events-none absolute left-3 size-4 text-[var(--user-ink-soft)]" aria-hidden />
+                        <ShadcnInput ref={searchRef} className="pl-9 pr-8" aria-label="搜索空间" placeholder="搜索个人空间、公司或小组" value={search} onChange={(event) => setSearch(event.target.value)} />
+                        {search ? (
+                            <button
+                                type="button"
+                                aria-label="清空搜索"
+                                onClick={() => setSearch("")}
+                                className="absolute right-2 grid size-6 place-items-center rounded-md text-[var(--user-ink-soft)] hover:bg-[var(--jm-surface-hover)] hover:text-[var(--user-ink)] cursor-pointer"
+                            >
+                                <X className="size-3.5" />
+                            </button>
+                        ) : null}
+                    </div>
+                    {creditsEnabled ? <p className="space-directory-caption">右侧为你在该空间的可用额度。公共积分须先分配给成员。</p> : null}
+                    <div className="space-directory-scroll">
+                        {query.isError ? (
+                            <ShadcnAlert
+                                tone="error"
+                                title="空间列表读取失败"
+                                description={query.error.message}
+                                action={
+                                    <ShadcnButton size="xs" onClick={() => void query.refetch()}>
+                                        重试
+                                    </ShadcnButton>
+                                }
+                            />
+                        ) : spaces ? (
+                            <SpaceRows
+                                spaces={spaces}
+                                personalBalance={creditsEnabled ? overview.data?.personal.availableMicrocredits : undefined}
+                                filter={search}
+                                activeId={teamIdFromPath(pathname) || ""}
+                                onChoose={(id) => goto(id ? `/teams/${encodeURIComponent(id)}` : "/")}
+                            />
+                        ) : (
+                            <p className="space-directory-empty" role="status">
+                                正在读取空间…
+                            </p>
+                        )}
+                    </div>
+                    <footer className="space-directory-footer">
+                        <ShadcnButton variant="ghost" size="sm" onClick={() => goto("/teams?create=1")}>
+                            <Plus className="size-4" />
+                            创建空间
+                        </ShadcnButton>
+                        {creditsEnabled ? (
+                            <ShadcnButton
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                    setOpen(false);
+                                    openWorkspaceWallet();
+                                }}
+                            >
+                                <Wallet className="size-4" />
+                                个人钱包
+                            </ShadcnButton>
+                        ) : null}
+                    </footer>
                 </div>
-                <footer className="space-directory-footer">
-                    <Button type="text" icon={<Plus className="size-4" />} onClick={() => goto("/teams?create=1")}>
-                        创建空间
-                    </Button>
-                    {creditsEnabled ? (
-                        <Button
-                            type="text"
-                            icon={<Wallet className="size-4" />}
-                            onClick={() => {
-                                setOpen(false);
-                                openWorkspaceWallet();
-                            }}
-                        >
-                            个人钱包
-                        </Button>
-                    ) : null}
-                </footer>
-            </div>
-        </AppModal>
+            </ShadcnDialogContent>
+        </ShadcnDialog>
     );
 }
 
@@ -179,7 +203,16 @@ export function PersonalSpaceCreditOverview() {
                 </Link>
             </header>
             {overview.isError ? (
-                <Alert type="error" title="积分读取失败" description={overview.error.message} action={<Button onClick={() => void overview.refetch()}>重试</Button>} />
+                <ShadcnAlert
+                    tone="error"
+                    title="积分读取失败"
+                    description={overview.error.message}
+                    action={
+                        <ShadcnButton size="xs" onClick={() => void overview.refetch()}>
+                            重试
+                        </ShadcnButton>
+                    }
+                />
             ) : data ? (
                 <div className="space-credit-home-list">
                     <SpaceRows spaces={creditRows(data)} personalBalance={data.personal.availableMicrocredits} onChoose={(id) => (id ? navigate(`/teams/${encodeURIComponent(id)}/wallet`) : openWorkspaceWallet())} />

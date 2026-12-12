@@ -19,7 +19,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSpaceCreditOverview } from "@/hooks/use-space-credit-overview";
 import { useQueryClient } from "@tanstack/react-query";
 import { openWorkspaceWallet } from "@/lib/workspace-wallet";
-import { prefetchWalletTopupConfig } from "@/components/layout/workspace-wallet-modal";
+import { prefetchWalletTopupConfig } from "@/components/layout/workspace-wallet-host";
 import { workspacePageTitleKey } from "@/lib/workspace-page-title";
 import { teamCredits, teamIdFromPath } from "@/lib/team-query-keys";
 import { TeamInvitationTrigger } from "./team-invitation-center";
@@ -118,8 +118,8 @@ export function WorkspaceTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen:
                                 type="button"
                                 className="app-workspace-topbar-credit-pill"
                                 aria-label={t("shell.openWallet", { balance })}
-                                onPointerEnter={() => prefetchWalletTopupConfig(queryClient)}
-                                onFocus={() => prefetchWalletTopupConfig(queryClient)}
+                                onPointerEnter={() => prefetchWalletTopupConfig(queryClient, true)}
+                                onFocus={() => prefetchWalletTopupConfig(queryClient, true)}
                                 onClick={() => openWorkspaceWallet()}
                             >
                                 <BalanceMark aria-hidden />
@@ -135,8 +135,8 @@ export function WorkspaceTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen:
                             <button
                                 type="button"
                                 className="app-workspace-topbar-topup"
-                                onPointerEnter={() => prefetchWalletTopupConfig(queryClient)}
-                                onFocus={() => prefetchWalletTopupConfig(queryClient)}
+                                onPointerEnter={() => prefetchWalletTopupConfig(queryClient, true)}
+                                onFocus={() => prefetchWalletTopupConfig(queryClient, true)}
                                 onClick={() => openWorkspaceWallet({ tab: "topup", category: "credits" })}
                             >
                                 {t("account.wallet.tabTopup")}

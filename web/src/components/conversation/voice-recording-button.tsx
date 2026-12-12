@@ -1,5 +1,5 @@
-import { Button } from "antd";
 import { Tooltip } from "@/components/ui/base/tooltip";
+import { ShadcnButton } from "@/components/ui/shadcn";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 import { Mic } from "lucide-react";
@@ -31,16 +31,9 @@ export function VoiceRecordingButton({ onTranscribed, disabled, className }: Voi
     return (
         <>
             <Tooltip title="实时对话">
-                <Button
-                    type="text"
-                    shape="circle"
-                    className={cn("!h-8 !w-8 !min-w-8", className)}
-                    disabled={disabled}
-                    style={className ? undefined : { color: theme.node.muted }}
-                    icon={<Mic className="size-4" />}
-                    onClick={() => setOpen(true)}
-                    aria-label="实时对话"
-                />
+                <ShadcnButton variant="ghost" size="icon" className={cn("h-8 w-8 min-w-8 rounded-full", className)} disabled={disabled} style={className ? undefined : { color: theme.node.muted }} onClick={() => setOpen(true)} aria-label="实时对话">
+                    <Mic className="size-4" />
+                </ShadcnButton>
             </Tooltip>
             {open && !disabled ? (
                 <Suspense fallback={<span role="status">正在打开语音输入…</span>}>

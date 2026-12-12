@@ -31,12 +31,12 @@ type hotCacheState struct {
 	bootstrap   *GlobalConfigBootstrap
 	bootstrapAt time.Time
 
-	guestCatalogMu          sync.RWMutex
-	guestCatalog            *ModelCatalogResponse
-	guestCatalogAt          time.Time
-	guestCatalogRouteVer    int64
-	guestCatalogGroupSnap   *userGroupSnapshot
-	guestCatalogPluginGen   uint64
+	guestCatalogMu        sync.RWMutex
+	guestCatalog          *ModelCatalogResponse
+	guestCatalogAt        time.Time
+	guestCatalogRouteVer  int64
+	guestCatalogGroupSnap *userGroupSnapshot
+	guestCatalogPluginGen uint64
 }
 
 func (s *Service) invalidateGlobalConfigBootstrap() {

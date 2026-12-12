@@ -1,7 +1,8 @@
-import { App } from "antd";
 import { useState } from "react";
 import { Gift, LoaderCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { useShadcnFeedback } from "@/components/ui/shadcn";
 
 import { formatCredits } from "@/constant/credits";
 import { useWalletBalance } from "@/hooks/use-wallet-balance";
@@ -18,7 +19,7 @@ export function WorkspaceSidebarCheckin({ collapsed }: { collapsed: boolean }) {
     const creditsEnabled = useUserStore((state) => state.features.creditsEnabled);
     const brandName = useAppearanceStore((state) => state.appearance.brandName);
     const { policy, refresh } = useWalletBalance(user?.id, Boolean(user) && creditsEnabled);
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const [claiming, setClaiming] = useState(false);
 
     const visible = shouldShowSidebarCheckin({

@@ -4,9 +4,8 @@ import { conversationTimeFormatter, type CreationConversation, type CreationMess
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { useUserStore } from "@/stores/use-user-store";
-import { App, Button, Dropdown, Input } from "antd";
+import { ShadcnButton, ShadcnDrawer, ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, ShadcnDropdownMenuTrigger, ShadcnInput, useShadcnFeedback } from "@/components/ui/shadcn";
 import { displayCreationPrompt } from "./creation-references";
-import { AppDrawer } from "@/components/ui/product/app-drawer";
 import { Clapperboard, Download, Image as ImageIcon, MessageSquareText, MoreHorizontal, Pencil, Plus, Search, Trash2, X, Orbit } from "lucide-react";
 import { conversationTimestamp } from "./creation-conversations";
 import { formatMessageTime } from "./creation-workspace-messages";
@@ -71,7 +70,7 @@ export function CreationHistoryDrawer({
     const assistantName = useAppearanceStore((state) => state.appearance.brandName);
     const exportUser = useUserStore((state) => state.user);
 
-    const { message: drawerToast } = App.useApp();
+    const { message: drawerToast } = useShadcnFeedback();
 
     useEffect(() => {
         if (!open) return;
@@ -121,15 +120,15 @@ export function CreationHistoryDrawer({
     }, [conversations, keyword, t]);
 
     return (
-        <AppDrawer
-            flush
+        <ShadcnDrawer
             open={open}
-            onClose={onClose}
-            placement="right"
-            size="min(440px, 100vw)"
-            closable={{ placement: "end", closeIcon: <X className="size-4" /> }}
-            className="creation-history-drawer"
-            rootClassName="creation-history-drawer-root"
+            onOpenChange={(next) => {
+                if (!next) onClose();
+            }}
+            side="right"
+            width={440}
+            className="creation-history-drawer creation-history-drawer-root"
+            bodyClassName="p-0"
             title={
                 <div className="creation-history-title">
                     <span>{t("create.history.title")}</span>
@@ -139,18 +138,24 @@ export function CreationHistoryDrawer({
         >
             <div className="creation-history-content">
                 <div className="creation-history-toolbar">
-                    <Input
-                        className="creation-history-search"
-                        prefix={<Search aria-hidden="true" />}
-                        allowClear
-                        value={keyword}
-                        onChange={(event) => setKeyword(event.target.value)}
-                        placeholder={t("create.history.searchPlaceholder")}
-                        aria-label={t("create.history.searchLabel")}
-                    />
-                    <Button icon={<Plus />} onClick={onNew}>
+                    <div className="relative flex flex-1 items-center">
+                        <Search className="pointer-events-none absolute left-3 size-4 text-[var(--user-ink-soft)]" aria-hidden="true" />
+                        <ShadcnInput className="creation-history-search h-9 pl-9 pr-8" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder={t("create.history.searchPlaceholder")} aria-label={t("create.history.searchLabel")} />
+                        {keyword ? (
+                            <button
+                                type="button"
+                                aria-label="清空搜索"
+                                onClick={() => setKeyword("")}
+                                className="absolute right-2 grid size-6 place-items-center rounded-md text-[var(--user-ink-soft)] hover:bg-[var(--jm-surface-hover)] hover:text-[var(--user-ink)] cursor-pointer"
+                            >
+                                <X className="size-3.5" />
+                            </button>
+                        ) : null}
+                    </div>
+                    <ShadcnButton size="sm" onClick={onNew}>
+                        <Plus className="size-4" />
                         {t("create.history.new")}
-                    </Button>
+                    </ShadcnButton>
                 </div>
                 {visibleConversations.length ? (
                     <ul className="creation-history-list" aria-label={t("create.history.listLabel")}>
@@ -220,40 +225,43 @@ export function CreationHistoryDrawer({
                                             <span className="creation-history-time-slot" aria-hidden={menuOpenId === conversation.id}>
                                                 <time dateTime={conversation.updatedAt}>{formatHistoryRelativeTime(conversation.updatedAt)}</time>
                                             </span>
-                                            <Dropdown
-                                                trigger={["click"]}
-                                                placement="bottomRight"
-                                                open={menuOpenId === conversation.id}
-                                                onOpenChange={(open) => setMenuOpenId(open ? conversation.id : null)}
-                                                overlayClassName="creation-history-menu-overlay"
-                                                menu={{
-                                                    items: [
-                                                        { key: "rename", label: t("create.history.rename"), icon: <Pencil /> },
-                                                        { key: "export", label: t("create.history.export"), icon: <Download /> },
-                                                        { key: "delete", label: t("create.history.delete"), danger: true, icon: <Trash2 /> },
-                                                    ],
-                                                    onClick: ({ key }) => {
-                                                        setMenuOpenId(null);
-                                                        if (key === "rename") {
-                                                            beginRename(conversation);
-                                                        } else if (key === "export") {
+                                            <ShadcnDropdownMenu open={menuOpenId === conversation.id} onOpenChange={(next) => setMenuOpenId(next ? conversation.id : null)}>
+                                                <ShadcnDropdownMenuTrigger asChild>
+                                                    <button
+                                                        type="button"
+                                                        className={menuOpenId === conversation.id ? "creation-history-more is-open" : "creation-history-more"}
+                                                        aria-label={t("create.history.moreActions", { title: conversation.title.trim() || t("create.conversation.untitled") })}
+                                                    >
+                                                        <MoreHorizontal />
+                                                    </button>
+                                                </ShadcnDropdownMenuTrigger>
+                                                <ShadcnDropdownMenuContent align="end" className="creation-history-menu-overlay min-w-[140px]">
+                                                    <ShadcnDropdownMenuItem onSelect={() => beginRename(conversation)}>
+                                                        <Pencil className="size-3.5" />
+                                                        <span>{t("create.history.rename")}</span>
+                                                    </ShadcnDropdownMenuItem>
+                                                    <ShadcnDropdownMenuItem
+                                                        onSelect={() => {
+                                                            setMenuOpenId(null);
                                                             downloadCreationConversation(conversation, assistantName, exportUser?.displayName || t("create.message.you"));
                                                             drawerToast.success(t("create.history.exported"));
-                                                        } else {
+                                                        }}
+                                                    >
+                                                        <Download className="size-3.5" />
+                                                        <span>{t("create.history.export")}</span>
+                                                    </ShadcnDropdownMenuItem>
+                                                    <ShadcnDropdownMenuItem
+                                                        destructive
+                                                        onSelect={() => {
+                                                            setMenuOpenId(null);
                                                             onDelete(conversation);
-                                                        }
-                                                    },
-                                                }}
-                                            >
-                                                <button
-                                                    type="button"
-                                                    className={menuOpenId === conversation.id ? "creation-history-more is-open" : "creation-history-more"}
-                                                    aria-label={t("create.history.moreActions", { title: conversation.title.trim() || t("create.conversation.untitled") })}
-                                                    onClick={(event) => event.preventDefault()}
-                                                >
-                                                    <MoreHorizontal />
-                                                </button>
-                                            </Dropdown>
+                                                        }}
+                                                    >
+                                                        <Trash2 className="size-3.5" />
+                                                        <span>{t("create.history.delete")}</span>
+                                                    </ShadcnDropdownMenuItem>
+                                                </ShadcnDropdownMenuContent>
+                                            </ShadcnDropdownMenu>
                                         </div>
                                     )}
                                 </li>,
@@ -264,7 +272,7 @@ export function CreationHistoryDrawer({
                     <div className="creation-history-empty">{keyword.trim() ? t("create.history.noMatch") : t("create.history.empty")}</div>
                 )}
             </div>
-        </AppDrawer>
+        </ShadcnDrawer>
     );
 }
 

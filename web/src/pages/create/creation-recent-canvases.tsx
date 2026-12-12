@@ -1,10 +1,11 @@
 import { workspacePath } from "@/lib/workspace-routes";
 import { useTranslation } from "react-i18next";
 import { useMemo, useRef, useState } from "react";
-import { App } from "antd";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Clock3, LoaderCircle, PanelsTopLeft, Plus } from "lucide-react";
 import { Link, useNavigate } from "react-router";
+
+import { useShadcnFeedback } from "@/components/ui/shadcn";
 
 import { ProjectPreview } from "@/components/canvas/canvas-project-card";
 import { getActiveUserScope } from "@/lib/user-scope";
@@ -19,7 +20,7 @@ const RECENT_COUNT = 4;
 
 export function useRecentCanvases(onRequireLogin: () => void) {
     const { t } = useTranslation();
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const navigate = useNavigate();
     const userId = useUserStore((state) => state.user?.id);
     const sessionHydrated = useUserStore((state) => state.hydrated);

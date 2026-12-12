@@ -1,12 +1,11 @@
-import { Button } from "antd";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Ellipsis, ListFilter, RotateCcw } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { currentLocale } from "@/i18n";
 
+import { ShadcnButton } from "@/components/ui/shadcn";
 import { cn } from "@/lib/utils";
-import { Select } from "@/components/ui/base/select";
 
 export function WorkspacePage({ children, className, grid = false, fluid = false, scroll = true }: { children: ReactNode; className?: string; grid?: boolean; fluid?: boolean; scroll?: boolean }) {
     return (
@@ -66,10 +65,11 @@ export function ListToolbar({
                 {filters ? (
                     <>
                         {!filtersAlwaysVisible ? (
-                            <Button type="default" className="admin-filter-toggle" aria-expanded={filtersOpen} icon={<ListFilter className="size-3.5" />} onClick={() => setFiltersOpen((open) => !open)}>
+                            <ShadcnButton variant="default" size="sm" className="admin-filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
+                                <ListFilter className="size-3.5" />
                                 {t("account.layout.list.filter")}
                                 {active ? <span className="admin-filter-active-dot" aria-label={t("account.layout.list.filterActive")} /> : null}
-                            </Button>
+                            </ShadcnButton>
                         ) : null}
                         <div className={cn("admin-list-toolbar-filters flex flex-wrap items-center gap-2", (filtersAlwaysVisible || filtersOpen) && "is-open")}>{filters}</div>
                     </>
@@ -78,9 +78,10 @@ export function ListToolbar({
             </div>
             <div className="admin-list-toolbar-actions flex shrink-0 flex-wrap items-center gap-2">
                 {active && onReset ? (
-                    <Button type="text" icon={<RotateCcw className="size-3.5" />} onClick={onReset}>
+                    <ShadcnButton variant="ghost" size="sm" onClick={onReset}>
+                        <RotateCcw className="size-3.5" />
                         {t("account.layout.list.reset")}
-                    </Button>
+                    </ShadcnButton>
                 ) : null}
                 {trailing}
             </div>
@@ -220,15 +221,18 @@ export function PaginationBar({
                     </label>
                 ) : null}
                 {pageSizeOptions.length > 1 ? (
-                    <Select
-                        size="small"
+                    <select
                         value={pageSize}
-                        className="app-pagination-size"
-                        popupMatchSelectWidth={false}
-                        ariaLabel={t("account.layout.pagination.pageSize")}
-                        options={pageSizeOptions.map((size) => ({ value: size, label: t("account.layout.pagination.perPage", { size, item }) }))}
-                        onChange={(value) => onChange(1, Number(value))}
-                    />
+                        aria-label={t("account.layout.pagination.pageSize")}
+                        className="app-pagination-size h-8 rounded-lg border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] px-2.5 text-xs text-[var(--user-ink)] outline-none transition hover:border-[var(--jm-border-strong)] focus-visible:ring-2 focus-visible:ring-[var(--jm-accent-soft)] cursor-pointer"
+                        onChange={(event) => onChange(1, Number(event.target.value))}
+                    >
+                        {pageSizeOptions.map((size) => (
+                            <option key={size} value={size} className="bg-[#151518] text-[#f5f5f7]">
+                                {t("account.layout.pagination.perPage", { size, item })}
+                            </option>
+                        ))}
+                    </select>
                 ) : null}
             </div>
         </nav>

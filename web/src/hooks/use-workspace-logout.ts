@@ -1,5 +1,6 @@
-import { App } from "antd";
 import { useState } from "react";
+
+import { useShadcnFeedback } from "@/components/ui/shadcn";
 
 import { useAuthEntry } from "@/hooks/use-auth-entry";
 import { applyUserSession } from "@/lib/user-session";
@@ -11,7 +12,7 @@ import { logout } from "@/services/api/auth";
  */
 export function useWorkspaceLogout() {
     const { showLoginAfterSignOut } = useAuthEntry();
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const [loggingOut, setLoggingOut] = useState(false);
 
     const handleLogout = async () => {

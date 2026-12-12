@@ -1,12 +1,10 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
-import { ConfigProvider } from "antd";
 
 import { AppWorkspaceShell } from "@/components/layout/app-top-nav";
 import { useAgentPanelDock } from "@/components/canvas/use-agent-panel-dock";
 import { cn } from "@/lib/utils";
 import { isSpatialWorkbenchPath, workspacePagePath } from "@/lib/workspace-routes";
-import { getWorkspaceAntThemeConfig } from "@/lib/app-theme";
 import { workspaceAgentPage } from "@/lib/agent-page-context";
 import { useGlobalAgentStore } from "@/stores/use-global-agent-store";
 import { useUserStore } from "@/stores/use-user-store";
@@ -17,9 +15,9 @@ import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import "@/styles/workspace-product.css";
 import "@/styles/workspace-menus.css";
 
-const workspaceTheme = getWorkspaceAntThemeConfig();
 // 平台唯一的 Agent 面板按需加载，不拖慢首屏；画布编辑器只发布画布上下文，不再自己渲染面板。
 const GlobalAgentPanel = lazy(() => import("@/components/canvas/canvas-cloud-agent-panel").then((module) => ({ default: module.CanvasCloudAgentPanel })));
+const LegacyAntdScope = lazy(() => import("@/components/layout/legacy-antd-scope").then((module) => ({ default: module.LegacyAntdScope })));
 
 export default function UserLayout({ children }: { children: ReactNode }) {
     const { pathname, search, state: routeState } = useLocation();
@@ -105,17 +103,14 @@ export default function UserLayout({ children }: { children: ReactNode }) {
     const globalAgent =
         userId && !teamWorkspace && (agentEverOpened || agentOpen || agentHasPrefill) ? (
             <Suspense fallback={null}>
-                <GlobalAgentPanel key={userId} />
+                <LegacyAntdScope>
+                    <GlobalAgentPanel key={userId} />
+                </LegacyAntdScope>
             </Suspense>
         ) : null;
 
     return (
-        <ConfigProvider
-            theme={productWorkspace ? workspaceTheme : undefined}
-            select={productWorkspace ? { classNames: { popup: { root: "workspace-quiet-popup" } } } : undefined}
-            dropdown={productWorkspace ? { classNames: { root: "workspace-quiet-popup" } } : undefined}
-            popover={productWorkspace ? { classNames: { root: "workspace-quiet-popup" } } : undefined}
-        >
+        <>
             {adminWorkspace ? (
                 children
             ) : (
@@ -135,6 +130,6 @@ export default function UserLayout({ children }: { children: ReactNode }) {
                     <TeamInvitationCenter key={userId} />
                 </>
             ) : null}
-        </ConfigProvider>
+        </>
     );
 }

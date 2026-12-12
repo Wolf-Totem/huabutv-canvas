@@ -1,7 +1,7 @@
-import { Button, Skeleton } from "antd";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { WorkspaceSignalIcon, type WorkspaceSignalIconVariant } from "@/components/ui/aceternity/workspace-signal-icon";
+import { ShadcnButton, ShadcnSkeleton } from "@/components/ui/shadcn";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,11 +39,7 @@ export function WorkspaceState({
         <section
             data-kind={kind}
             role={kind === "error" ? "alert" : undefined}
-            className={cn(
-                "workspace-state grid w-full justify-items-center text-center",
-                compact ? "min-h-44 content-center py-8" : "min-h-[360px] grid-rows-[2fr_auto_3fr] py-12",
-                className,
-            )}
+            className={cn("workspace-state grid w-full justify-items-center text-center", compact ? "min-h-44 content-center py-8" : "min-h-[360px] grid-rows-[2fr_auto_3fr] py-12", className)}
         >
             {compact ? null : <span aria-hidden />}
             <div className="flex max-w-[44ch] flex-col items-center">
@@ -89,14 +85,23 @@ export function WorkspaceNoResultsState({
             compact={compact}
             title={title || (keyword ? t("account.layout.state.noResultsFor", { keyword }) : t("account.layout.state.noResults"))}
             description={description ?? t("account.layout.state.noResultsHint")}
-            action={onClear ? <Button onClick={onClear}>{clearLabel ?? t("account.layout.state.clearFilters")}</Button> : undefined}
+            action={onClear ? <ShadcnButton onClick={onClear}>{clearLabel ?? t("account.layout.state.clearFilters")}</ShadcnButton> : undefined}
         />
     );
 }
 
 export function WorkspaceErrorState({ title, description, actionLabel, onRetry, compact = false }: { title?: string; description?: string; actionLabel?: string; onRetry?: () => void; compact?: boolean }) {
     const { t } = useTranslation();
-    return <WorkspaceState kind="error" icon="error" title={title ?? t("account.layout.state.errorTitle")} description={description || t("account.layout.state.errorDescription")} compact={compact} action={onRetry ? <Button onClick={onRetry}>{actionLabel ?? t("account.layout.state.reload")}</Button> : undefined} />;
+    return (
+        <WorkspaceState
+            kind="error"
+            icon="error"
+            title={title ?? t("account.layout.state.errorTitle")}
+            description={description || t("account.layout.state.errorDescription")}
+            compact={compact}
+            action={onRetry ? <ShadcnButton onClick={onRetry}>{actionLabel ?? t("account.layout.state.reload")}</ShadcnButton> : undefined}
+        />
+    );
 }
 
 /** 没有权限：说明原因，给出返回或申请的出口，不展示内容结构。 */
@@ -118,8 +123,11 @@ export function WorkspaceLoadingState({ label, detail, rows = 3, className }: { 
             </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {Array.from({ length: rows }, (_, index) => (
-                    <div key={index} className="rounded-md bg-surface-active p-4">
-                        <Skeleton active title={{ width: `${48 + index * 8}%` }} paragraph={{ rows: 3 }} />
+                    <div key={index} className="space-y-3 rounded-md bg-surface-active p-4">
+                        <ShadcnSkeleton className="h-4" />
+                        <ShadcnSkeleton className="h-3 w-4/5" />
+                        <ShadcnSkeleton className="h-3 w-3/5" />
+                        <ShadcnSkeleton className="h-3 w-2/3" />
                     </div>
                 ))}
             </div>

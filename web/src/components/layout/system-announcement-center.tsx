@@ -1,14 +1,16 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Tag } from "antd";
 import { Bell } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
+import { ShadcnBadge } from "@/components/ui/shadcn";
+
 import { aceternityMotion } from "@/lib/aceternity-motion";
 import { getAnnouncementFeed, markAnnouncementsRead } from "@/services/api/announcements";
 
 const AnnouncementTimelineModal = lazy(() => import("@/components/ui/aceternity/announcement-timeline-modal").then((module) => ({ default: module.AnnouncementTimelineModal })));
+const LegacyAntdScope = lazy(() => import("@/components/layout/legacy-antd-scope").then((module) => ({ default: module.LegacyAntdScope })));
 
 const ANNOUNCEMENT_REFRESH_INTERVAL_MS = 5 * 60_000;
 const ANNOUNCEMENT_CACHE_TTL_MS = 60_000;
@@ -65,7 +67,7 @@ export function SystemAnnouncementCenter({ userId, className, style, showLabel =
         try {
             const result = await markAnnouncementsRead(feed.announcements.map((announcement) => announcement.id));
             const nextUnreadCount = Math.max(0, result.unreadCount || 0);
-            queryClient.setQueryData<AnnouncementFeed>(queryKey, (current) => current ? { ...current, unreadCount: nextUnreadCount } : current);
+            queryClient.setQueryData<AnnouncementFeed>(queryKey, (current) => (current ? { ...current, unreadCount: nextUnreadCount } : current));
             if (nextUnreadCount > 0) void queryClient.invalidateQueries({ queryKey });
         } catch {
             // 已读状态是辅助读路径，失败时保留角标，下一次打开或轮询会继续尝试同步。
@@ -111,23 +113,27 @@ export function SystemAnnouncementCenter({ userId, className, style, showLabel =
                 {showLabel ? (
                     <span className={`min-w-0 flex-1 items-center justify-between gap-2 whitespace-nowrap ${labelClassName || ""}`}>
                         <span>{t("account.layout.announcements.title")}</span>
-                        <Tag color={unreadCount > 0 ? "gold" : undefined} className="!m-0 !min-w-6 !px-2 !text-center !text-[var(--fs-micro)] !font-medium !leading-[18px] tabular-nums">{announcements.length}</Tag>
+                        <ShadcnBadge variant={unreadCount > 0 ? "amber" : "neutral"} className="min-w-6 justify-center px-2 text-center text-[var(--fs-micro)] font-medium leading-[18px] tabular-nums">
+                            {announcements.length}
+                        </ShadcnBadge>
                     </span>
                 ) : null}
             </button>
             {open ? (
                 <Suspense fallback={null}>
-                    <AnnouncementTimelineModal
-                        open
-                        announcements={announcements}
-                        loading={feedQuery.isFetching}
-                        error={announcements.length ? "" : error}
-                        automaticPrompt={automaticPrompt}
-                        onClose={() => dismissAutomaticPrompt("once")}
-                        onDismissOnce={() => dismissAutomaticPrompt("once")}
-                        onDismissToday={() => dismissAutomaticPrompt("today")}
-                        onRetry={() => void feedQuery.refetch()}
-                    />
+                    <LegacyAntdScope workspace>
+                        <AnnouncementTimelineModal
+                            open
+                            announcements={announcements}
+                            loading={feedQuery.isFetching}
+                            error={announcements.length ? "" : error}
+                            automaticPrompt={automaticPrompt}
+                            onClose={() => dismissAutomaticPrompt("once")}
+                            onDismissOnce={() => dismissAutomaticPrompt("once")}
+                            onDismissToday={() => dismissAutomaticPrompt("today")}
+                            onRetry={() => void feedQuery.refetch()}
+                        />
+                    </LegacyAntdScope>
                 </Suspense>
             ) : null}
         </>
@@ -145,7 +151,7 @@ function announcementAutoPromptSuppressed(userId: string, fingerprint: string) {
     if (hasAnnouncementDismissalSession(userId, fingerprint)) return true;
     try {
         const value = localStorage.getItem(`${ANNOUNCEMENT_DISMISS_TODAY_PREFIX}.${userId}`);
-        const parsed = value ? JSON.parse(value) as { date?: string; fingerprint?: string } : null;
+        const parsed = value ? (JSON.parse(value) as { date?: string; fingerprint?: string }) : null;
         return parsed?.date === localDateKey() && parsed.fingerprint === fingerprint;
     } catch {
         return false;

@@ -1,11 +1,10 @@
 import { ImageSizePicker } from "@/components/image-size-picker";
 import { workspaceTeamId } from "@/lib/workspace-routes";
-import { ImageParameterFields } from "@/components/image-parameter-fields";
 import { imageResolutionUsesQuality, imageSizePresets } from "@/lib/image-size-presets";
 import { createPortal } from "react-dom";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Popover } from "antd";
+import { ShadcnButton, ShadcnPopover, ShadcnPopoverContent, ShadcnPopoverTrigger, ShadcnSpinner } from "@/components/ui/shadcn";
 import { useWorkspaceTopBarMount } from "@/components/layout/workspace-top-bar-extension";
 import { Tooltip } from "@/components/ui/base/tooltip";
 import { Reorder, LayoutGroup, motion, useReducedMotion } from "motion/react";
@@ -87,6 +86,8 @@ export { CreationMessageView } from "./creation-workspace-messages";
 export { CreationEmptyBanner, CreationEmptySuggest, CreationFeaturedWorks } from "./creation-workspace-empty";
 
 const CanvasPromptOptimizerDrawer = lazy(() => import("@/components/canvas/canvas-prompt-optimizer-drawer").then((module) => ({ default: module.CanvasPromptOptimizerDrawer })));
+const ImageParameterFields = lazy(() => import("@/components/image-parameter-fields").then((module) => ({ default: module.ImageParameterFields })));
+const LegacyAntdScope = lazy(() => import("@/components/layout/legacy-antd-scope").then((module) => ({ default: module.LegacyAntdScope })));
 
 export const creationAssetCategoryLabels: Record<string, string> = { all: "全部素材", ...ASSET_CATEGORY_LABELS };
 
@@ -166,9 +167,9 @@ export function CreationWorkspaceToolbar({
                 ) : null}
             </div>
             <div className="creation-toolbar-actions">
-                <Button size="small" loading={openingCanvas} onClick={onContinueCanvas}>
+                <ShadcnButton size="sm" loading={openingCanvas} onClick={onContinueCanvas}>
                     画布中继续
-                </Button>
+                </ShadcnButton>
                 <Tooltip title="新建创作">
                     <button type="button" aria-label="新建创作" className="creation-toolbar-action" onClick={onNewConversation}>
                         <Plus />
@@ -807,8 +808,8 @@ export function CreationComposer(props: ComposerProps) {
                     {!embedded && clearButton}
                 </div>
                 {embedded && clearButton}
-                <Button
-                    type="text"
+                <ShadcnButton
+                    variant="primary"
                     className={`creation-submit ${showCost ? "has-cost" : ""}`}
                     disabled={interactionBusy || !canSubmit}
                     style={
@@ -832,7 +833,7 @@ export function CreationComposer(props: ComposerProps) {
                         {showWorkingSpinner ? <LoaderCircle className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
                         <span>{showWorkingSpinner ? "生成中" : "开始创作"}</span>
                     </span>
-                </Button>
+                </ShadcnButton>
             </footer>
             {props.mode === "image" || props.mode === "video" ? (
                 <MediaSettingsNotice
@@ -872,21 +873,23 @@ export function CreationComposer(props: ComposerProps) {
 
     return (
         <Suspense fallback={composer}>
-            <CanvasPromptOptimizerDrawer
-                open={promptOptimizerOpen}
-                prompt={props.prompt}
-                generationMode={props.mode === "video" ? "video" : "image"}
-                targetModel={modelOptionName(props.model) || props.model}
-                targetProtocol={priceChannel.modelCosts?.find((item) => item.model === modelOptionName(props.model))?.protocol || priceChannel.interfaceType}
-                config={props.config}
-                optimizerModel={props.config.textModel}
-                references={optimizerReferences}
-                provider={props.promptOptimizerProvider}
-                onClose={() => setPromptOptimizerOpen(false)}
-                onApply={props.setPrompt}
-            >
-                {composer}
-            </CanvasPromptOptimizerDrawer>
+            <LegacyAntdScope>
+                <CanvasPromptOptimizerDrawer
+                    open={promptOptimizerOpen}
+                    prompt={props.prompt}
+                    generationMode={props.mode === "video" ? "video" : "image"}
+                    targetModel={modelOptionName(props.model) || props.model}
+                    targetProtocol={priceChannel.modelCosts?.find((item) => item.model === modelOptionName(props.model))?.protocol || priceChannel.interfaceType}
+                    config={props.config}
+                    optimizerModel={props.config.textModel}
+                    references={optimizerReferences}
+                    provider={props.promptOptimizerProvider}
+                    onClose={() => setPromptOptimizerOpen(false)}
+                    onApply={props.setPrompt}
+                >
+                    {composer}
+                </CanvasPromptOptimizerDrawer>
+            </LegacyAntdScope>
         </Suspense>
     );
 }
@@ -992,14 +995,15 @@ function VideoModeMenu({ value, options, disabled, onChange }: { value: string; 
     const active = options.find((item) => item.operation === value) || options[0];
     if (!active) return null;
     return (
-        <Popover
-            open={open}
-            onOpenChange={setOpen}
-            trigger="click"
-            placement="bottomLeft"
-            arrow={false}
-            classNames={{ root: "creation-control-popover", container: "creation-control-popover-surface", content: "creation-control-popover-content" }}
-            content={
+        <ShadcnPopover open={open} onOpenChange={setOpen}>
+            <ShadcnPopoverTrigger asChild>
+                <button type="button" className="creation-chat-control" disabled={disabled} aria-label={`视频生成模式：${active.label}`} aria-expanded={open}>
+                    <Sparkles aria-hidden="true" />
+                    <span>{active.shortLabel}</span>
+                    <ChevronDown className={open ? "is-open" : ""} />
+                </button>
+            </ShadcnPopoverTrigger>
+            <ShadcnPopoverContent align="start" side="bottom" className="creation-control-popover creation-control-popover-surface w-auto p-2">
                 <div className="w-[272px] space-y-1 p-1" role="listbox" aria-label="视频生成模式">
                     <div className="px-2 pb-1 pt-0.5 text-[11px] font-medium text-[var(--user-ink-soft)]">视频生成模式（按当前模型支持）</div>
                     {options.map((option) => {
@@ -1031,14 +1035,8 @@ function VideoModeMenu({ value, options, disabled, onChange }: { value: string; 
                         );
                     })}
                 </div>
-            }
-        >
-            <button type="button" className="creation-chat-control" disabled={disabled} aria-label={`视频生成模式：${active.label}`} aria-expanded={open}>
-                <Sparkles aria-hidden="true" />
-                <span>{active.shortLabel}</span>
-                <ChevronDown className={open ? "is-open" : ""} />
-            </button>
-        </Popover>
+            </ShadcnPopoverContent>
+        </ShadcnPopover>
     );
 }
 
@@ -1062,14 +1060,15 @@ function AudioSettingsMenu(props: ComposerProps) {
         if (!audioInstructions.trim()) props.setAudioInstructions?.(tag);
     };
     return (
-        <Popover
-            open={open}
-            onOpenChange={setOpen}
-            trigger="click"
-            placement="bottomLeft"
-            arrow={false}
-            classNames={{ root: "creation-control-popover", container: "creation-control-popover-surface", content: "creation-control-popover-content" }}
-            content={
+        <ShadcnPopover open={open} onOpenChange={setOpen}>
+            <ShadcnPopoverTrigger asChild>
+                <button type="button" className="creation-chat-control" aria-label={`音乐与音频设置：${summary}`} aria-expanded={open}>
+                    <SlidersHorizontal />
+                    <span>{summary}</span>
+                    <ChevronDown className={open ? "is-open" : ""} />
+                </button>
+            </ShadcnPopoverTrigger>
+            <ShadcnPopoverContent align="start" side="bottom" className="creation-control-popover creation-control-popover-surface w-auto p-3">
                 <div className="creation-parameter-menu w-[320px] space-y-3">
                     <SettingSection title="创作用途" value={modeLabel}>
                         <div className="creation-choice-grid is-resolution">
@@ -1144,14 +1143,8 @@ function AudioSettingsMenu(props: ComposerProps) {
                         </>
                     ) : null}
                 </div>
-            }
-        >
-            <button type="button" className="creation-chat-control" aria-label={`音乐与音频设置：${summary}`} aria-expanded={open}>
-                <SlidersHorizontal />
-                <span>{summary}</span>
-                <ChevronDown className={open ? "is-open" : ""} />
-            </button>
-        </Popover>
+            </ShadcnPopoverContent>
+        </ShadcnPopover>
     );
 }
 
@@ -1186,22 +1179,32 @@ function GenerationSettingsMenu(props: ComposerProps) {
     const panel =
         props.mode === "image" && props.imageProfile.parameters ? (
             <div className="creation-parameter-menu max-h-[65vh] overflow-y-auto">
-                <ImageParameterFields
-                    profile={props.imageProfile}
-                    countLimit={imageBatchLimit}
-                    config={{ size: props.ratio, quality: props.quality, imageResolution: props.imageResolution, imageParameters: props.imageParameters, count: props.count, transparentBackground: props.config.transparentBackground }}
-                    onChange={(key, value) => {
-                        const setters = {
-                            size: props.setRatio,
-                            quality: props.setQuality,
-                            imageResolution: props.setImageResolution,
-                            imageParameters: props.setImageParameters,
-                            count: props.setCount,
-                            transparentBackground: props.setTransparentBackground,
-                        };
-                        setters[key](value);
-                    }}
-                />
+                <Suspense
+                    fallback={
+                        <div className="flex justify-center py-6">
+                            <ShadcnSpinner size="sm" />
+                        </div>
+                    }
+                >
+                    <LegacyAntdScope>
+                        <ImageParameterFields
+                            profile={props.imageProfile}
+                            countLimit={imageBatchLimit}
+                            config={{ size: props.ratio, quality: props.quality, imageResolution: props.imageResolution, imageParameters: props.imageParameters, count: props.count, transparentBackground: props.config.transparentBackground }}
+                            onChange={(key, value) => {
+                                const setters = {
+                                    size: props.setRatio,
+                                    quality: props.setQuality,
+                                    imageResolution: props.setImageResolution,
+                                    imageParameters: props.setImageParameters,
+                                    count: props.setCount,
+                                    transparentBackground: props.setTransparentBackground,
+                                };
+                                setters[key](value);
+                            }}
+                        />
+                    </LegacyAntdScope>
+                </Suspense>
             </div>
         ) : (
             <div className="creation-parameter-menu">
@@ -1293,21 +1296,18 @@ function GenerationSettingsMenu(props: ComposerProps) {
             </div>
         );
     return (
-        <Popover
-            open={open}
-            onOpenChange={setOpen}
-            trigger="click"
-            placement="bottom"
-            arrow={false}
-            classNames={{ root: "creation-control-popover", container: "creation-control-popover-surface", content: "creation-control-popover-content" }}
-            content={panel}
-        >
-            <button type="button" className="creation-chat-control" aria-label={`生成设置：${summary}`}>
-                <SlidersHorizontal />
-                <span>{summary}</span>
-                <ChevronDown className={open ? "is-open" : ""} />
-            </button>
-        </Popover>
+        <ShadcnPopover open={open} onOpenChange={setOpen}>
+            <ShadcnPopoverTrigger asChild>
+                <button type="button" className="creation-chat-control" aria-label={`生成设置：${summary}`}>
+                    <SlidersHorizontal />
+                    <span>{summary}</span>
+                    <ChevronDown className={open ? "is-open" : ""} />
+                </button>
+            </ShadcnPopoverTrigger>
+            <ShadcnPopoverContent align="center" side="bottom" className="creation-control-popover creation-control-popover-surface w-auto p-3">
+                {panel}
+            </ShadcnPopoverContent>
+        </ShadcnPopover>
     );
 }
 
@@ -1378,14 +1378,15 @@ function DurationMenu({ profile, seconds, onChange, protocol }: { profile: Video
             </div>
         );
     return (
-        <Popover
-            open={open}
-            onOpenChange={setOpen}
-            trigger="click"
-            placement="bottom"
-            arrow={false}
-            classNames={{ root: "creation-control-popover", container: "creation-control-popover-surface", content: "creation-control-popover-content" }}
-            content={
+        <ShadcnPopover open={open} onOpenChange={setOpen}>
+            <ShadcnPopoverTrigger asChild>
+                <button type="button" className="creation-chat-control is-duration" aria-label={`视频时长：${value}秒`}>
+                    <Clock3 />
+                    <span>{value}s</span>
+                    <ChevronDown className={open ? "is-open" : ""} />
+                </button>
+            </ShadcnPopoverTrigger>
+            <ShadcnPopoverContent align="center" side="bottom" className="creation-control-popover creation-control-popover-surface w-auto p-3">
                 <div className="creation-duration-menu">
                     <div className="creation-duration-heading">
                         <span>时长</span>
@@ -1393,14 +1394,8 @@ function DurationMenu({ profile, seconds, onChange, protocol }: { profile: Video
                     </div>
                     {durationControl}
                 </div>
-            }
-        >
-            <button type="button" className="creation-chat-control is-duration" aria-label={`视频时长：${value}秒`}>
-                <Clock3 />
-                <span>{value}s</span>
-                <ChevronDown className={open ? "is-open" : ""} />
-            </button>
-        </Popover>
+            </ShadcnPopoverContent>
+        </ShadcnPopover>
     );
 }
 

@@ -1,7 +1,7 @@
-import { Button } from "antd";
 import { Component, type ReactNode } from "react";
 
 import { WorkspaceState } from "@/components/layout/workspace-state";
+import { ShadcnButton } from "@/components/ui/shadcn";
 import { reloadAfterChunkFailure } from "@/lib/chunk-recovery";
 import { PageResourceError } from "@/lib/module-preload";
 
@@ -14,8 +14,8 @@ export function PageResourceErrorState({ error, onRetry }: { error: PageResource
             icon="error"
             title={offline ? "网络连接中断" : "页面资源加载失败"}
             description={missing ? "页面文件已找不到。可以重试，或保存手头的内容后重新加载页面。" : offline ? "连接恢复后，请重试。" : error.message}
-            action={onRetry ? <Button onClick={onRetry}>重试</Button> : undefined}
-            secondaryAction={missing || !onRetry ? <Button onClick={reloadAfterChunkFailure}>重新加载页面</Button> : undefined}
+            action={onRetry ? <ShadcnButton onClick={onRetry}>重试</ShadcnButton> : undefined}
+            secondaryAction={missing || !onRetry ? <ShadcnButton onClick={reloadAfterChunkFailure}>重新加载页面</ShadcnButton> : undefined}
         />
     );
 }

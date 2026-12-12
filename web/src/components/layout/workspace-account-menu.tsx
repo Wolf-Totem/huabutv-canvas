@@ -1,4 +1,4 @@
-import { Popover } from "antd";
+import { ShadcnPopover, ShadcnPopoverContent, ShadcnPopoverTrigger } from "@/components/ui/shadcn";
 import { Switch } from "@/components/ui/base/switch";
 import { CircleUserRound, Moon, Sun } from "lucide-react";
 import { useState } from "react";
@@ -28,15 +28,15 @@ export function WorkspaceAccountMenu({ showSpaceCredits = false }: { showSpaceCr
 
     return user ? (
         <>
-            <Popover
-                trigger="click"
-                placement="bottomRight"
-                align={{ overflow: { shiftX: true, shiftY: true } }}
-                arrow={false}
-                rootClassName="workspace-account-popover"
-                open={menuOpen}
-                onOpenChange={setMenuOpen}
-                content={
+            <ShadcnPopover open={menuOpen} onOpenChange={setMenuOpen}>
+                <ShadcnPopoverTrigger asChild>
+                    <button type="button" className="app-workspace-topbar-icon-button app-workspace-account-trigger" aria-label={t("shell.accountMenu")} title={user.displayName || user.username}>
+                        <UserGroupAvatarRing>
+                            <UserAvatar user={user} className="size-6" />
+                        </UserGroupAvatarRing>
+                    </button>
+                </ShadcnPopoverTrigger>
+                <ShadcnPopoverContent align="end" className="workspace-account-popover w-auto p-0">
                     <div className="workspace-topbar-account-menu">
                         <WorkspaceAccountCard
                             onNavigate={() => setMenuOpen(false)}
@@ -69,14 +69,8 @@ export function WorkspaceAccountMenu({ showSpaceCredits = false }: { showSpaceCr
                             <Switch size="sm" checked={theme === "dark"} onChange={(checked) => setTheme(checked ? "dark" : "light")} aria-label={t("shell.darkMode")} />
                         </div>
                     </div>
-                }
-            >
-                <button type="button" className="app-workspace-topbar-icon-button app-workspace-account-trigger" aria-label={t("shell.accountMenu")} title={user.displayName || user.username}>
-                    <UserGroupAvatarRing>
-                        <UserAvatar user={user} className="size-6" />
-                    </UserGroupAvatarRing>
-                </button>
-            </Popover>
+                </ShadcnPopoverContent>
+            </ShadcnPopover>
         </>
     ) : (
         <AuthLoginLink className="inline-flex items-center gap-2 px-2 text-xs text-foreground/55" aria-label={t("shell.login")} title={t("shell.login")}>

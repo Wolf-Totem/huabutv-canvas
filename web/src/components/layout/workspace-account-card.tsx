@@ -1,7 +1,7 @@
-import { Button } from "antd";
 import { ChevronRight, Coins, Gift, LogOut, RefreshCw, Settings, ShieldCheck } from "lucide-react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
+import { ShadcnButton } from "@/components/ui/shadcn";
 import { currentLocale } from "@/i18n";
 import { useWalletBalance } from "@/hooks/use-wallet-balance";
 import { useWorkspaceLogout } from "@/hooks/use-workspace-logout";
@@ -86,9 +86,10 @@ export function WorkspaceAccountCard({ onWallet, onNavigate, onSpaceCredits }: {
                         {t("shell.account.adminConsole")}
                     </Link>
                 ) : null}
-                <Button danger type="text" icon={<LogOut aria-hidden />} loading={loggingOut} onClick={() => void handleLogout()}>
+                <ShadcnButton variant="ghost" size="sm" className="w-full justify-start text-red-400 hover:bg-red-500/10 hover:text-red-300" loading={loggingOut} onClick={() => void handleLogout()}>
+                    {!loggingOut ? <LogOut className="size-4" aria-hidden /> : null}
                     {t("shell.account.logout")}
-                </Button>
+                </ShadcnButton>
             </nav>
         </section>
     );

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
-import { App } from "antd";
 import { useTranslation } from "react-i18next";
+
+import { useShadcnFeedback } from "@/components/ui/shadcn";
 
 import { createModelChannel, useConfigStore } from "@/stores/use-config-store";
 import { navigateToSettings } from "@/lib/settings-navigation";
@@ -14,7 +15,7 @@ import { appQueryClient } from "@/lib/query-client";
 export function ClientRootInit({ children }: { children: ReactNode }) {
     const { t } = useTranslation();
     const userId = useUserStore((state) => state.user?.id || "");
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const handledConfigParams = useRef(false);
     const updateConfig = useConfigStore((state) => state.updateConfig);
     const setRuntimeStatuses = usePluginStore((state) => state.setRuntimeStatuses);

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button } from "antd";
 import { useTranslation } from "react-i18next";
-import { AppModal } from "@/components/ui/product/app-modal";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogDescription, ShadcnDialogTitle } from "@/components/ui/shadcn";
 import type { CreationHistorySync, HistoryConflictBackup, HistorySyncStatus } from "@/services/creation-history-sync";
 
 export function CreationHistoryConflicts({ session, status, busy }: { session: CreationHistorySync | null; status: HistorySyncStatus; busy: boolean }) {
@@ -44,69 +43,73 @@ export function CreationHistoryConflicts({ session, status, busy }: { session: C
             <button type="button" className="ml-2 underline" onClick={() => setOpen(true)}>
                 {t("create.historySync.manage", { count: status.backupCount })}
             </button>
-            <AppModal open={open} title={t("create.historySync.backupsTitle")} onCancel={() => setOpen(false)} footer={null} width={680}>
-                <p className="mb-4 text-sm text-foreground/60">{t("create.historySync.backupsDescription")}</p>
-                <Button
-                    className="mb-4"
-                    onClick={() => {
-                        try {
-                            const backup = session?.conflictBackup();
-                            if (!backup) return;
-                            const url = URL.createObjectURL(new Blob([backup], { type: "application/json" }));
-                            const link = document.createElement("a");
-                            link.href = url;
-                            link.download = "conversation-conflicts.json";
-                            link.click();
-                            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-                        } catch (cause) {
-                            setError(cause instanceof Error ? cause.message : t("create.historySync.resolveFailed"));
-                        }
-                    }}
-                >
-                    {t("create.historySync.backup")}
-                </Button>
-                {error ? (
-                    <p role="alert" className="mb-3 text-sm text-foreground">
-                        {error}
-                    </p>
-                ) : null}
-                {notice ? (
-                    <p role="status" className="mb-3 text-sm text-foreground/60">
-                        {notice}
-                    </p>
-                ) : null}
-                <div className="max-h-[55vh] space-y-4 overflow-y-auto" data-canvas-wheel-scroll>
-                    {backups.map((item) => (
-                        <section key={item.key} className="rounded-lg border border-border p-4">
-                            <h3 className="break-words font-medium">{item.local.title}</h3>
-                            <p className="mt-1 text-xs text-foreground/60">
-                                <time dateTime={item.at}>{new Date(item.at).toLocaleString()}</time> · {t(item.resolvedAt ? "create.historySync.resolved" : "create.historySync.unresolved")}
-                            </p>
-                            <details className="my-3 text-sm">
-                                <summary className="cursor-pointer">{t("create.historySync.preview", { count: item.local.messages.length })}</summary>
-                                <div className="mt-2 space-y-2">
-                                    {item.local.messages.map((message) => (
-                                        <div key={message.id} className="whitespace-pre-wrap break-words border-l border-border pl-3">
-                                            <span className="text-xs text-foreground/60">{message.role}</span>
-                                            <p>{message.content || t("create.historySync.mediaMessage")}</p>
-                                        </div>
-                                    ))}
+            <ShadcnDialog open={open} onOpenChange={setOpen}>
+                <ShadcnDialogContent className="w-[min(92vw,680px)]">
+                    <ShadcnDialogTitle className="text-base font-semibold">{t("create.historySync.backupsTitle")}</ShadcnDialogTitle>
+                    <ShadcnDialogDescription className="mt-1 mb-4 text-sm text-[var(--user-ink-muted)]">{t("create.historySync.backupsDescription")}</ShadcnDialogDescription>
+                    <ShadcnButton
+                        size="sm"
+                        className="mb-4"
+                        onClick={() => {
+                            try {
+                                const backup = session?.conflictBackup();
+                                if (!backup) return;
+                                const url = URL.createObjectURL(new Blob([backup], { type: "application/json" }));
+                                const link = document.createElement("a");
+                                link.href = url;
+                                link.download = "conversation-conflicts.json";
+                                link.click();
+                                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                            } catch (cause) {
+                                setError(cause instanceof Error ? cause.message : t("create.historySync.resolveFailed"));
+                            }
+                        }}
+                    >
+                        {t("create.historySync.backup")}
+                    </ShadcnButton>
+                    {error ? (
+                        <p role="alert" className="mb-3 text-sm text-foreground">
+                            {error}
+                        </p>
+                    ) : null}
+                    {notice ? (
+                        <p role="status" className="mb-3 text-sm text-foreground/60">
+                            {notice}
+                        </p>
+                    ) : null}
+                    <div className="max-h-[55vh] space-y-4 overflow-y-auto" data-canvas-wheel-scroll>
+                        {backups.map((item) => (
+                            <section key={item.key} className="rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] p-4">
+                                <h3 className="break-words font-medium">{item.local.title}</h3>
+                                <p className="mt-1 text-xs text-foreground/60">
+                                    <time dateTime={item.at}>{new Date(item.at).toLocaleString()}</time> · {t(item.resolvedAt ? "create.historySync.resolved" : "create.historySync.unresolved")}
+                                </p>
+                                <details className="my-3 text-sm">
+                                    <summary className="cursor-pointer">{t("create.historySync.preview", { count: item.local.messages.length })}</summary>
+                                    <div className="mt-2 space-y-2">
+                                        {item.local.messages.map((message) => (
+                                            <div key={message.id} className="whitespace-pre-wrap break-words border-l border-border pl-3">
+                                                <span className="text-xs text-foreground/60">{message.role}</span>
+                                                <p>{message.content || t("create.historySync.mediaMessage")}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </details>
+                                <div className="flex flex-wrap gap-2">
+                                    {!item.resolvedAt ? (
+                                        <ShadcnButton size="sm" disabled={working} onClick={() => void resolve(item, "keep")}>
+                                            {t("create.historySync.keep")}
+                                        </ShadcnButton>
+                                    ) : null}
+                                    <ShadcnButton size="sm" disabled={working || busy || Boolean(item.restoredConversationId)} onClick={() => void resolve(item, "restore")}>
+                                        {t(item.restoredConversationId ? "create.historySync.restored" : "create.historySync.restore")}
+                                    </ShadcnButton>
                                 </div>
-                            </details>
-                            <div className="flex flex-wrap gap-2">
-                                {!item.resolvedAt ? (
-                                    <Button disabled={working} onClick={() => void resolve(item, "keep")}>
-                                        {t("create.historySync.keep")}
-                                    </Button>
-                                ) : null}
-                                <Button disabled={working || busy || Boolean(item.restoredConversationId)} onClick={() => void resolve(item, "restore")}>
-                                    {t(item.restoredConversationId ? "create.historySync.restored" : "create.historySync.restore")}
-                                </Button>
-                            </div>
-                        </section>
-                    ))}
-                </div>
-            </AppModal>
+                            </section>
+                        ))}
+                    </div>
+                </ShadcnDialogContent>
+            </ShadcnDialog>
         </>
     );
 }
