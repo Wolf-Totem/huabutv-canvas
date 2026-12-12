@@ -9,6 +9,7 @@ import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { getAdminLinuxDOSetting, getAdminRegistrationSetting, updateAdminLinuxDOSetting, updateAdminRegistrationSetting, type LinuxDOSetting, type RegistrationSetting } from "@/services/api/wallet";
 import type { AuthLoginMode } from "@/services/api/auth";
 import { useAuthSettingsStore } from "@/stores/use-auth-settings-store";
+import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import { AdminStatusBadge, configuredSecretText, SettingsSectionCard } from "./admin-ui";
 import { Select } from "@/components/ui/base/select";
 import { getAdminWechatSetting, type WechatSetting } from "@/services/api/wechat";
@@ -180,6 +181,7 @@ export default function AccessSettingsPanel() {
             setAgreementTitle(data.setting.agreementTitle || "");
             setAgreementContent(data.setting.agreementContent || "");
             setAgreementDirty(false);
+            void refreshGlobalConfigBootstrap();
             message.success("服务协议已保存，注册页将立即生效");
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : "保存服务协议失败";
@@ -219,6 +221,7 @@ export default function AccessSettingsPanel() {
         try {
             const data = await updateAdminRegistrationSetting(enabled);
             setRegistration(data.setting);
+            void refreshGlobalConfigBootstrap();
             message.success(enabled ? "用户注册已开启" : "用户注册已关闭");
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : "更新注册设置失败";
@@ -241,6 +244,7 @@ export default function AccessSettingsPanel() {
         try {
             const data = await updateAdminRegistrationSetting({ enabled: registration.enabled, [field]: value });
             setRegistration(data.setting);
+            void refreshGlobalConfigBootstrap();
             void useAuthSettingsStore.getState().load({ maxAgeMs: 0 });
             message.success(field === "emailRequired" ? (value ? "注册时必须填写邮箱" : "注册时邮箱改为选填") : value ? "注册需先通过验证码" : "注册不再要求验证码");
         } catch (error) {
@@ -259,6 +263,7 @@ export default function AccessSettingsPanel() {
             if ((data.setting.loginMode ?? "modal") !== loginMode) throw new Error("服务端返回的登录打开方式与本次保存不一致，请刷新后核对");
             setRegistration(data.setting);
             // 当前标签页的登录入口立即使用新方式；其他已打开的页面在下次读取配置时生效。
+            void refreshGlobalConfigBootstrap();
             void useAuthSettingsStore.getState().load({ maxAgeMs: 0 });
             message.success(loginMode === "modal" ? "已切换为弹窗登录" : "已切换为独立页面登录");
         } catch (error) {

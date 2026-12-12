@@ -13,7 +13,7 @@ import { useUserStore } from "@/stores/use-user-store";
 import { TeamInvitationCenter } from "@/components/layout/team-invitation-center";
 import { TeamSpaceDirectoryHost } from "@/components/layout/team-space-directory";
 import { AgentPageActivity } from "@/components/layout/agent-page-activity";
-import { getFeatureAvailability } from "@/services/api/auth";
+import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import "@/styles/workspace-product.css";
 import "@/styles/workspace-menus.css";
 
@@ -53,10 +53,10 @@ export default function UserLayout({ children }: { children: ReactNode }) {
         const refresh = async () => {
             if (document.visibilityState !== "visible") return;
             try {
-                const { features } = await getFeatureAvailability();
-                if (active && useUserStore.getState().user?.id === userId) useUserStore.getState().setFeatures(features);
+                // 统一经由全局配置聚合中心刷新（支持 ETag/304），不再单独请求 /features。
+                await refreshGlobalConfigBootstrap();
             } catch (error) {
-                if (active) console.warn("工作台功能开放状态刷新失败", error);
+                if (active) console.warn("工作台全局配置状态刷新失败", error);
             }
         };
         document.addEventListener("visibilitychange", refresh);

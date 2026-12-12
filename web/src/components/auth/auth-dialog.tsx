@@ -2,7 +2,7 @@ import { Clapperboard, LayoutGrid, ShoppingBag, Sparkles, type LucideIcon } from
 import { useTranslation } from "react-i18next";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { AppModal } from "@/components/ui/product/app-modal";
+import { ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle } from "@/components/ui/shadcn";
 import { useAuthDialogStore } from "@/stores/use-auth-dialog-store";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { useUserStore } from "@/stores/use-user-store";
@@ -21,8 +21,8 @@ function currentPath() {
 }
 
 /**
- * 登录弹窗：左侧品牌舞台，右侧与独立登录页相同的登录面板。
- * 渲染在根路由布局中，导航由 AuthDialogHost 传入的 navigate 完成。
+ * 即梦风格双栏圆角登录弹窗（纯 Radix/shadcn 实现，零 AntD）：
+ * 左侧沉浸品牌舞台，右侧极简无干扰表单，明暗主题与后台品牌名全动态响应。
  */
 export default function AuthDialog({ navigate }: { navigate: (to: string) => void }) {
     const { t } = useTranslation();
@@ -40,27 +40,24 @@ export default function AuthDialog({ navigate }: { navigate: (to: string) => voi
     };
 
     return (
-        <AppModal
-            flush
-            centered
+        <ShadcnDialog
             open={open && !signedIn}
-            onCancel={closeDialog}
-            footer={null}
-            width="min(1000px, calc(100vw - 32px))"
-            className="auth-dialog"
-            // 视觉标题在右侧面板内；这里只为对话框提供无障碍名称。
-            title={<span className="sr-only">{t("auth.panel.dialogLabel")}</span>}
-            styles={{ header: { margin: 0, padding: 0 } }}
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen) closeDialog();
+            }}
         >
-            <div className="auth-dialog-layout">
-                <AuthDialogStage />
-                <div className="auth-dialog-form">
-                    <div className="auth-dialog-form-inner">
-                        <AuthPanel variant="dialog" view={view} onViewChange={setView} next={next ?? currentPath()} onAuthenticated={finish} />
+            <ShadcnDialogContent className="auth-dialog jm-auth-dialog w-[min(980px,calc(100vw-32px))] max-w-none overflow-hidden p-0">
+                <ShadcnDialogTitle className="sr-only">{t("auth.panel.dialogLabel")}</ShadcnDialogTitle>
+                <div className="auth-dialog-layout">
+                    <AuthDialogStage />
+                    <div className="auth-dialog-form">
+                        <div className="auth-dialog-form-inner">
+                            <AuthPanel variant="dialog" view={view} onViewChange={setView} next={next ?? currentPath()} onAuthenticated={finish} />
+                        </div>
                     </div>
                 </div>
-            </div>
-        </AppModal>
+            </ShadcnDialogContent>
+        </ShadcnDialog>
     );
 }
 

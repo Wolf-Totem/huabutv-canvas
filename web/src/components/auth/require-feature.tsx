@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Button } from "antd";
 import { useNavigate } from "react-router";
+import { ShadcnButton } from "@/components/ui/shadcn";
 
 import { WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState, WorkspaceState } from "@/components/layout/workspace-state";
@@ -68,9 +68,9 @@ export function RequireFeature({ feature, children }: { feature: FeatureKey; chi
                     title={`${featureNames[feature]}暂未开放`}
                     description="当前功能已由平台管理员关闭。"
                     action={
-                        <Button type="primary" onClick={() => navigate(backPath, { replace: true })}>
+                        <ShadcnButton variant="primary" onClick={() => navigate(backPath, { replace: true })}>
                             {backLabel}
-                        </Button>
+                        </ShadcnButton>
                     }
                 />
             </WorkspacePage>

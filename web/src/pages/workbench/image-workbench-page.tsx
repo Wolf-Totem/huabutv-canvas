@@ -1,4 +1,3 @@
-import { App, Button } from "antd";
 import { Clapperboard, Image as ImageIcon, RotateCcw } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -8,8 +7,7 @@ import { ImageSizePicker } from "@/components/image-size-picker";
 import { WorkspacePage } from "@/components/layout/workspace-page";
 import { ModelPicker } from "@/components/model-picker";
 import { SegmentedControl } from "@/components/ui/base/segmented-control/segmented-control";
-import { AntTooltip as Tooltip } from "@/components/ui/base/tooltip/ant-tooltip";
-import { AppModal } from "@/components/ui/product/app-modal/app-modal";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnSimpleTooltip, useShadcnFeedback } from "@/components/ui/shadcn";
 import { normalizeCanvasNodeMentionTokens, type CanvasResourceReference } from "@/lib/canvas/canvas-resource-references";
 import { audioUploadTitleFromFileName } from "@/lib/audio-upload-title";
 import { createClientUUID } from "@/lib/client-id";
@@ -29,6 +27,7 @@ import { cancelGenerationTask, createGenerationTask, queryGenerationTask, retryG
 import { capabilitySupportedModes, createWorkbenchTask, listWorkbenchTasks, listWorkbenchTools, resolveWorkbenchResourceURL, type WorkbenchKind, type WorkbenchPromptPreset, type WorkbenchReferenceSlot, type WorkbenchTool } from "@/services/api/workbench";
 import { useCreationPreferencesStore } from "@/stores/use-creation-preferences-store";
 import { logicalModelIDForConfig, modelDisplayName, modelOptionName, resolveModelChannel, resolveModelRequestConfig, selectableModelsByCapability, useConfigStore, useEffectiveConfig } from "@/stores/use-config-store";
+import { useGlobalConfigStore } from "@/stores/use-global-config-store";
 import { useUserStore } from "@/stores/use-user-store";
 
 import {
@@ -150,11 +149,12 @@ function mergeTaskUpdate(previous: GenerationTask | undefined, next: GenerationT
 }
 
 export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
-    const { message, modal } = App.useApp();
+    const { message, confirm } = useShadcnFeedback();
     const navigate = useNavigate();
     const config = useEffectiveConfig();
     const updateConfig = useConfigStore((state) => state.updateConfig);
     const isAiConfigReady = useConfigStore((state) => state.isAiConfigReady);
+    const globalDefaults = useGlobalConfigStore((state) => state.defaults);
     const features = useUserStore((state) => state.features);
     const creditsEnabled = features.creditsEnabled;
     const activeTaskLimit = useUserStore((state) => state.runtimeLimits.activeTaskLimit);
@@ -184,12 +184,12 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
     const rememberImageSettings = useCreationPreferencesStore((state) => state.rememberImageSettings);
     const rememberVideoSettings = useCreationPreferencesStore((state) => state.rememberVideoSettings);
     const [settingsReady, setSettingsReady] = useState(false);
-    const [ratio, setRatio] = useState(kind === "image" ? "1:1" : "16:9");
+    const [ratio, setRatio] = useState(() => (kind === "image" ? globalDefaults.aspectRatios[0] || "1:1" : globalDefaults.aspectRatios.includes("16:9") ? "16:9" : globalDefaults.aspectRatios[0] || "16:9"));
     const [quality, setQuality] = useState("auto");
     const [imageResolution, setImageResolution] = useState("auto");
     const [count, setCount] = useState(1);
     const [seconds, setSeconds] = useState("6");
-    const [videoQuality, setVideoQuality] = useState("720");
+    const [videoQuality, setVideoQuality] = useState(() => (globalDefaults.videoResolutions.find((r) => r.toLowerCase() === "720p") || globalDefaults.videoResolutions[0] || "720p").replace(/p$/i, ""));
 
     const [tasks, setTasks] = useState<GenerationTask[]>([]);
     const [tasksLoading, setTasksLoading] = useState(true);
@@ -1303,12 +1303,12 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
         cancelBatch: (batch) => {
             const active = batch.tasks.filter(isActiveWorkbenchTask);
             if (!active.length) return;
-            modal.confirm({
+            confirm({
                 title: `取消这组 ${active.length} 个未完成的任务？`,
                 content: "已完成的作品会保留；未完成的任务停止生成，费用按任务计费规则处理。",
                 okText: "取消任务",
                 cancelText: "返回",
-                okButtonProps: { danger: true },
+                danger: true,
                 onOk: async () => {
                     for (const task of active) await cancelTask(task, false);
                     message.success("已取消未完成的任务");
@@ -1493,11 +1493,11 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
                         ) : (
                             <strong className="wb-composer-title">{kind === "image" ? "商品图片" : "商品视频"}</strong>
                         )}
-                        <Tooltip title="清空场景、素材、描述和参数（作品不受影响）">
+                        <ShadcnSimpleTooltip title="清空场景、素材、描述和参数（作品不受影响）">
                             <button type="button" className="wb-icon-button" data-icon-only aria-label="重置创作面板" onClick={resetComposer}>
                                 <RotateCcw />
                             </button>
-                        </Tooltip>
+                        </ShadcnSimpleTooltip>
                     </header>
                     <div className="wb-composer-scroll">
                         <SceneSection kind={kind} tool={tool} quickTools={quickTools} loading={directoryLoading} error={directoryError} onOpenLibrary={() => setLibraryOpen(true)} onChoose={chooseTool} onRetry={() => loadDirectory()} />
@@ -1695,24 +1695,28 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
                 </Suspense>
             ) : null}
 
-            <AppModal
-                title="描述里已有内容"
+            <ShadcnDialog
                 open={Boolean(presetPending)}
-                onCancel={() => setPresetPending(null)}
-                footer={[
-                    <Button key="cancel" onClick={() => setPresetPending(null)}>
-                        返回
-                    </Button>,
-                    <Button key="append" onClick={() => applyPreset("append")}>
-                        追加到末尾
-                    </Button>,
-                    <Button key="replace" type="primary" onClick={() => applyPreset("replace")}>
-                        替换
-                    </Button>,
-                ]}
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen) setPresetPending(null);
+                }}
             >
-                {presetPending ? <p className="wb-modal-copy">将应用“{presetPending.name}”模板。可以替换当前描述，也可以追加到末尾。</p> : null}
-            </AppModal>
+                <ShadcnDialogContent className="max-w-md">
+                    <ShadcnDialogTitle className="text-base font-semibold">描述里已有内容</ShadcnDialogTitle>
+                    {presetPending ? <p className="wb-modal-copy mt-3 text-sm text-[var(--user-ink-muted)]">将应用“{presetPending.name}”模板。可以替换当前描述，也可以追加到末尾。</p> : null}
+                    <div className="mt-5 flex items-center justify-end gap-2">
+                        <ShadcnButton variant="outline" size="sm" onClick={() => setPresetPending(null)}>
+                            返回
+                        </ShadcnButton>
+                        <ShadcnButton variant="default" size="sm" onClick={() => applyPreset("append")}>
+                            追加到末尾
+                        </ShadcnButton>
+                        <ShadcnButton variant="primary" size="sm" onClick={() => applyPreset("replace")}>
+                            替换
+                        </ShadcnButton>
+                    </div>
+                </ShadcnDialogContent>
+            </ShadcnDialog>
         </WorkspacePage>
     );
 }

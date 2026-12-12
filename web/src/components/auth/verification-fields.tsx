@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { App, Button, Input } from "antd";
 import { useTranslation } from "react-i18next";
+import { ShadcnButton, ShadcnInput, useShadcnFeedback } from "@/components/ui/shadcn";
 import { startVerification, type VerificationDraft, type VerificationMethod, type VerificationPurpose } from "@/services/api/verification";
 
 // 字段不显示可见标签：占位文案说明填写内容，aria-label 提供无障碍名称。
@@ -20,7 +20,7 @@ export function VerificationFields({
     disabled?: boolean;
     password?: string;
 }) {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const { t } = useTranslation();
     const [sending, setSending] = useState(false);
     const [remaining, setRemaining] = useState(0);
@@ -64,27 +64,26 @@ export function VerificationFields({
         <div className="auth-form-fields">
             {/* 后端只接受中国大陆手机号，+86 是固定前缀，输入时可省略。 */}
             {sms && (
-                <Input
-                    size="large"
-                    className="auth-phone-input"
-                    prefix={
-                        <span className="auth-phone-prefix" aria-hidden>
-                            +86
-                        </span>
-                    }
-                    value={value.phone}
-                    onChange={(e) => changeTarget("phone", e.target.value)}
-                    autoComplete="tel"
-                    inputMode="tel"
-                    aria-label={t("auth.verification.phone")}
-                    placeholder={t("auth.verification.phonePlaceholder")}
-                    required
-                    disabled={disabled || sending}
-                />
+                <div className="relative flex w-full items-center">
+                    <span className="auth-phone-prefix pointer-events-none absolute left-3.5 text-sm font-medium text-muted-foreground" aria-hidden>
+                        +86
+                    </span>
+                    <ShadcnInput
+                        className="auth-phone-input h-11 pl-12"
+                        value={value.phone}
+                        onChange={(e) => changeTarget("phone", e.target.value)}
+                        autoComplete="tel"
+                        inputMode="tel"
+                        aria-label={t("auth.verification.phone")}
+                        placeholder={t("auth.verification.phonePlaceholder")}
+                        required
+                        disabled={disabled || sending}
+                    />
+                </div>
             )}
             {email && (
-                <Input
-                    size="large"
+                <ShadcnInput
+                    className="h-11"
                     type="email"
                     value={value.email}
                     onChange={(e) => changeTarget("email", e.target.value)}
@@ -96,8 +95,8 @@ export function VerificationFields({
                 />
             )}
             <div className="auth-code-row">
-                <Input
-                    size="large"
+                <ShadcnInput
+                    className="h-11"
                     // 双通道（sms_email）一次请求同时下发两种验证码，一个输入框同时填入两项。
                     value={method === "email" ? value.emailCode : value.smsCode}
                     onChange={(event) => {
@@ -111,9 +110,9 @@ export function VerificationFields({
                     placeholder={t("auth.verification.codePlaceholder")}
                     disabled={disabled || sending}
                 />
-                <Button className="auth-code-button" size="large" data-counting={counting ? "true" : "false"} loading={sending} disabled={disabled || sending || counting || !targetReady} onClick={() => void send()}>
+                <ShadcnButton variant="outline" size="lg" className="auth-code-button shrink-0" data-counting={counting ? "true" : "false"} loading={sending} disabled={disabled || sending || counting || !targetReady} onClick={() => void send()}>
                     {counting ? t("auth.verification.resendIn", { seconds: remaining }) : t("auth.verification.send")}
-                </Button>
+                </ShadcnButton>
             </div>
             {method === "sms_email" && <p className="auth-scene-muted m-0 text-xs leading-5">{t("auth.verification.dualHint")}</p>}
         </div>

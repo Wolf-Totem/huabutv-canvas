@@ -24,6 +24,9 @@
     --jm-accent-glow: rgba(6, 182, 212, 0.22);
     --jm-floating-bar-bg: rgba(12, 54, 66, 0.92);
     --jm-floating-bar-border: rgba(56, 224, 240, 0.34);
+    --user-ink: #111827;
+    --user-ink-muted: rgba(17, 24, 39, 0.68);
+    --user-ink-soft: rgba(17, 24, 39, 0.5);
 }
 
 .dark {
@@ -43,6 +46,9 @@
     --jm-accent-glow: rgba(6, 214, 232, 0.3);
     --jm-floating-bar-bg: rgba(11, 56, 66, 0.88);
     --jm-floating-bar-border: rgba(34, 229, 245, 0.36);
+    --user-ink: #f3f6fc;
+    --user-ink-muted: rgba(235, 242, 255, 0.72);
+    --user-ink-soft: rgba(214, 226, 245, 0.5);
 }
 
 /* ---------- 1. 用户工作台语义 Token 统一映射为即梦暗黑电影美学 ---------- */
@@ -347,27 +353,124 @@
 }
 
 /* ---------- 6. 图片 / 视频生成工作台（即梦式暗场沉浸画廊 + 圆角悬浮参数坞） ---------- */
-.dark .wb-shell {
+.app-user-workspace .wb-shell {
     background: var(--jm-bg);
     gap: 16px;
     padding: 14px 18px;
 }
 
-.dark .wb-composer,
-.dark .wb-panel {
+.app-user-workspace .wb-composer,
+.app-user-workspace .wb-panel {
     border-radius: 22px;
+    border: 1px solid var(--jm-border);
+    background: var(--jm-glass-composer);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 20px 52px -30px rgba(0, 0, 0, 0.55);
+}
+
+.app-user-workspace .wb-composer:focus-within {
+    border-color: rgba(6, 214, 232, 0.36);
+}
+
+.app-user-workspace .wb-gallery {
+    border-radius: 22px;
+    background: transparent;
+}
+
+.app-user-workspace .wb-tile,
+.app-user-workspace .wb-library-card {
+    border-radius: 16px;
+    border: 1px solid var(--jm-border);
+    background: var(--jm-surface);
+    overflow: hidden;
+    transition:
+        border-color 180ms ease,
+        transform 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.app-user-workspace .wb-tile:hover,
+.app-user-workspace .wb-library-card:hover {
+    border-color: rgba(6, 214, 232, 0.38);
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.65);
+}
+
+.app-user-workspace .wb-chip {
+    border-radius: 999px;
+    border: 1px solid var(--jm-border);
+    background: var(--jm-surface-elevated);
+    color: var(--user-ink-muted);
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        color 150ms ease;
+}
+
+.app-user-workspace .wb-chip:hover {
+    border-color: var(--jm-border-strong);
+    background: var(--jm-surface-hover);
+    color: var(--user-ink);
+}
+
+.app-user-workspace .wb-chip.is-active,
+.app-user-workspace .wb-chip[aria-pressed="true"] {
+    background: var(--jm-accent-soft);
+    border-color: rgba(6, 214, 232, 0.42);
+    color: var(--jm-accent);
+    font-weight: 600;
+}
+
+.app-user-workspace .wb-viewer-stage {
+    border-radius: 18px;
+    border: 1px solid var(--jm-border);
+    background: var(--jm-bg);
+}
+
+/* ---------- 7. 无限画布编辑壳层 & 素材库（纯黑微点阵 + 磨砂浮岛工具栏） ---------- */
+.dark .canvas-project-shell,
+.dark .canvas-stage-viewport {
+    background-color: #07090e;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+}
+
+.app-user-workspace .canvas-project-topbar,
+.app-user-workspace .canvas-floating-toolbar,
+.app-user-workspace .canvas-zoom-pill {
+    border-radius: 999px;
+    border: 1px solid var(--jm-border-strong);
+    background: var(--jm-glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 16px 38px -18px rgba(0, 0, 0, 0.55);
+}
+
+.app-user-workspace .assets-library-page .assets-collection-sidebar,
+.app-user-workspace .assets-library-page .assets-batch-bar {
+    border-radius: 18px;
     border: 1px solid var(--jm-border);
     background: var(--jm-surface);
 }
 
-.dark .wb-chip.is-active,
-.dark .wb-chip[aria-pressed="true"] {
-    background: var(--jm-accent-soft);
-    border-color: rgba(6, 214, 232, 0.42);
-    color: #67f1fc;
+.app-user-workspace .assets-library-page .asset-collection-card {
+    border-radius: 16px;
+    border: 1px solid var(--jm-border);
+    background: var(--jm-surface);
+    transition:
+        border-color 180ms ease,
+        transform 180ms ease,
+        box-shadow 180ms ease;
 }
 
-/* ---------- 7. 登录与注册场景（对标即梦双栏大圆角卡片） ---------- */
+.app-user-workspace .assets-library-page .asset-collection-card:hover {
+    border-color: rgba(6, 214, 232, 0.34);
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.58);
+}
+
+/* ---------- 8. 登录与注册场景 & 双栏登录弹窗（对标即梦双栏大圆角卡片） ---------- */
 .dark .auth-scene {
     background: #06080d;
 }
@@ -376,4 +479,16 @@
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: rgba(9, 11, 16, 0.52);
     color: #f8fafc;
+}
+
+.jm-auth-dialog {
+    border-radius: 24px;
+    border: 1px solid var(--jm-border-strong);
+    background: var(--jm-surface);
+    box-shadow: 0 32px 84px -26px rgba(0, 0, 0, 0.72);
+}
+
+.jm-auth-dialog-aside {
+    background: radial-gradient(85% 65% at 15% 15%, rgba(6, 214, 232, 0.18), transparent 72%), radial-gradient(70% 60% at 90% 90%, rgba(59, 130, 246, 0.16), transparent 70%), var(--jm-rail-bg);
+    border-right: 1px solid var(--jm-border);
 }

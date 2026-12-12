@@ -1,0 +1,277 @@
+/* ==========================================================================
+   HuabuTV Canvas · 管理后台视觉升级与信息架构重塑样式（严格零样式强制覆盖）
+   设计目标：
+   1. 延续前台深邃暗黑/清爽亮白双主题的科技克制感（青蓝点缀 + 清晰分层）；
+   2. 6 大运营域侧栏导航（概览 / 模型 / 账务 / 内容 / 生态 / 配置）带分组计数与一键折叠；
+   3. 保持所有既有 --admin-* 基础 Token 独立隔离，不污染前台皮肤。
+   ========================================================================== */
+
+[data-admin-root] .admin-sidebar {
+    border-right: 1px solid var(--admin-border);
+    background: var(--admin-sidebar);
+}
+
+/* 顶部品牌标识区：展示当前站点品牌 + 控制台徽章 */
+[data-admin-root] .admin-sidebar-identity {
+    display: flex;
+    min-height: 58px;
+    align-items: center;
+    padding: 10px 10px 8px;
+    border-bottom: 1px solid var(--admin-divider);
+}
+
+[data-admin-root] .admin-sidebar-brand-button {
+    justify-content: flex-start;
+    padding: 6px 8px;
+    border-radius: 10px;
+}
+
+[data-admin-root] .admin-sidebar-brand-button.is-collapsed {
+    justify-content: center;
+    padding: 6px 0;
+}
+
+[data-admin-root] .admin-sidebar-console-badge {
+    margin-left: auto;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--admin-accent-cyan-border);
+    background: var(--admin-accent-cyan-soft);
+    color: var(--admin-accent-cyan);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+}
+
+/* 侧栏快速展开/收起工具条 */
+[data-admin-root] .admin-nav-rail-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px 2px;
+    font-size: 11px;
+    color: var(--admin-text-muted);
+}
+
+[data-admin-root] .admin-nav-rail-toggle-all {
+    border: 0;
+    background: transparent;
+    color: var(--admin-text-muted);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition:
+        background-color var(--admin-motion),
+        color var(--admin-motion);
+}
+
+[data-admin-root] .admin-nav-rail-toggle-all:hover {
+    background: var(--admin-nav-hover);
+    color: var(--admin-text);
+}
+
+/* 六大分类折叠组标题与计数胶囊 */
+[data-admin-root] .admin-sidebar-nav.is-tree {
+    padding: 8px 10px 16px;
+}
+
+[data-admin-root] .admin-sidebar-nav.is-tree .admin-nav-group + .admin-nav-group {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--admin-divider);
+}
+
+[data-admin-root] .admin-nav-group-toggle {
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--admin-text-secondary);
+}
+
+[data-admin-root] .admin-nav-group-toggle-main {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 7px;
+}
+
+[data-admin-root] .admin-nav-group-icon {
+    display: grid;
+    place-items: center;
+    color: var(--admin-text-muted);
+    transition: color var(--admin-motion);
+}
+
+[data-admin-root] .admin-nav-group.is-current .admin-nav-group-toggle {
+    color: var(--admin-text);
+}
+
+[data-admin-root] .admin-nav-group.is-current .admin-nav-group-icon {
+    color: var(--admin-accent-cyan);
+}
+
+[data-admin-root] .admin-nav-group-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+[data-admin-root] .admin-nav-group-count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--admin-surface-2);
+    color: var(--admin-text-muted);
+    font-size: 10px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+[data-admin-root] .admin-nav-group.is-current .admin-nav-group-count {
+    background: var(--admin-accent-cyan-soft);
+    color: var(--admin-accent-cyan);
+}
+
+/* 侧栏导航项：圆润选中胶囊 + 青蓝高亮点缀 */
+[data-admin-root] .admin-nav-link {
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 9px;
+    gap: 9px;
+    font-size: 13px;
+}
+
+[data-admin-root] .admin-nav-link.is-active {
+    background: var(--admin-accent-cyan-soft);
+    color: var(--admin-accent-cyan);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--admin-accent-cyan-border);
+}
+
+[data-admin-root] .admin-nav-link.is-active svg {
+    color: var(--admin-accent-cyan);
+}
+
+[data-admin-root] .admin-sidebar-footer {
+    border-top: 1px solid var(--admin-divider);
+    padding: 10px;
+}
+
+/* 顶部页面头部与面包屑胶囊 */
+[data-admin-root] .admin-page-frame {
+    padding: 16px 24px 20px;
+}
+
+[data-admin-root] .admin-page-header {
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--admin-divider);
+}
+
+[data-admin-root] .admin-page-location {
+    align-items: center;
+}
+
+[data-admin-root] .admin-page-location-section {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--admin-surface-2);
+    color: var(--admin-text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+[data-admin-root] .admin-page-title {
+    font-size: 17px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+}
+
+[data-admin-root] .admin-density-toggle,
+[data-admin-root] .admin-page-theme-toggle {
+    border: 1px solid var(--admin-border);
+    background: var(--admin-surface);
+    border-radius: 8px;
+    transition:
+        border-color var(--admin-motion),
+        background-color var(--admin-motion),
+        color var(--admin-motion);
+}
+
+[data-admin-root] .admin-density-toggle:hover,
+[data-admin-root] .admin-page-theme-toggle:hover {
+    border-color: var(--admin-border-strong);
+    background: var(--admin-surface-2);
+}
+
+/* 统计卡片与设置分区卡片层次升级 */
+[data-admin-root] .admin-stat-tile {
+    border-radius: 12px;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-surface);
+    padding: 16px 18px;
+    box-shadow: var(--admin-card-shadow-soft);
+    transition:
+        border-color var(--admin-motion),
+        transform var(--admin-motion);
+}
+
+[data-admin-root] .admin-stat-tile:hover {
+    border-color: var(--admin-border-strong);
+}
+
+[data-admin-root] .admin-stat-tile-label {
+    font-size: 12px;
+    color: var(--admin-text-muted);
+    font-weight: 500;
+}
+
+[data-admin-root] .admin-stat-tile-value {
+    margin-top: 6px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    color: var(--admin-text);
+}
+
+[data-admin-root] .admin-settings-section,
+[data-admin-root] .admin-card {
+    border-radius: 12px;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-surface);
+    box-shadow: var(--admin-card-shadow-soft);
+}
+
+[data-admin-root] .admin-data-table .ant-table-wrapper {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-surface);
+}
+
+/* 移动端导航下拉菜单面板 */
+.admin-mobile-dropdown-content {
+    width: min(300px, calc(100vw - 24px));
+    max-height: min(70vh, 520px);
+    overflow-y: auto;
+    padding: 6px;
+}
+
+.admin-mobile-dropdown-group-label {
+    padding: 6px 10px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--admin-text-muted);
+    letter-spacing: 0.02em;
+}

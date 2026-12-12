@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { fetchGlobalConfigBootstrap, type GlobalConfigBootstrap, type GlobalConfigDefaults } from "@/services/api/global-config";
 import type { AuthSettings } from "@/services/api/auth";
 import { commitPublicAppearance } from "@/stores/use-appearance-store";
+import { hydrateAuthSettingsFromBootstrap } from "@/stores/use-auth-settings-store";
 import { defaultFeatureAvailability, useUserStore, type FeatureAvailability, type RuntimeLimits } from "@/stores/use-user-store";
 import { DEFAULT_DRAWING_ENGINE, type CanvasDrawingEngineSetting } from "@/lib/canvas/canvas-drawing-engine";
 
@@ -47,6 +48,9 @@ export const useGlobalConfigStore = create<GlobalConfigStoreState>((set, get) =>
     applyBootstrap(data, etag) {
         if (data.appearance) {
             commitPublicAppearance(data.appearance);
+        }
+        if (data.auth) {
+            hydrateAuthSettingsFromBootstrap(data.auth);
         }
         const userStore = useUserStore.getState();
         if (data.features) userStore.setFeatures(data.features);

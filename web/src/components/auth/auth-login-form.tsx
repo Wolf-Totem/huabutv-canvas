@@ -1,7 +1,8 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { App, Button, Checkbox, Divider, Input } from "antd";
 import { Info, TriangleAlert, MessageCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { ShadcnButton, ShadcnCheckbox, ShadcnInput, ShadcnPasswordInput, useShadcnFeedback } from "@/components/ui/shadcn";
 
 import { VerificationFields } from "@/components/auth/verification-fields";
 import { TurnstileWidget } from "@/components/auth/turnstile-widget";
@@ -30,7 +31,7 @@ type PendingRegistration = { accountKind: "username" | "email" };
  * 表单原地补齐注册所需信息（确认密码、邮箱或验证码、服务协议）后创建账号并登录。
  */
 export function AuthLoginForm({ settings, settingsFailed, onReloadSettings, next, onAuthenticated, onViewChange }: AuthFormProps & { settingsFailed: boolean; onReloadSettings: () => void }) {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const { t } = useTranslation();
     const tabsId = useId();
     const [username, setUsername] = useState("");
@@ -204,12 +205,13 @@ export function AuthLoginForm({ settings, settingsFailed, onReloadSettings, next
                         {t("auth.login.registrationSessionPending")}
                     </span>
                 </AuthNotice>
-                <Button type="primary" htmlType="submit" size="large" block loading={submitting} disabled={submitting}>
+                <ShadcnButton variant="primary" type="submit" size="lg" className="w-full" loading={submitting} disabled={submitting}>
                     {t("auth.login.retrySession")}
-                </Button>
-                <Button
-                    size="large"
-                    block
+                </ShadcnButton>
+                <ShadcnButton
+                    variant="outline"
+                    size="lg"
+                    className="w-full"
                     disabled={submitting}
                     onClick={() => {
                         cancelRegistration();
@@ -217,7 +219,7 @@ export function AuthLoginForm({ settings, settingsFailed, onReloadSettings, next
                     }}
                 >
                     {t("auth.register.toLogin")}
-                </Button>
+                </ShadcnButton>
             </form>
         );
     }
@@ -267,8 +269,8 @@ export function AuthLoginForm({ settings, settingsFailed, onReloadSettings, next
             <div {...(!pending && methods.length > 1 ? { role: "tabpanel", id: authTabPanelId(tabsId), "aria-labelledby": authTabId(tabsId, method) } : {})} className="auth-form-fields">
                 {method === "password" ? (
                     <>
-                        <Input
-                            size="large"
+                        <ShadcnInput
+                            className="h-11"
                             value={username}
                             onChange={(event) => setUsername(event.target.value)}
                             aria-label={t("auth.login.account")}
@@ -278,8 +280,8 @@ export function AuthLoginForm({ settings, settingsFailed, onReloadSettings, next
                             // 进入补充注册后账号锁定，改账号需要点「修改账号」回到登录。
                             readOnly={Boolean(pending)}
                         />
-                        <Input.Password
-                            size="large"
+                        <ShadcnPasswordInput
+                            className="h-11"
                             value={password}
                             onChange={(event) => setPassword(event.target.value)}
                             aria-label={t("auth.login.passwordLabel")}
@@ -289,8 +291,8 @@ export function AuthLoginForm({ settings, settingsFailed, onReloadSettings, next
                         />
                         {pending ? (
                             <>
-                                <Input.Password
-                                    size="large"
+                                <ShadcnPasswordInput
+                                    className="h-11"
                                     value={confirmPassword}
                                     onChange={(event) => setConfirmPassword(event.target.value)}
                                     aria-label={t("auth.register.confirmPassword")}
@@ -300,8 +302,8 @@ export function AuthLoginForm({ settings, settingsFailed, onReloadSettings, next
                                     autoFocus
                                 />
                                 {showEmailField ? (
-                                    <Input
-                                        size="large"
+                                    <ShadcnInput
+                                        className="h-11"
                                         type="email"
                                         value={email}
                                         onChange={(event) => setEmail(event.target.value)}
@@ -341,38 +343,46 @@ export function AuthLoginForm({ settings, settingsFailed, onReloadSettings, next
             {turnstileRequired ? <TurnstileWidget siteKey={settings?.turnstileSiteKey ?? ""} resetKey={turnstileResetKey} onToken={setTurnstileToken} /> : null}
             {showAgreement ? (
                 <div className="auth-agreement-row" data-accepted={agreementAccepted ? "true" : "false"}>
-                    <Checkbox checked={agreementAccepted} onChange={(event) => setAgreementAccepted(event.target.checked)}>
+                    <ShadcnCheckbox checked={agreementAccepted} onCheckedChange={setAgreementAccepted}>
                         <span className="auth-agreement-label">{pending ? t("auth.register.agree") : t("auth.login.agreeForSignup")}</span>
-                    </Checkbox>
+                    </ShadcnCheckbox>
                     <button type="button" className="auth-agreement-link" onClick={() => setAgreementOpen(true)}>
                         《{agreement.title}》
                     </button>
                 </div>
             ) : null}
-            <Button type="primary" htmlType="submit" size="large" block loading={submitting} disabled={registrationBlocked || retryCountdown > 0 || (Boolean(pending) && !agreementAccepted) || (turnstileRequired && !turnstileToken)}>
+            <ShadcnButton variant="primary" type="submit" size="lg" className="w-full" loading={submitting} disabled={registrationBlocked || retryCountdown > 0 || (Boolean(pending) && !agreementAccepted) || (turnstileRequired && !turnstileToken)}>
                 {retryCountdown > 0 ? t("auth.register.retryIn", { seconds: retryCountdown }) : pending ? t("auth.login.createAndLogin") : canRegister && method === "password" ? t("auth.login.submitOrRegister") : t("auth.login.submit")}
-            </Button>
+            </ShadcnButton>
             {!pending && canRegister && method === "password" ? <p className="auth-form-switch">{t("auth.login.autoRegisterHint")}</p> : null}
             {showLinuxDO || showOIDC || showWechat ? (
                 <>
-                    <Divider plain className="auth-scene-divider auth-form-divider">
-                        {t("common.or")}
-                    </Divider>
+                    <div className="auth-scene-divider auth-form-divider my-3 flex items-center gap-3 text-xs text-muted-foreground">
+                        <span className="h-px flex-1 bg-border" />
+                        <span>{t("common.or")}</span>
+                        <span className="h-px flex-1 bg-border" />
+                    </div>
                     {/* 新 Linux.do 账号同样需要同意协议：勾选后才携带同意标志，否则只能登录已绑定账号。 */}
                     {showLinuxDO ? (
-                        <Button size="large" block icon={<LinuxDOIcon />} href={linuxDOLoginURL(next, agreementAccepted || undefined)}>
-                            {t("auth.login.linuxdo")}
-                        </Button>
+                        <ShadcnButton variant="outline" size="lg" className="w-full" asChild>
+                            <a href={linuxDOLoginURL(next, agreementAccepted || undefined)}>
+                                <LinuxDOIcon />
+                                <span>{t("auth.login.linuxdo")}</span>
+                            </a>
+                        </ShadcnButton>
                     ) : null}
                     {showOIDC ? (
-                        <Button size="large" block href={oidcLoginURL(next, agreementAccepted)}>
-                            {t("auth.login.oidc")}
-                        </Button>
+                        <ShadcnButton variant="outline" size="lg" className="w-full" asChild>
+                            <a href={oidcLoginURL(next, agreementAccepted)}>{t("auth.login.oidc")}</a>
+                        </ShadcnButton>
                     ) : null}
                     {showWechat ? (
-                        <Button size="large" block icon={<MessageCircle className="size-4" aria-hidden="true" />} href={wechatLoginURL(next, agreementAccepted)}>
-                            {t("auth.login.wechat", { defaultValue: "使用微信登录" })}
-                        </Button>
+                        <ShadcnButton variant="outline" size="lg" className="w-full" asChild>
+                            <a href={wechatLoginURL(next, agreementAccepted)}>
+                                <MessageCircle className="size-4" aria-hidden="true" />
+                                <span>{t("auth.login.wechat", { defaultValue: "使用微信登录" })}</span>
+                            </a>
+                        </ShadcnButton>
                     ) : null}
                 </>
             ) : null}

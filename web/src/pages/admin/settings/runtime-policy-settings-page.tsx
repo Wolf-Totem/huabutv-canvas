@@ -5,6 +5,7 @@ import { useBlocker } from "react-router";
 
 import { cn } from "@/lib/utils";
 import { getAdminRuntimePolicySetting, getAdminSelfUseRuntimePolicy, resetAdminRuntimePolicySetting, updateAdminRuntimePolicySetting, type RuntimePolicySetting } from "@/services/api/auth";
+import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import { useAdminContext } from "../admin-context";
 import { AdminPageFrame } from "../components/admin-shell";
 import { AdminStatTile, AdminStatusBadge, SettingsSectionCard } from "../components/admin-ui";
@@ -391,6 +392,7 @@ export default function RuntimePolicySettingsPage() {
             setSavedSetting(value);
             setDraft(nextDraft);
             form.setFieldsValue(nextDraft);
+            void refreshGlobalConfigBootstrap();
             message.success("资源与策略已保存并即时生效");
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : "保存资源与策略失败";

@@ -3,10 +3,10 @@ import { migrateCanvasNodeModel } from "@/lib/canvas/migrate-canvas-node-model";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { App, Button, Dropdown, Modal } from "antd";
 import { Select } from "@/components/ui/base/select";
 import { ArrowDownAZ, Clock3, Download, FileUp, History, ListFilter, LoaderCircle, Plus, SlidersHorizontal } from "lucide-react";
 import { ListSearchInput } from "@/components/ui/base/list-search-input";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, ShadcnDropdownMenuTrigger, useShadcnFeedback } from "@/components/ui/shadcn";
 
 import { CollectionGrid, PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { CollectionToolbar } from "@/components/layout/collection-toolbar";
@@ -39,7 +39,7 @@ import { trackSiteTrafficAction } from "@/services/site-traffic";
 const CanvasDeleteProjectsDialog = lazy(() => import("@/components/canvas/canvas-delete-projects-dialog").then((module) => ({ default: module.CanvasDeleteProjectsDialog })));
 
 export default function CanvasPage() {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const brandName = useAppearanceStore((state) => state.appearance.brandName);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
@@ -185,7 +185,7 @@ export default function CanvasPage() {
     };
     const importCanvas = async (file?: File) => {
         if (!file) return;
-        const hideLoading = message.loading({ content: "正在解压并准备导入画布...", duration: 0 });
+        message.info("正在解压并准备导入画布...");
         try {
             const zip = await readZip(file);
             const projectFile = zip.get("projects.json");
@@ -201,7 +201,6 @@ export default function CanvasPage() {
             const remoteSyncEnabled = hasRemoteUserDataSyncSession();
             // 源画布所属项目可能属于其他账号或已被删除，项目素材关联会直接拒绝；不属于当前账号时按自由画布导入。
             const ownedProjectIds = !workspaceTeamId && remoteSyncEnabled && data.projects.some((item) => item.project?.projectId) ? new Set((await listProjects()).projects.map(({ project }) => project.id)) : new Set<string>();
-            hideLoading();
             let remoteSyncWarning: unknown;
 
             for (const item of data.projects) {
@@ -426,7 +425,6 @@ export default function CanvasPage() {
                 message.success(remoteSyncEnabled ? `已导入 ${data.projects.length} 个画布并完成云端同步` : `已导入 ${data.projects.length} 个画布并保存到本地`);
             }
         } catch (error) {
-            hideLoading();
             console.error("导入画布失败", error);
             message.error(error instanceof Error ? `导入失败：${error.message}` : "导入失败，请选择有效的画布压缩包");
         } finally {
@@ -456,12 +454,14 @@ export default function CanvasPage() {
                     meta={<span className="app-projects-header-meta">{totalProjects} 个</span>}
                     actions={
                         <div className="collection-header-actions">
-                            <Button type="primary" disabled={!hydrated} icon={<Plus />} onClick={createAndEnter}>
-                                新建画布
-                            </Button>
-                            <Button disabled={!hydrated} icon={<FileUp />} onClick={() => inputRef.current?.click()}>
-                                导入
-                            </Button>
+                            <ShadcnButton variant="primary" disabled={!hydrated} onClick={createAndEnter}>
+                                <Plus className="size-4" />
+                                <span>新建画布</span>
+                            </ShadcnButton>
+                            <ShadcnButton variant="outline" disabled={!hydrated} onClick={() => inputRef.current?.click()}>
+                                <FileUp className="size-4" />
+                                <span>导入</span>
+                            </ShadcnButton>
                         </div>
                     }
                 />
@@ -475,24 +475,46 @@ export default function CanvasPage() {
                         setSort("updated");
                     }}
                     trailing={
-                        <Button type="text" icon={<History />} onClick={() => setHistoryOpen(true)}>
-                            创作历史
-                        </Button>
+                        <ShadcnButton variant="ghost" size="sm" onClick={() => setHistoryOpen(true)}>
+                            <History className="size-4" />
+                            <span>创作历史</span>
+                        </ShadcnButton>
                     }
                 >
                     <ListSearchInput value={keyword} placeholder="搜索画布" aria-label="搜索画布" onValueChange={setKeyword} />
                     {!workspaceTeamId && (
-                        <Dropdown trigger={["click"]} placement="bottomLeft" menu={{ items: projectFilterItems, selectedKeys: [projectFilter], onClick: ({ key }) => setProjectFilter(String(key)) }}>
-                            <Button icon={<SlidersHorizontal />} aria-label="按所属项目筛选">
-                                {projectFilterLabel}
-                            </Button>
-                        </Dropdown>
+                        <ShadcnDropdownMenu>
+                            <ShadcnDropdownMenuTrigger asChild>
+                                <ShadcnButton variant="outline" size="sm" aria-label="按所属项目筛选">
+                                    <SlidersHorizontal className="size-3.5" />
+                                    <span>{projectFilterLabel}</span>
+                                </ShadcnButton>
+                            </ShadcnDropdownMenuTrigger>
+                            <ShadcnDropdownMenuContent align="start">
+                                {projectFilterItems.map((item) => (
+                                    <ShadcnDropdownMenuItem key={item.key} onSelect={() => setProjectFilter(String(item.key))}>
+                                        {item.label}
+                                    </ShadcnDropdownMenuItem>
+                                ))}
+                            </ShadcnDropdownMenuContent>
+                        </ShadcnDropdownMenu>
                     )}
-                    <Dropdown trigger={["click"]} placement="bottomLeft" menu={{ items: sortItems, selectedKeys: [sort], onClick: ({ key }) => setSort(key as typeof sort) }}>
-                        <Button icon={sort === "updated" ? <Clock3 /> : sort === "name" ? <ArrowDownAZ /> : <ListFilter />} aria-label="画布排序">
-                            {sortLabel}
-                        </Button>
-                    </Dropdown>
+                    <ShadcnDropdownMenu>
+                        <ShadcnDropdownMenuTrigger asChild>
+                            <ShadcnButton variant="outline" size="sm" aria-label="画布排序">
+                                {sort === "updated" ? <Clock3 className="size-3.5" /> : sort === "name" ? <ArrowDownAZ className="size-3.5" /> : <ListFilter className="size-3.5" />}
+                                <span>{sortLabel}</span>
+                            </ShadcnButton>
+                        </ShadcnDropdownMenuTrigger>
+                        <ShadcnDropdownMenuContent align="start">
+                            {sortItems.map((item) => (
+                                <ShadcnDropdownMenuItem key={item.key} onSelect={() => setSort(item.key as typeof sort)}>
+                                    {item.icon}
+                                    <span>{item.label}</span>
+                                </ShadcnDropdownMenuItem>
+                            ))}
+                        </ShadcnDropdownMenuContent>
+                    </ShadcnDropdownMenu>
                 </CollectionToolbar>
             </div>
 
@@ -501,8 +523,9 @@ export default function CanvasPage() {
                     <div className="collection-selection-bar">
                         <strong className="mr-auto font-medium">已选 {selectedIds.length} 个画布</strong>
                         {!workspaceTeamId && (
-                            <Button
-                                size="small"
+                            <ShadcnButton
+                                size="xs"
+                                variant="outline"
                                 disabled={!hydrated || projectQuery.isLoading}
                                 onClick={() => {
                                     setAssociationProjectId(selectedProjects[0]?.projectId || "");
@@ -510,11 +533,12 @@ export default function CanvasPage() {
                                 }}
                             >
                                 加入项目
-                            </Button>
+                            </ShadcnButton>
                         )}
                         {selectedProjects.some((project) => project.projectId) ? (
-                            <Button
-                                size="small"
+                            <ShadcnButton
+                                size="xs"
+                                variant="outline"
                                 disabled={!hydrated}
                                 onClick={() => {
                                     setAssociationProjectId("");
@@ -522,14 +546,15 @@ export default function CanvasPage() {
                                 }}
                             >
                                 移出项目
-                            </Button>
+                            </ShadcnButton>
                         ) : null}
-                        <Button size="small" disabled={!hydrated} icon={<Download className="size-3.5" />} onClick={() => void exportSelected()}>
-                            导出
-                        </Button>
-                        <Button size="small" danger disabled={!hydrated} onClick={() => setDeleteIds(selectedIds)}>
+                        <ShadcnButton size="xs" variant="outline" disabled={!hydrated} onClick={() => void exportSelected()}>
+                            <Download className="size-3.5" />
+                            <span>导出</span>
+                        </ShadcnButton>
+                        <ShadcnButton size="xs" variant="destructive" disabled={!hydrated} onClick={() => setDeleteIds(selectedIds)}>
                             删除
-                        </Button>
+                        </ShadcnButton>
                     </div>
                 ) : null}
 
@@ -572,9 +597,10 @@ export default function CanvasPage() {
                         title="让第一个想法落在画布上"
                         description="图片、分镜和灵感，都可以在这里自由组织。"
                         action={
-                            <Button type="primary" icon={<Plus />} disabled={!hydrated} title={hydrated ? undefined : "正在恢复本地画布，完成后可新建"} onClick={createAndEnter}>
-                                新建画布
-                            </Button>
+                            <ShadcnButton variant="primary" disabled={!hydrated} title={hydrated ? undefined : "正在恢复本地画布，完成后可新建"} onClick={createAndEnter}>
+                                <Plus className="size-4" />
+                                <span>新建画布</span>
+                            </ShadcnButton>
                         }
                     />
                 )}
@@ -582,7 +608,9 @@ export default function CanvasPage() {
                 {hydrated && visibleProjects.length && (hasMore || libraryQuery.isFetchNextPageError) ? (
                     <div ref={loadMoreRef} className="library-load-more" aria-live="polite" aria-busy={libraryQuery.isFetchingNextPage}>
                         {libraryQuery.isFetchNextPageError ? (
-                            <Button onClick={() => void libraryQuery.fetchNextPage()}>加载失败，重试</Button>
+                            <ShadcnButton variant="outline" size="sm" onClick={() => void libraryQuery.fetchNextPage()}>
+                                加载失败，重试
+                            </ShadcnButton>
                         ) : libraryQuery.isFetchingNextPage ? (
                             <LoaderCircle className="size-4 animate-spin" role="img" aria-label="正在加载更多画布" />
                         ) : null}
@@ -591,24 +619,27 @@ export default function CanvasPage() {
             </div>
 
             <input ref={inputRef} type="file" accept="application/zip,.zip" className="hidden" onChange={(event) => void importCanvas(event.target.files?.[0])} />
-            <Modal
-                title="加入项目"
-                open={associationOpen}
-                okText="保存关联"
-                cancelText="取消"
-                okButtonProps={{ disabled: !associationProjectId, loading: projectQuery.isFetching }}
-                onCancel={() => setAssociationOpen(false)}
-                onOk={() => void associateSelected()}
-            >
-                <p className="mb-3 text-sm text-foreground/60">选中的画布会保留原有节点和本地媒体，只增加项目关联。</p>
-                <Select
-                    className="w-full"
-                    value={associationProjectId || undefined}
-                    placeholder="选择项目"
-                    options={(projectQuery.data?.projects || []).map((item) => ({ label: item.project.name, value: item.project.id }))}
-                    onChange={setAssociationProjectId}
-                />
-            </Modal>
+            <ShadcnDialog open={associationOpen} onOpenChange={setAssociationOpen}>
+                <ShadcnDialogContent className="max-w-md">
+                    <ShadcnDialogTitle className="text-base font-semibold">加入项目</ShadcnDialogTitle>
+                    <p className="mt-2 mb-3 text-sm text-[var(--user-ink-muted)]">选中的画布会保留原有节点和本地媒体，只增加项目关联。</p>
+                    <Select
+                        className="w-full"
+                        value={associationProjectId || undefined}
+                        placeholder="选择项目"
+                        options={(projectQuery.data?.projects || []).map((item) => ({ label: item.project.name, value: item.project.id }))}
+                        onChange={setAssociationProjectId}
+                    />
+                    <div className="mt-5 flex items-center justify-end gap-2">
+                        <ShadcnButton variant="outline" size="sm" onClick={() => setAssociationOpen(false)}>
+                            取消
+                        </ShadcnButton>
+                        <ShadcnButton variant="primary" size="sm" disabled={!associationProjectId} loading={projectQuery.isFetching} onClick={() => void associateSelected()}>
+                            保存关联
+                        </ShadcnButton>
+                    </div>
+                </ShadcnDialogContent>
+            </ShadcnDialog>
             <CanvasHistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} />
             {deleteDialogOpen ? (
                 <Suspense fallback={null}>

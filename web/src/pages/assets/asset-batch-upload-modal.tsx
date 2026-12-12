@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { App, Button, Modal, Progress } from "antd";
 import { useTranslation } from "react-i18next";
 import { StatusBadge } from "@/components/ui/base/badges";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, useShadcnFeedback } from "@/components/ui/shadcn";
 import { FileImage, UploadCloud, X } from "lucide-react";
 
 import { ASSET_ASSIGNABLE_CATEGORY_OPTIONS, type AssetCategory } from "@/lib/asset-category";
@@ -13,8 +13,16 @@ import { Select } from "@/components/ui/base/select";
 
 type BatchItem = { id: string; file: File; status: "queued" | "uploading" | "done" | "error"; error?: string; percent?: number };
 
+function Progress({ percent }: { percent: number }) {
+    return (
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--jm-surface-hover)]" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded-full bg-[var(--jm-accent)] transition-all" style={{ width: `${percent}%` }} />
+        </div>
+    );
+}
+
 export function AssetBatchUploadModal({ open, defaultFolderId, folders, onClose, onComplete }: { open: boolean; defaultFolderId: string; folders: AssetFolder[]; onClose: () => void; onComplete: () => Promise<void> }) {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const { t } = useTranslation();
     const addAsset = useAssetStore((state) => state.addAsset);
     const [items, setItems] = useState<BatchItem[]>([]);
@@ -130,145 +138,154 @@ export function AssetBatchUploadModal({ open, defaultFolderId, folders, onClose,
     };
 
     return (
-        <Modal className="library-modal library-batch-upload-modal" title={t("library.assets.batch.title")} open={open} onCancel={close} footer={null} destroyOnHidden>
-            <div className="space-y-4">
-                <div className="grid gap-3 sm:grid-cols-3">
-                    <label className="text-xs font-medium text-foreground/65">
-                        {t("library.assets.batch.category")}
-                        <Select
-                            className="mt-1 w-full"
-                            value={category}
-                            options={ASSET_ASSIGNABLE_CATEGORY_OPTIONS}
-                            disabled={uploading}
-                            onChange={(value) => {
-                                if (!uploadingRef.current) setCategory(value);
-                            }}
-                        />
-                    </label>
-                    <label className="text-xs font-medium text-foreground/65">
-                        {t("library.assets.batch.folder")}
-                        <Select
-                            className="mt-1 w-full"
-                            value={folderId}
-                            options={folderOptions}
-                            disabled={uploading}
-                            onChange={(value) => {
-                                if (!uploadingRef.current) setFolderId(value);
-                            }}
-                        />
-                    </label>
-                    <label className="text-xs font-medium text-foreground/65">
-                        {t("library.assets.batch.tags")}
-                        <Select
-                            mode="tags"
-                            className="mt-1 w-full"
-                            value={tags}
-                            tokenSeparators={[",", "，"]}
-                            disabled={uploading}
-                            onChange={(value) => {
-                                if (!uploadingRef.current) setTags(value);
-                            }}
-                            placeholder={t("library.assets.batch.tagsPlaceholder")}
-                        />
-                    </label>
-                </div>
-                <button
-                    type="button"
-                    className={dragging ? "batch-upload-dropzone is-dragging" : "batch-upload-dropzone"}
-                    disabled={uploading}
-                    onClick={() => {
-                        if (!uploadingRef.current) inputRef.current?.click();
-                    }}
-                    onDragEnter={(event) => {
-                        event.preventDefault();
-                        if (!uploadingRef.current) setDragging(true);
-                    }}
-                    onDragOver={(event) => {
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = uploadingRef.current ? "none" : "copy";
-                    }}
-                    onDragLeave={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
-                    }}
-                    onDrop={(event) => {
-                        event.preventDefault();
-                        setDragging(false);
-                        chooseFiles(Array.from(event.dataTransfer.files));
-                    }}
-                >
-                    <UploadCloud className="size-7" />
-                    <strong>{t("library.assets.batch.chooseTitle")}</strong>
-                    <span>{t("library.assets.batch.chooseHint")}</span>
-                </button>
-                <input
-                    ref={inputRef}
-                    type="file"
-                    hidden
-                    accept="image/*"
-                    multiple
-                    disabled={uploading}
-                    onChange={(event) => {
-                        chooseFiles(Array.from(event.target.files || []));
-                        event.currentTarget.value = "";
-                    }}
-                />
-                {hasFiles ? (
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between text-xs text-foreground/55">
-                            <span>{t("library.assets.batch.summary", { total: items.length, done: doneCount })}</span>
-                            <button type="button" className="text-foreground/45 hover:text-foreground" onClick={() => setItems([])} disabled={uploading}>
-                                {t("library.assets.batch.clear")}
-                            </button>
-                        </div>
-                        <div className="batch-upload-list">
-                            {items.map((item) => (
-                                <div key={item.id} className="batch-upload-item">
-                                    <FileImage className="size-4 shrink-0 text-foreground/45" />
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate" title={item.file.name}>
-                                            {item.file.name}
-                                        </span>
-                                        {item.status === "error" && item.error ? (
-                                            <span className="block truncate text-[var(--fs-label)] text-red-500" title={item.error}>
-                                                {item.error}
-                                            </span>
-                                        ) : null}
-                                    </span>
-                                    {item.status === "uploading" ? (
-                                        <div className="w-20 shrink-0">
-                                            <Progress percent={item.percent || 10} size="small" showInfo={false} />
-                                        </div>
-                                    ) : item.status === "done" ? (
-                                        <StatusBadge tone="success" size="sm" label={t("library.assets.batch.done")} />
-                                    ) : item.status === "error" ? (
-                                        <StatusBadge tone="error" size="sm" label={t("library.assets.batch.failed")} title={item.error} />
-                                    ) : (
-                                        <StatusBadge tone="neutral" size="sm" label={t("library.assets.batch.queued")} />
-                                    )}
-                                    <button
-                                        type="button"
-                                        aria-label={t("library.assets.batch.removeItem", { name: item.file.name })}
-                                        title={t("library.assets.batch.remove")}
-                                        className="batch-upload-remove"
-                                        onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))}
-                                        disabled={uploading}
-                                    >
-                                        <X className="size-3.5" />
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
+        <ShadcnDialog
+            open={open}
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen) close();
+            }}
+        >
+            <ShadcnDialogContent className="library-modal library-batch-upload-modal max-w-2xl">
+                <ShadcnDialogTitle className="mb-4 text-base font-semibold">{t("library.assets.batch.title")}</ShadcnDialogTitle>
+                <div className="space-y-4">
+                    <div className="grid gap-3 sm:grid-cols-3">
+                        <label className="text-xs font-medium text-foreground/65">
+                            {t("library.assets.batch.category")}
+                            <Select
+                                className="mt-1 w-full"
+                                value={category}
+                                options={ASSET_ASSIGNABLE_CATEGORY_OPTIONS}
+                                disabled={uploading}
+                                onChange={(value) => {
+                                    if (!uploadingRef.current) setCategory(value);
+                                }}
+                            />
+                        </label>
+                        <label className="text-xs font-medium text-foreground/65">
+                            {t("library.assets.batch.folder")}
+                            <Select
+                                className="mt-1 w-full"
+                                value={folderId}
+                                options={folderOptions}
+                                disabled={uploading}
+                                onChange={(value) => {
+                                    if (!uploadingRef.current) setFolderId(value);
+                                }}
+                            />
+                        </label>
+                        <label className="text-xs font-medium text-foreground/65">
+                            {t("library.assets.batch.tags")}
+                            <Select
+                                mode="tags"
+                                className="mt-1 w-full"
+                                value={tags}
+                                tokenSeparators={[",", "，"]}
+                                disabled={uploading}
+                                onChange={(value) => {
+                                    if (!uploadingRef.current) setTags(value);
+                                }}
+                                placeholder={t("library.assets.batch.tagsPlaceholder")}
+                            />
+                        </label>
                     </div>
-                ) : null}
-                <div className="flex justify-end gap-2">
-                    <Button onClick={close} disabled={uploading}>
-                        {t("common.cancel")}
-                    </Button>
-                    <Button type="primary" icon={<UploadCloud className="size-4" />} onClick={() => void uploadBatch()} disabled={!items.some((item) => item.status === "queued" || item.status === "error")} loading={uploading}>
-                        {failedItems.length ? t("library.assets.batch.retryFailed", { count: failedItems.length }) : t("library.assets.batch.start")}
-                    </Button>
+                    <button
+                        type="button"
+                        className={dragging ? "batch-upload-dropzone is-dragging" : "batch-upload-dropzone"}
+                        disabled={uploading}
+                        onClick={() => {
+                            if (!uploadingRef.current) inputRef.current?.click();
+                        }}
+                        onDragEnter={(event) => {
+                            event.preventDefault();
+                            if (!uploadingRef.current) setDragging(true);
+                        }}
+                        onDragOver={(event) => {
+                            event.preventDefault();
+                            event.dataTransfer.dropEffect = uploadingRef.current ? "none" : "copy";
+                        }}
+                        onDragLeave={(event) => {
+                            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+                        }}
+                        onDrop={(event) => {
+                            event.preventDefault();
+                            setDragging(false);
+                            chooseFiles(Array.from(event.dataTransfer.files));
+                        }}
+                    >
+                        <UploadCloud className="size-7" />
+                        <strong>{t("library.assets.batch.chooseTitle")}</strong>
+                        <span>{t("library.assets.batch.chooseHint")}</span>
+                    </button>
+                    <input
+                        ref={inputRef}
+                        type="file"
+                        hidden
+                        accept="image/*"
+                        multiple
+                        disabled={uploading}
+                        onChange={(event) => {
+                            chooseFiles(Array.from(event.target.files || []));
+                            event.currentTarget.value = "";
+                        }}
+                    />
+                    {hasFiles ? (
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between text-xs text-foreground/55">
+                                <span>{t("library.assets.batch.summary", { total: items.length, done: doneCount })}</span>
+                                <button type="button" className="text-foreground/45 hover:text-foreground" onClick={() => setItems([])} disabled={uploading}>
+                                    {t("library.assets.batch.clear")}
+                                </button>
+                            </div>
+                            <div className="batch-upload-list">
+                                {items.map((item) => (
+                                    <div key={item.id} className="batch-upload-item">
+                                        <FileImage className="size-4 shrink-0 text-foreground/45" />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate" title={item.file.name}>
+                                                {item.file.name}
+                                            </span>
+                                            {item.status === "error" && item.error ? (
+                                                <span className="block truncate text-[var(--fs-label)] text-red-500" title={item.error}>
+                                                    {item.error}
+                                                </span>
+                                            ) : null}
+                                        </span>
+                                        {item.status === "uploading" ? (
+                                            <div className="w-20 shrink-0">
+                                                <Progress percent={item.percent || 10} />
+                                            </div>
+                                        ) : item.status === "done" ? (
+                                            <StatusBadge tone="success" size="sm" label={t("library.assets.batch.done")} />
+                                        ) : item.status === "error" ? (
+                                            <StatusBadge tone="error" size="sm" label={t("library.assets.batch.failed")} title={item.error} />
+                                        ) : (
+                                            <StatusBadge tone="neutral" size="sm" label={t("library.assets.batch.queued")} />
+                                        )}
+                                        <button
+                                            type="button"
+                                            aria-label={t("library.assets.batch.removeItem", { name: item.file.name })}
+                                            title={t("library.assets.batch.remove")}
+                                            className="batch-upload-remove"
+                                            onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))}
+                                            disabled={uploading}
+                                        >
+                                            <X className="size-3.5" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ) : null}
+                    <div className="flex justify-end gap-2">
+                        <ShadcnButton variant="outline" size="sm" onClick={close} disabled={uploading}>
+                            {t("common.cancel")}
+                        </ShadcnButton>
+                        <ShadcnButton variant="primary" size="sm" onClick={() => void uploadBatch()} disabled={!items.some((item) => item.status === "queued" || item.status === "error")} loading={uploading}>
+                            <UploadCloud className="size-4" />
+                            <span>{failedItems.length ? t("library.assets.batch.retryFailed", { count: failedItems.length }) : t("library.assets.batch.start")}</span>
+                        </ShadcnButton>
+                    </div>
                 </div>
-            </div>
-        </Modal>
+            </ShadcnDialogContent>
+        </ShadcnDialog>
     );
 }

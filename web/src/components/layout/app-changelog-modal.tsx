@@ -3,7 +3,7 @@ import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from "re
 import { useTranslation } from "react-i18next";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { updateAnnouncementVersion } from "@/lib/update-announcement";
-import { refreshPublicAppearance } from "@/services/appearance-bootstrap";
+import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 
 const AppChangelogDialog = lazy(() => import("@/components/layout/app-changelog-dialog").then((module) => ({ default: module.AppChangelogDialog })));
 
@@ -33,7 +33,7 @@ export function AppChangelogButton({ className, style, showVersion = false, show
                 className={className}
                 style={style}
                 onClick={() => {
-                    void refreshPublicAppearance();
+                    void refreshGlobalConfigBootstrap();
                     setOpen(true);
                 }}
                 aria-label={t("account.layout.changelog.view", { title })}

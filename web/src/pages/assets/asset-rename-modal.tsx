@@ -1,13 +1,12 @@
-import { App, Input } from "antd";
 import { useState } from "react";
-import { AppModal } from "@/components/ui/product/app-modal";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnInput, ShadcnLabel, useShadcnFeedback } from "@/components/ui/shadcn";
 import { upsertRemoteAsset } from "@/services/api/user-data";
 import { loadAssetsForUse } from "@/services/user-data-sync";
 import { flushAssetStorePersistence, useAssetStore } from "@/stores/use-asset-store";
 import type { LibraryAsset } from "./asset-library-format";
 
 export function AssetRenameModal({ asset, onClose, onSaved }: { asset: LibraryAsset; onClose: () => void; onSaved: (id: string, title: string) => Promise<void> }) {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const [title, setTitle] = useState(asset.title);
     const [saving, setSaving] = useState(false);
     const save = async () => {
@@ -32,18 +31,40 @@ export function AssetRenameModal({ asset, onClose, onSaved }: { asset: LibraryAs
         }
     };
     return (
-        <AppModal
+        <ShadcnDialog
             open
-            title="修改素材名称"
-            onCancel={() => {
-                if (!saving) onClose();
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen && !saving) onClose();
             }}
-            onOk={() => void save()}
-            confirmLoading={saving}
-            okButtonProps={{ disabled: !title.trim() || title.trim() === asset.title }}
         >
-            <label htmlFor="asset-rename-title">素材名称</label>
-            <Input id="asset-rename-title" autoFocus value={title} maxLength={200} disabled={saving} onChange={(event) => setTitle(event.target.value)} onPressEnter={() => void save()} />
-        </AppModal>
+            <ShadcnDialogContent className="max-w-md">
+                <ShadcnDialogTitle className="text-base font-semibold">修改素材名称</ShadcnDialogTitle>
+                <div className="mt-4 space-y-2">
+                    <ShadcnLabel htmlFor="asset-rename-title">素材名称</ShadcnLabel>
+                    <ShadcnInput
+                        id="asset-rename-title"
+                        autoFocus
+                        value={title}
+                        maxLength={200}
+                        disabled={saving}
+                        onChange={(event) => setTitle(event.target.value)}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                                event.preventDefault();
+                                void save();
+                            }
+                        }}
+                    />
+                </div>
+                <div className="mt-5 flex items-center justify-end gap-2">
+                    <ShadcnButton variant="outline" size="sm" disabled={saving} onClick={onClose}>
+                        取消
+                    </ShadcnButton>
+                    <ShadcnButton variant="primary" size="sm" loading={saving} disabled={!title.trim() || title.trim() === asset.title} onClick={() => void save()}>
+                        保存
+                    </ShadcnButton>
+                </div>
+            </ShadcnDialogContent>
+        </ShadcnDialog>
     );
 }

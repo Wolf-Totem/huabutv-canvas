@@ -1,11 +1,11 @@
 // 素材库的批量操作条、空态、筛选组、详情抽屉与图片放大。
 
-import { Button, Drawer, Tag } from "antd";
 import { Box, CheckCheck, Clapperboard, Copy, Download, FileText, FileUp, Link2, Maximize2, Mic, Plus, RotateCcw, ShieldCheck, Trash2, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AudioPlayButton, CharacterAssetCover } from "@/components/assets/asset-rich-cover";
 import { CachedResourceImage } from "@/components/cached-resource-image";
 import { StatusBadge } from "@/components/ui/base/badges";
+import { ShadcnBadge, ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle } from "@/components/ui/shadcn";
 import { useCopyText } from "@/hooks/use-copy-text";
 import { currentLocale } from "@/i18n";
 import { arkAssetStatusTone, arkCertificationBadgeKey, arkCertificationExpired, formatArkDate, type ArkLibraryProgress } from "@/lib/ark-assets";
@@ -55,37 +55,43 @@ export function AssetsBatchBar({
                 已选择 <strong>{count}</strong> 个素材 · 点击卡片多选，Shift 连选
             </span>
             <div className="assets-batch-actions">
-                <Button size="small" icon={<CheckCheck className="size-3.5" />} disabled={allSelected || busy || pageLoading} onClick={onSelectAll}>
+                <ShadcnButton size="xs" variant="outline" disabled={allSelected || busy || pageLoading} onClick={onSelectAll}>
+                    <CheckCheck className="size-3.5" />
                     全选本页
-                </Button>
-                <Button size="small" disabled={busy} onClick={onClear}>
+                </ShadcnButton>
+                <ShadcnButton size="xs" variant="outline" disabled={busy} onClick={onClear}>
                     取消选择
-                </Button>
+                </ShadcnButton>
                 {isTrash ? (
                     <>
-                        <Button size="small" type="primary" disabled={!count || busy} icon={<RotateCcw className="size-3.5" />} onClick={onRestore}>
-                            还原已选
-                        </Button>
-                        <Button size="small" danger disabled={!count || busy} icon={<Trash2 className="size-3.5" />} onClick={onDelete}>
-                            彻底删除已选
-                        </Button>
+                        <ShadcnButton size="xs" variant="primary" disabled={!count || busy} onClick={onRestore}>
+                            <RotateCcw className="size-3.5" />
+                            <span>还原已选</span>
+                        </ShadcnButton>
+                        <ShadcnButton size="xs" variant="destructive" disabled={!count || busy} onClick={onDelete}>
+                            <Trash2 className="size-3.5" />
+                            <span>彻底删除已选</span>
+                        </ShadcnButton>
                     </>
                 ) : (
                     <>
                         {onShareTeam ? (
-                            <Button size="small" disabled={!count || busy} onClick={onShareTeam}>
+                            <ShadcnButton size="xs" variant="outline" disabled={!count || busy} onClick={onShareTeam}>
                                 共享到团队
-                            </Button>
+                            </ShadcnButton>
                         ) : null}
-                        <Button size="small" disabled={!count || busy} icon={<Download className="size-3.5" />} onClick={onExport}>
-                            导出
-                        </Button>
-                        <Button size="small" disabled={!count || busy} icon={<Trash2 className="size-3.5 text-amber-500" />} onClick={onArchive}>
-                            移入回收站
-                        </Button>
-                        <Button size="small" danger disabled={!count || busy} icon={<Trash2 className="size-3.5" />} onClick={onDelete}>
-                            彻底删除
-                        </Button>
+                        <ShadcnButton size="xs" variant="outline" disabled={!count || busy} onClick={onExport}>
+                            <Download className="size-3.5" />
+                            <span>导出</span>
+                        </ShadcnButton>
+                        <ShadcnButton size="xs" variant="outline" disabled={!count || busy} onClick={onArchive}>
+                            <Trash2 className="size-3.5 text-amber-500" />
+                            <span>移入回收站</span>
+                        </ShadcnButton>
+                        <ShadcnButton size="xs" variant="destructive" disabled={!count || busy} onClick={onDelete}>
+                            <Trash2 className="size-3.5" />
+                            <span>彻底删除</span>
+                        </ShadcnButton>
                     </>
                 )}
             </div>
@@ -276,99 +282,109 @@ export function AssetDrawer({
     const kind = asset && isKnownAssetKind(asset.kind) ? asset.kind : undefined;
     const KindIcon = asset ? (kind ? assetKindIcons[kind] : FileText) : Clapperboard;
     return (
-        <Drawer className="library-drawer" title="素材档案" open={Boolean(asset)} size="large" onClose={onClose}>
-            {asset ? (
-                <div className="space-y-4">
-                    <div className="asset-archive-header">
-                        <span className="asset-archive-header-icon">
-                            <KindIcon />
-                        </span>
-                        <div className="min-w-0">
-                            <h2 className="asset-archive-title">{asset.title}</h2>
-                            <p className="asset-archive-subtitle">
-                                {assetCategoryLabel(asset.category)} · {formatAssetDateTime(asset.createdAt)} 创建
-                            </p>
+        <ShadcnDialog
+            open={Boolean(asset)}
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen) onClose();
+            }}
+        >
+            <ShadcnDialogContent className="library-drawer fixed top-0 right-0 left-auto h-screen w-[min(92vw,720px)] max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none rounded-l-3xl p-6">
+                <ShadcnDialogTitle className="mb-4 pr-8 text-base font-semibold">素材档案</ShadcnDialogTitle>
+                {asset ? (
+                    <div className="space-y-4">
+                        <div className="asset-archive-header">
+                            <span className="asset-archive-header-icon">
+                                <KindIcon />
+                            </span>
+                            <div className="min-w-0">
+                                <h2 className="asset-archive-title">{asset.title}</h2>
+                                <p className="asset-archive-subtitle">
+                                    {assetCategoryLabel(asset.category)} · {formatAssetDateTime(asset.createdAt)} 创建
+                                </p>
+                            </div>
                         </div>
-                    </div>
-                    {asset.kind === "entity" && (asset.category === "environment" || asset.category === "prop") ? (
-                        <div className="asset-archive-preview-note">
-                            <p>{String(asset.data.definition.description || "待生成图片")}</p>
-                            <p>{String(asset.data.definition.prompt || "")}</p>
+                        {asset.kind === "entity" && (asset.category === "environment" || asset.category === "prop") ? (
+                            <div className="asset-archive-preview-note">
+                                <p>{String(asset.data.definition.description || "待生成图片")}</p>
+                                <p>{String(asset.data.definition.prompt || "")}</p>
+                            </div>
+                        ) : asset.kind === "entity" ? (
+                            <CharacterArchive asset={asset} />
+                        ) : (
+                            <div className="asset-archive-preview">
+                                {asset.kind === "text" ? (
+                                    <div className="asset-archive-preview-note">{asset.data.content}</div>
+                                ) : asset.kind === "audio" ? (
+                                    <div className="asset-archive-audio">
+                                        <audio src={asset.data.url} controls />
+                                    </div>
+                                ) : asset.kind === "model" ? (
+                                    <div className="asset-archive-preview-model">
+                                        <Box />
+                                        <span>
+                                            {asset.data.fileName} · {formatBytes(asset.data.bytes)}
+                                        </span>
+                                    </div>
+                                ) : asset.kind === "video" ? (
+                                    <video src={asset.data.url} controls className="asset-archive-preview-media" />
+                                ) : (
+                                    <AssetImageZoom asset={asset} />
+                                )}
+                            </div>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                            {(asset.tags || []).map((tag) => (
+                                <ShadcnBadge key={tag} variant="default" className="asset-archive-tag">
+                                    {tag}
+                                </ShadcnBadge>
+                            ))}
+                            {asset.arkAssetId && !ark ? (
+                                <ShadcnBadge variant="cyan" title="火山方舟素材 ID，生成视频时可直接 asset:// 引用">
+                                    方舟 {asset.arkAssetId}
+                                </ShadcnBadge>
+                            ) : null}
+                            <StorageTag asset={asset} />
                         </div>
-                    ) : asset.kind === "entity" ? (
-                        <CharacterArchive asset={asset} />
-                    ) : (
-                        <div className="asset-archive-preview">
-                            {asset.kind === "text" ? (
-                                <div className="asset-archive-preview-note">{asset.data.content}</div>
-                            ) : asset.kind === "audio" ? (
-                                <div className="asset-archive-audio">
-                                    <audio src={asset.data.url} controls />
-                                </div>
-                            ) : asset.kind === "model" ? (
-                                <div className="asset-archive-preview-model">
-                                    <Box />
-                                    <span>
-                                        {asset.data.fileName} · {formatBytes(asset.data.bytes)}
+                        {ark && (asset.kind === "image" || asset.arkAssetId) ? <ArkArchiveSection asset={asset} progress={ark.progress} onCertify={ark.onCertify} onManage={ark.onManage} /> : null}
+                        <div className="asset-archive-facts">
+                            {facts.map((fact) => (
+                                <div key={fact.label} className="asset-archive-fact">
+                                    <span className="asset-archive-fact-label">{fact.label}</span>
+                                    <span className="asset-archive-fact-value" title={fact.value}>
+                                        {fact.value}
                                     </span>
                                 </div>
-                            ) : asset.kind === "video" ? (
-                                <video src={asset.data.url} controls className="asset-archive-preview-media" />
-                            ) : (
-                                <AssetImageZoom asset={asset} />
-                            )}
+                            ))}
                         </div>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                        {(asset.tags || []).map((tag) => (
-                            <Tag key={tag} className="asset-archive-tag m-0">
-                                {tag}
-                            </Tag>
-                        ))}
-                        {asset.arkAssetId && !ark ? (
-                            <Tag className="m-0" color="geekblue" title="火山方舟素材 ID，生成视频时可直接 asset:// 引用">
-                                方舟 {asset.arkAssetId}
-                            </Tag>
-                        ) : null}
-                        <StorageTag asset={asset} />
-                    </div>
-                    {ark && (asset.kind === "image" || asset.arkAssetId) ? <ArkArchiveSection asset={asset} progress={ark.progress} onCertify={ark.onCertify} onManage={ark.onManage} /> : null}
-                    <div className="asset-archive-facts">
-                        {facts.map((fact) => (
-                            <div key={fact.label} className="asset-archive-fact">
-                                <span className="asset-archive-fact-label">{fact.label}</span>
-                                <span className="asset-archive-fact-value" title={fact.value}>
-                                    {fact.value}
-                                </span>
+                        <div className="asset-archive-link">
+                            <Link2 />
+                            <span>所属项目</span>
+                            <strong>{assetProjectLabel(asset)}</strong>
+                        </div>
+                        {asset.note ? (
+                            <div className="asset-archive-section">
+                                <span className="asset-archive-section-title">备注</span>
+                                <p className="asset-archive-section-body">{asset.note}</p>
                             </div>
-                        ))}
-                    </div>
-                    <div className="asset-archive-link">
-                        <Link2 />
-                        <span>所属项目</span>
-                        <strong>{assetProjectLabel(asset)}</strong>
-                    </div>
-                    {asset.note ? (
-                        <div className="asset-archive-section">
-                            <span className="asset-archive-section-title">备注</span>
-                            <p className="asset-archive-section-body">{asset.note}</p>
+                        ) : null}
+                        <div className="asset-archive-actions">
+                            {asset.kind === "text" ? (
+                                <ShadcnButton variant="primary" onClick={() => onCopy(asset)}>
+                                    <Copy className="size-4" />
+                                    <span>复制文本</span>
+                                </ShadcnButton>
+                            ) : null}
+                            {asset.kind === "image" || asset.kind === "video" || asset.kind === "audio" || asset.kind === "model" ? (
+                                <ShadcnButton variant="primary" onClick={() => onDownload(asset)}>
+                                    <Download className="size-4" />
+                                    <span>{assetDownloadLabel(asset)}</span>
+                                </ShadcnButton>
+                            ) : null}
                         </div>
-                    ) : null}
-                    <div className="asset-archive-actions">
-                        {asset.kind === "text" ? (
-                            <Button type="primary" icon={<Copy className="size-4" />} onClick={() => onCopy(asset)}>
-                                复制文本
-                            </Button>
-                        ) : null}
-                        {asset.kind === "image" || asset.kind === "video" || asset.kind === "audio" || asset.kind === "model" ? (
-                            <Button type="primary" icon={<Download className="size-4" />} onClick={() => onDownload(asset)}>
-                                {assetDownloadLabel(asset)}
-                            </Button>
-                        ) : null}
                     </div>
-                </div>
-            ) : null}
-        </Drawer>
+                ) : null}
+            </ShadcnDialogContent>
+        </ShadcnDialog>
     );
 }
 
@@ -443,13 +459,14 @@ function ArkArchiveSection({ asset, progress, onCertify, onManage }: { asset: Li
             )}
             <div className="mt-3 flex flex-wrap gap-2">
                 {!certification && !pending && asset.kind === "image" ? (
-                    <Button size="small" icon={<ShieldCheck className="size-3.5" />} onClick={() => onCertify(asset)}>
-                        {t("library.ark.detail.certify")}
-                    </Button>
+                    <ShadcnButton size="xs" variant="outline" onClick={() => onCertify(asset)}>
+                        <ShieldCheck className="size-3.5" />
+                        <span>{t("library.ark.detail.certify")}</span>
+                    </ShadcnButton>
                 ) : null}
-                <Button size="small" type="text" onClick={onManage}>
+                <ShadcnButton size="xs" variant="ghost" onClick={onManage}>
                     {t("library.ark.detail.manage")}
-                </Button>
+                </ShadcnButton>
             </div>
         </section>
     );
@@ -550,10 +567,10 @@ export function assetArchiveFacts(asset: LibraryAsset, audioSampleRate?: number)
 export function StorageTag({ asset }: { asset: LibraryAsset }) {
     if (asset.kind !== "image" && asset.kind !== "video" && asset.kind !== "audio" && asset.kind !== "model") return null;
     const location = resourceStorageLocation(asset.data.storageKey);
-    const color = location === "oss" ? "green" : location === "local" ? "gold" : "default";
+    const variant = location === "oss" ? "success" : location === "local" ? "amber" : "default";
     return (
-        <Tag color={color} className="m-0 text-[var(--fs-label)]" title={resourceStorageTitle(asset.data.storageKey)}>
+        <ShadcnBadge variant={variant} className="text-[var(--fs-label)]" title={resourceStorageTitle(asset.data.storageKey)}>
             {resourceStorageLabel(asset.data.storageKey)}
-        </Tag>
+        </ShadcnBadge>
     );
 }

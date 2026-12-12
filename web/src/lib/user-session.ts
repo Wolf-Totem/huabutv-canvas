@@ -368,7 +368,15 @@ function booleanOption(option: OptionConstraint | undefined, fallback: unknown) 
 }
 
 export async function refreshFeatureAvailability() {
-    const payload = await getFeatureAvailability();
-    useUserStore.getState().setFeatures(payload.features);
-    return payload.features;
+    try {
+        const { refreshGlobalConfigBootstrap, useGlobalConfigStore } = await import("@/stores/use-global-config-store");
+        const boot = await refreshGlobalConfigBootstrap();
+        const features = boot?.features || useGlobalConfigStore.getState().features;
+        useUserStore.getState().setFeatures(features);
+        return features;
+    } catch {
+        const payload = await getFeatureAvailability();
+        useUserStore.getState().setFeatures(payload.features);
+        return payload.features;
+    }
 }

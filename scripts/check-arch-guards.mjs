@@ -22,10 +22,19 @@ if (pkg.dependencies?.tldraw || pkg.devDependencies?.tldraw) {
     errors.push("web/package.json 禁止重新引入 tldraw（已统一为 Excalidraw 单一白板）");
 }
 
-// 3. 新版即梦设计系统与 shadcn 原语必须保持零 !important
-const jmCss = fs.readFileSync(path.join(root, "web/src/styles/jimeng-design-system.css"), "utf8");
-if (jmCss.includes("!important")) {
-    errors.push("web/src/styles/jimeng-design-system.css 禁止出现 !important");
+// 3. 新版即梦设计系统与后台视觉升级样式必须保持零 !important
+const zeroImportantCssFiles = ["web/src/styles/jimeng-design-system.css", "web/src/pages/admin/theme/admin-redesign.css"];
+for (const rel of zeroImportantCssFiles) {
+    const cssText = fs.readFileSync(path.join(root, rel), "utf8");
+    if (cssText.includes("!important")) {
+        errors.push(`${rel} 禁止出现 !important`);
+    }
+}
+
+// 3b. 管理后台壳层不再引入 AntD Dropdown
+const adminShellText = fs.readFileSync(path.join(root, "web/src/pages/admin/components/admin-shell.tsx"), "utf8");
+if (/\bDropdown\b/.test(adminShellText)) {
+    errors.push("web/src/pages/admin/components/admin-shell.tsx 禁止回流 AntD Dropdown");
 }
 
 // 4. 验证全局配置中心前后端已接线
@@ -46,6 +55,50 @@ for (const rel of requiredFiles) {
 const nginxConf = fs.readFileSync(path.join(root, "nginx.conf"), "utf8");
 if (!nginxConf.includes("/api/internal/")) {
     errors.push("nginx.conf 缺少 /api/internal/ 公网拦截规则");
+}
+
+// 6. 禁止已完成 shadcn/ui 迁移的核心前台模块回流 Ant Design
+const antdFreeTargets = [
+    "web/src/components/auth",
+    "web/src/pages/workbench",
+    "web/src/pages/assets",
+    "web/src/pages/canvas/index.tsx",
+    "web/src/components/layout/workspace-sidebar-nav.tsx",
+    "web/src/pages/create/creation-workspace-empty.tsx",
+];
+function collectTsFiles(targetRel) {
+    const abs = path.join(root, targetRel);
+    if (!fs.existsSync(abs)) return [];
+    const stat = fs.statSync(abs);
+    if (stat.isFile()) return [abs];
+    const results = [];
+    for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const next = path.join(targetRel, entry.name);
+        if (entry.isDirectory()) results.push(...collectTsFiles(next));
+        else if (/\.(ts|tsx)$/.test(entry.name)) results.push(path.join(root, next));
+    }
+    return results;
+}
+for (const target of antdFreeTargets) {
+    for (const file of collectTsFiles(target)) {
+        const content = fs.readFileSync(file, "utf8");
+        if (/from\s+["']antd["']/.test(content)) {
+            errors.push(`核心前台模块禁止回流 antd：${path.relative(root, file)}`);
+        }
+    }
+}
+
+// 7. 禁止已收口到全局配置中心的前台入口回流零散旧配置请求
+const consolidatedConfigGuards = [
+    { file: "web/src/layouts/user-layout.tsx", forbidden: /\bgetFeatureAvailability\s*\(/ },
+    { file: "web/src/pages/create/index.tsx", forbidden: /\bgetPublicHomeHallConfig\s*\(/ },
+    { file: "web/src/components/layout/app-changelog-modal.tsx", forbidden: /\brefreshPublicAppearance\s*\(/ },
+];
+for (const guard of consolidatedConfigGuards) {
+    const content = fs.readFileSync(path.join(root, guard.file), "utf8");
+    if (guard.forbidden.test(content)) {
+        errors.push(`全局配置中心已收口，禁止回流零散旧配置请求：${guard.file}`);
+    }
 }
 
 if (errors.length > 0) {

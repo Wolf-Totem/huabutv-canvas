@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { App } from "antd";
 import type { AppProps } from "antd";
 
+import { ShadcnFeedbackProvider } from "@/components/ui/shadcn";
 import { installMessageDedupe } from "@/lib/message-dedupe";
 
 /** Toast 全站统一：message 顶部居中 3 秒、最多 3 条；notification 右上 4.5 秒、最多 3 条。 */
@@ -15,11 +16,13 @@ function MessageDedupe({ children }: { children: ReactNode }) {
     return children;
 }
 
-/** antd App 的唯一入口：用户端与后台共用同一套 Toast 位置、时长与去重规则。 */
+/** 统一反馈入口：挂载零 AntD 的 ShadcnFeedbackProvider，并暂留旧 AntD App 壳供未迁移历史页面平滑过渡。 */
 export function AppFeedbackProvider({ children }: { children: ReactNode }) {
     return (
-        <App message={APP_MESSAGE_CONFIG} notification={APP_NOTIFICATION_CONFIG}>
-            <MessageDedupe>{children}</MessageDedupe>
-        </App>
+        <ShadcnFeedbackProvider>
+            <App message={APP_MESSAGE_CONFIG} notification={APP_NOTIFICATION_CONFIG}>
+                <MessageDedupe>{children}</MessageDedupe>
+            </App>
+        </ShadcnFeedbackProvider>
     );
 }

@@ -1,10 +1,9 @@
-import { Button, Dropdown, Input } from "antd";
 import { ArrowUpRight, CircleAlert, Clapperboard, Copy, Download, Ellipsis, ImageOff, ImagePlus, LoaderCircle, Maximize2, Play, RefreshCw, RotateCcw, Search, SquarePen, X } from "lucide-react";
 import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { WorkspaceNoResultsState, WorkspaceState } from "@/components/layout/workspace-state";
 import { SegmentedControl } from "@/components/ui/base/segmented-control/segmented-control";
-import { AntTooltip as Tooltip } from "@/components/ui/base/tooltip/ant-tooltip";
+import { ShadcnButton, ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, ShadcnDropdownMenuTrigger, ShadcnInput, ShadcnSimpleTooltip } from "@/components/ui/shadcn";
 import { RelativeTime } from "@/components/ui/product/relative-time";
 import { cn } from "@/lib/utils";
 import type { GenerationTask } from "@/services/api/task-center";
@@ -105,7 +104,7 @@ const prefersReducedMotion = () => typeof window !== "undefined" && window.match
 
 function TileAction({ label, icon, onClick, primary }: { label: string; icon: ReactNode; onClick: () => void; primary?: boolean }) {
     return (
-        <Tooltip title={label}>
+        <ShadcnSimpleTooltip title={label}>
             <button
                 type="button"
                 className={cn("wb-tile-action", primary && "is-primary")}
@@ -118,7 +117,7 @@ function TileAction({ label, icon, onClick, primary }: { label: string; icon: Re
             >
                 {icon}
             </button>
-        </Tooltip>
+        </ShadcnSimpleTooltip>
     );
 }
 
@@ -208,11 +207,11 @@ function ProgressTile({ tile, actions, busy }: { tile: Extract<GalleryTile, { ty
                 <span style={{ transform: `translateX(${progress - 100}%)` }} />
             </span>
             {tile.slot === 0 ? (
-                <Tooltip title="取消这个任务">
+                <ShadcnSimpleTooltip title="取消这个任务">
                     <button type="button" className="wb-tile-cancel" data-icon-only aria-label="取消任务" disabled={busy} onClick={() => actions.cancelTask(task)}>
                         {busy ? <LoaderCircle className="wb-spin" /> : <X />}
                     </button>
-                </Tooltip>
+                </ShadcnSimpleTooltip>
             ) : null}
         </div>
     );
@@ -230,9 +229,10 @@ function FailedTile({ task, actions, busy }: { task: GenerationTask; actions: Ga
                         {task.error}
                     </small>
                 ) : null}
-                <Button size="small" icon={busy ? <LoaderCircle className="wb-spin" /> : <RotateCcw />} disabled={busy} onClick={() => actions.retryTask(task)}>
-                    重新生成
-                </Button>
+                <ShadcnButton size="xs" variant="outline" disabled={busy} onClick={() => actions.retryTask(task)}>
+                    {busy ? <LoaderCircle className="wb-spin size-3.5" /> : <RotateCcw className="size-3.5" />}
+                    <span>重新生成</span>
+                </ShadcnButton>
             </span>
         </div>
     );
@@ -267,42 +267,48 @@ const BatchCard = memo(function BatchCard({ batch, kind, actions, busyTaskIds }:
                 </div>
                 <div className="wb-batch-actions">
                     {batch.tasks.length ? (
-                        <Tooltip title="复用这组的场景、素材和参数">
+                        <ShadcnSimpleTooltip title="复用这组的场景、素材和参数">
                             <button type="button" className="wb-icon-button" data-icon-only aria-label="复用参数" onClick={() => actions.reuse(batch)}>
                                 <SquarePen />
                             </button>
-                        </Tooltip>
+                        </ShadcnSimpleTooltip>
                     ) : null}
-                    <Tooltip title="复制提示词">
+                    <ShadcnSimpleTooltip title="复制提示词">
                         <button type="button" className="wb-icon-button" data-icon-only aria-label="复制提示词" disabled={!batch.prompt} onClick={() => actions.copyPrompt(batch)}>
                             <Copy />
                         </button>
-                    </Tooltip>
+                    </ShadcnSimpleTooltip>
                     {batch.outputs.length ? (
-                        <Tooltip title={batch.outputs.length > 1 ? `下载全部 ${batch.outputs.length} 个` : "下载"}>
+                        <ShadcnSimpleTooltip title={batch.outputs.length > 1 ? `下载全部 ${batch.outputs.length} 个` : "下载"}>
                             <button type="button" className="wb-icon-button" data-icon-only aria-label="下载全部" onClick={() => actions.downloadAll(batch)}>
                                 <Download />
                             </button>
-                        </Tooltip>
+                        </ShadcnSimpleTooltip>
                     ) : null}
                     {menuItems.length ? (
-                        <Dropdown
-                            trigger={["click"]}
-                            placement="bottomRight"
-                            menu={{
-                                items: menuItems,
-                                onClick: ({ key }) => {
-                                    if (key === "cancel") actions.cancelBatch(batch);
-                                    if (key === "retry") actions.retryFailed(batch);
-                                    if (key === "resume") actions.resume(batch);
-                                    if (key === "dismiss") actions.dismiss(batch);
-                                },
-                            }}
-                        >
-                            <button type="button" className="wb-icon-button" data-icon-only aria-label="更多操作">
-                                <Ellipsis />
-                            </button>
-                        </Dropdown>
+                        <ShadcnDropdownMenu>
+                            <ShadcnDropdownMenuTrigger asChild>
+                                <button type="button" className="wb-icon-button" data-icon-only aria-label="更多操作">
+                                    <Ellipsis />
+                                </button>
+                            </ShadcnDropdownMenuTrigger>
+                            <ShadcnDropdownMenuContent align="end">
+                                {menuItems.map((item) => (
+                                    <ShadcnDropdownMenuItem
+                                        key={item.key}
+                                        destructive={item.key === "cancel" || item.key === "dismiss"}
+                                        onSelect={() => {
+                                            if (item.key === "cancel") actions.cancelBatch(batch);
+                                            if (item.key === "retry") actions.retryFailed(batch);
+                                            if (item.key === "resume") actions.resume(batch);
+                                            if (item.key === "dismiss") actions.dismiss(batch);
+                                        }}
+                                    >
+                                        {item.label}
+                                    </ShadcnDropdownMenuItem>
+                                ))}
+                            </ShadcnDropdownMenuContent>
+                        </ShadcnDropdownMenu>
                     ) : null}
                 </div>
             </header>
@@ -323,9 +329,9 @@ const BatchCard = memo(function BatchCard({ batch, kind, actions, busyTaskIds }:
                     <span>
                         还有 {batch.resumable} 个任务没有提交{batch.resumeError ? `：${batch.resumeError}` : ""}
                     </span>
-                    <Button size="small" onClick={() => actions.resume(batch)}>
+                    <ShadcnButton size="xs" variant="outline" onClick={() => actions.resume(batch)}>
                         继续提交
-                    </Button>
+                    </ShadcnButton>
                 </div>
             ) : null}
             <div className="wb-tiles" style={style}>
@@ -421,12 +427,20 @@ export function WorkbenchGallery({
                             { value: "failed", label: totals.failedBatches ? `失败 ${totals.failedBatches}` : "失败" },
                         ]}
                     />
-                    <Input className="wb-gallery-search" size="small" allowClear prefix={<Search className="size-3.5" />} placeholder="搜索提示词或场景" aria-label="搜索作品" value={query} onChange={(event) => onQueryChange(event.target.value)} />
-                    <Tooltip title="刷新">
+                    <div className="relative flex items-center">
+                        <Search className="pointer-events-none absolute left-2.5 size-3.5 text-[var(--user-ink-soft)]" aria-hidden="true" />
+                        <ShadcnInput className="wb-gallery-search h-8 pl-8 pr-7 text-xs" placeholder="搜索提示词或场景" aria-label="搜索作品" value={query} onChange={(event) => onQueryChange(event.target.value)} />
+                        {query ? (
+                            <button type="button" aria-label="清空搜索" onClick={() => onQueryChange("")} className="absolute right-2 grid size-4 place-items-center rounded text-[var(--user-ink-soft)] hover:text-[var(--user-ink)] cursor-pointer">
+                                <X className="size-3" />
+                            </button>
+                        ) : null}
+                    </div>
+                    <ShadcnSimpleTooltip title="刷新">
                         <button type="button" className="wb-icon-button" data-icon-only aria-label="刷新作品列表" onClick={onRefresh}>
                             <RefreshCw />
                         </button>
-                    </Tooltip>
+                    </ShadcnSimpleTooltip>
                 </div>
             </header>
             <div className="wb-gallery-scroll">
@@ -454,9 +468,9 @@ export function WorkbenchGallery({
                             title={kind === "image" ? "上传商品图，一次生成整套商品图" : "用一张商品图，批量生成商品视频"}
                             description={kind === "image" ? "选好出品场景，上传商品原图，设置数量后生成。主图、场景图、模特图按批次保存在这里。" : "选好镜头场景，上传商品首帧，一次可并行生成多条。生成的视频按批次保存在这里。"}
                             action={
-                                <Button type="primary" onClick={onOpenLibrary}>
+                                <ShadcnButton variant="primary" onClick={onOpenLibrary}>
                                     选择出品场景
-                                </Button>
+                                </ShadcnButton>
                             }
                         />
                         {quickTools.length ? (

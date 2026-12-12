@@ -1,8 +1,7 @@
-import { Button, Dropdown, Progress, Select, Switch } from "antd";
 import { ArrowRight, ArrowUp, Check, ChevronDown, ChevronUp, Clapperboard, FolderOpen, ImagePlus, Images, LayoutGrid, Megaphone, Mic, Palette, PenLine, ScanSearch, ShoppingBag, UserRound, X } from "lucide-react";
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 
-import { AntTooltip as Tooltip } from "@/components/ui/base/tooltip/ant-tooltip";
+import { ShadcnButton, ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, ShadcnDropdownMenuTrigger, ShadcnSimpleTooltip, ShadcnSwitch } from "@/components/ui/shadcn";
 import { promptHasPhrase } from "@/lib/prompt-phrases";
 import { cn } from "@/lib/utils";
 import type { WorkbenchKind, WorkbenchPromptPreset, WorkbenchReferenceSlot, WorkbenchTool } from "@/services/api/workbench";
@@ -84,10 +83,10 @@ export function SceneSection({
             title="出品场景"
             hint={tool ? undefined : "自动套用模板与素材要求"}
             aside={
-                <Button size="small" type="text" className="wb-text-action" onClick={onOpenLibrary}>
+                <ShadcnButton size="xs" variant="ghost" className="wb-text-action" onClick={onOpenLibrary}>
                     全部场景
                     <ArrowRight className="size-3.5" />
-                </Button>
+                </ShadcnButton>
             }
         >
             <button type="button" className="wb-scene-current" onClick={onOpenLibrary} aria-haspopup="dialog" title={tool ? `${tool.name}\n${subtitle}` : "选择出品场景"}>
@@ -101,9 +100,9 @@ export function SceneSection({
             {error ? (
                 <div className="wb-inline-error" role="alert">
                     <span>{error}</span>
-                    <Button size="small" onClick={onRetry}>
+                    <ShadcnButton size="xs" variant="outline" onClick={onRetry}>
                         重试
-                    </Button>
+                    </ShadcnButton>
                 </div>
             ) : loading ? (
                 <div className="wb-scene-chips is-loading" aria-hidden>
@@ -152,8 +151,11 @@ function ReferenceThumb({ reference, kind, onRemove, onRoleChange }: { reference
                     </span>
                 )}
                 {reference.uploading ? (
-                    <span className="wb-ref-progress">
-                        <Progress type="circle" percent={Math.round(reference.progress)} size={30} strokeWidth={10} showInfo={false} />
+                    <span className="wb-ref-progress" aria-label={`上传进度 ${Math.round(reference.progress)}%`}>
+                        <svg className="size-8 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
+                            <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="3.5" />
+                            <circle cx="18" cy="18" r="14" fill="none" stroke="var(--jm-accent)" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={87.96} strokeDashoffset={87.96 * (1 - Math.max(0, Math.min(100, reference.progress)) / 100)} />
+                        </svg>
                     </span>
                 ) : null}
                 {reference.error ? <span className="wb-ref-error">上传失败</span> : null}
@@ -162,24 +164,28 @@ function ReferenceThumb({ reference, kind, onRemove, onRoleChange }: { reference
                 <X />
             </button>
             {canChooseRole ? (
-                <Dropdown
-                    trigger={["click"]}
-                    menu={{
-                        selectable: true,
-                        selectedKeys: [reference.role],
-                        items: [
-                            { key: "first_frame", label: "作为首帧" },
-                            { key: "last_frame", label: "作为尾帧" },
-                            { key: "reference", label: "作为参考图" },
-                        ],
-                        onClick: ({ key }) => onRoleChange(key as WorkbenchReference["role"]),
-                    }}
-                >
-                    <button type="button" className="wb-ref-role" aria-label={`素材用途：${roleLabel(reference.role)}，点击更改`}>
-                        {roleLabel(reference.role)}
-                        <ChevronDown />
-                    </button>
-                </Dropdown>
+                <ShadcnDropdownMenu>
+                    <ShadcnDropdownMenuTrigger asChild>
+                        <button type="button" className="wb-ref-role" aria-label={`素材用途：${roleLabel(reference.role)}，点击更改`}>
+                            {roleLabel(reference.role)}
+                            <ChevronDown />
+                        </button>
+                    </ShadcnDropdownMenuTrigger>
+                    <ShadcnDropdownMenuContent align="start">
+                        {(
+                            [
+                                { key: "first_frame", label: "作为首帧" },
+                                { key: "last_frame", label: "作为尾帧" },
+                                { key: "reference", label: "作为参考图" },
+                            ] as const
+                        ).map((item) => (
+                            <ShadcnDropdownMenuItem key={item.key} onSelect={() => onRoleChange(item.key)}>
+                                {reference.role === item.key ? <Check className="size-3.5 text-[var(--jm-accent)]" /> : <span className="size-3.5" />}
+                                <span>{item.label}</span>
+                            </ShadcnDropdownMenuItem>
+                        ))}
+                    </ShadcnDropdownMenuContent>
+                </ShadcnDropdownMenu>
             ) : null}
         </div>
     );
@@ -237,11 +243,11 @@ function ReferenceGroup({
                 <ReferenceThumb key={reference.id} reference={reference} kind={kind} onRemove={() => onRemove(reference)} onRoleChange={(role) => onRoleChange(reference, role)} />
             ))}
             {full ? null : items.length ? (
-                <Tooltip title={label}>
+                <ShadcnSimpleTooltip title={label}>
                     <button type="button" className="wb-ref-add" data-icon-only aria-label={label} onClick={onPick}>
                         <ImagePlus />
                     </button>
-                </Tooltip>
+                </ShadcnSimpleTooltip>
             ) : (
                 <button type="button" className="wb-drop" onClick={onPick}>
                     <span className="wb-drop-icon">
@@ -287,9 +293,9 @@ export function ReferenceSection({
     const slots = tool?.inputContract?.slots || [];
     const mediaHint = kind === "image" ? "支持拖拽、粘贴截图" : "图片 / 视频 / 音频，支持拖拽";
     const clearAction = references.length ? (
-        <Button size="small" type="text" className="wb-text-action" onClick={onClear}>
+        <ShadcnButton size="xs" variant="ghost" className="wb-text-action" onClick={onClear}>
             清空
-        </Button>
+        </ShadcnButton>
     ) : null;
     const renderGroup = (items: WorkbenchReference[], options: { slotKey?: string; limit: number; label: string; detail: string }) => (
         <ReferenceGroup
@@ -375,9 +381,9 @@ export function PromptSection({
             hint={kind === "image" ? "写清商品、场景、光线和需要保留的细节" : "写清主体动作、运镜、节奏和结尾画面"}
             aside={
                 prompt ? (
-                    <Button size="small" type="text" className="wb-text-action" onClick={onClear}>
+                    <ShadcnButton size="xs" variant="ghost" className="wb-text-action" onClick={onClear}>
                         清空
-                    </Button>
+                    </ShadcnButton>
                 ) : null
             }
         >
@@ -443,7 +449,18 @@ export function ChoiceChips({
         return (
             <label className="wb-field">
                 <span className="wb-field-label">{label}</span>
-                <Select aria-label={label} value={value} onChange={onChange} options={options.map((option) => ({ value: option.value, label: option.caption ? `${option.label} · ${option.caption}` : option.label }))} />
+                <select
+                    aria-label={label}
+                    value={value}
+                    onChange={(event) => onChange(event.target.value)}
+                    className="h-9 w-full rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] px-3 text-xs text-[var(--user-ink)] outline-none focus:border-[var(--jm-accent)]"
+                >
+                    {options.map((option) => (
+                        <option key={option.value} value={option.value}>
+                            {option.caption ? `${option.label} · ${option.caption}` : option.label}
+                        </option>
+                    ))}
+                </select>
             </label>
         );
     }
@@ -487,7 +504,7 @@ export function SwitchRow({ items }: { items: Array<{ key: string; label: string
                         <strong>{item.label}</strong>
                         {item.detail ? <small>{item.detail}</small> : null}
                     </span>
-                    <Switch size="small" checked={item.checked} onChange={item.onChange} />
+                    <ShadcnSwitch checked={item.checked} onCheckedChange={item.onChange} />
                 </label>
             ))}
         </div>
@@ -592,10 +609,10 @@ export function ComposerFooter({
     const unit = kind === "image" ? "张" : "条";
     const label = count > 1 ? `生成 ${count} ${unit}` : kind === "image" ? "生成图片" : "生成视频";
     const button = (
-        <Button className="wb-submit" type="primary" size="large" loading={busy} disabled={Boolean(disabledReason)} onClick={onSubmit}>
-            <ArrowUp />
+        <ShadcnButton className="wb-submit" variant="primary" size="lg" loading={busy} disabled={Boolean(disabledReason)} onClick={onSubmit}>
+            {!busy ? <ArrowUp className="size-4" /> : null}
             <span>{label}</span>
-        </Button>
+        </ShadcnButton>
     );
     return (
         <footer className="wb-footer">
@@ -608,9 +625,9 @@ export function ComposerFooter({
                 </span>
             </div>
             {disabledReason ? (
-                <Tooltip title={disabledReason}>
+                <ShadcnSimpleTooltip title={disabledReason}>
                     <span className="wb-submit-wrap">{button}</span>
-                </Tooltip>
+                </ShadcnSimpleTooltip>
             ) : (
                 button
             )}

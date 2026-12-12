@@ -1,4 +1,5 @@
 import { commitPublicAppearance, DEFAULT_PUBLIC_APPEARANCE } from "@/stores/use-appearance-store";
+import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import { deleteAdminResources } from "@/services/api/admin-storage";
 import { AdminStatusBadge, SettingsSectionCard } from "@/pages/admin/components/admin-ui";
 import { AdminPageFrame } from "@/pages/admin/components/admin-shell";
@@ -523,6 +524,7 @@ export default function AppearanceSettingsPage() {
             });
             applySetting(updated);
             commitPublicAppearance(updated.public);
+            void refreshGlobalConfigBootstrap();
             Object.values(inputRefs).forEach((ref) => {
                 if (ref.current) ref.current.value = "";
             });

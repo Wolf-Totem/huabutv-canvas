@@ -1,9 +1,8 @@
-import { Button } from "antd";
 import { ChevronLeft, ChevronRight, Clapperboard, Copy, Download, ImageOff, ImagePlus, SquarePen, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { RelativeTime } from "@/components/ui/product/relative-time";
-import { AppModal } from "@/components/ui/product/app-modal/app-modal";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle } from "@/components/ui/shadcn";
 import { taskBillingLabel } from "@/lib/generation-task-billing";
 import type { GenerationTask } from "@/services/api/task-center";
 import type { WorkbenchKind } from "@/services/api/workbench";
@@ -78,155 +77,175 @@ export function WorkbenchViewer({
     const dimensions = output && size?.key === output.key ? `${size.width} × ${size.height}` : output?.width && output.height ? `${output.width} × ${output.height}` : "";
 
     return (
-        <AppModal open={open} flush footer={null} closable={false} centered width="min(1240px, calc(100vw - 32px))" onCancel={onClose} className="wb-viewer-modal" title={null}>
-            {batch && output ? (
-                <div className="wb-viewer">
-                    <div className="wb-viewer-stage">
-                        <div className="wb-viewer-canvas">
-                            {failedKey === output.key ? (
-                                <span className="wb-viewer-empty">
-                                    <ImageOff />
-                                    <span>预览不可用，作品可能已被删除</span>
-                                </span>
-                            ) : output.kind === "video" ? (
-                                <video
-                                    key={output.key}
-                                    src={output.url}
-                                    poster={output.posterUrl}
-                                    controls
-                                    autoPlay
-                                    playsInline
-                                    onLoadedMetadata={(event) => setSize({ key: output.key, width: event.currentTarget.videoWidth, height: event.currentTarget.videoHeight })}
-                                    onError={() => setFailedKey(output.key)}
-                                />
-                            ) : (
-                                <img
-                                    key={output.key}
-                                    src={output.url}
-                                    alt={prompt.slice(0, 60) || "生成结果"}
-                                    style={output.thumbUrl ? { backgroundImage: `url("${output.thumbUrl}")` } : undefined}
-                                    onLoad={(event) => setSize({ key: output.key, width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
-                                    onError={() => setFailedKey(output.key)}
-                                />
-                            )}
-                            {outputs.length > 1 ? (
-                                <>
-                                    <span className="wb-viewer-counter">
-                                        {index + 1} / {outputs.length}
+        <ShadcnDialog
+            open={open}
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen) onClose();
+            }}
+        >
+            <ShadcnDialogContent hideClose className="wb-viewer-modal w-[min(1240px,calc(100vw-32px))] max-w-none overflow-hidden p-0">
+                <ShadcnDialogTitle className="sr-only">{kind === "image" ? "图片作品预览" : "视频作品预览"}</ShadcnDialogTitle>
+                {batch && output ? (
+                    <div className="wb-viewer">
+                        <div className="wb-viewer-stage">
+                            <div className="wb-viewer-canvas">
+                                {failedKey === output.key ? (
+                                    <span className="wb-viewer-empty">
+                                        <ImageOff />
+                                        <span>预览不可用，作品可能已被删除</span>
                                     </span>
-                                    <button type="button" className="wb-viewer-nav is-prev" data-icon-only aria-label="上一个" onClick={() => onNavigate(outputs[(index - 1 + outputs.length) % outputs.length])}>
-                                        <ChevronLeft />
-                                    </button>
-                                    <button type="button" className="wb-viewer-nav is-next" data-icon-only aria-label="下一个" onClick={() => onNavigate(outputs[(index + 1) % outputs.length])}>
-                                        <ChevronRight />
-                                    </button>
-                                </>
-                            ) : null}
-                        </div>
-                        {outputs.length > 1 ? (
-                            <div className="wb-viewer-strip" role="listbox" aria-label="同批作品">
-                                {outputs.map((item, itemIndex) => (
-                                    <button key={item.key} type="button" role="option" aria-selected={item.key === output.key} aria-label={`第 ${itemIndex + 1} 个`} className={item.key === output.key ? "is-active" : ""} onClick={() => onNavigate(item)}>
-                                        {item.thumbUrl ? <img src={item.thumbUrl} alt="" loading="lazy" /> : <span className="wb-viewer-strip-video" />}
-                                    </button>
-                                ))}
-                            </div>
-                        ) : null}
-                    </div>
-                    <aside className="wb-viewer-info">
-                        <header>
-                            <div>
-                                <span className="wb-viewer-kicker">{kind === "image" ? "图片" : "视频"}作品</span>
-                                <h2>{batch.toolName || "自由创作"}</h2>
-                            </div>
-                            <button type="button" className="wb-icon-button" data-icon-only aria-label="关闭预览" onClick={onClose}>
-                                <X />
-                            </button>
-                        </header>
-                        <div className="wb-viewer-scroll">
-                            <section className="wb-viewer-block">
-                                <div className="wb-viewer-block-head">
-                                    <span>提示词</span>
-                                    <button type="button" className="wb-text-link" disabled={!prompt} onClick={() => onCopyPrompt(prompt)}>
-                                        <Copy />
-                                        复制
-                                    </button>
-                                </div>
-                                <p className="wb-viewer-prompt">{prompt || "（无提示词）"}</p>
-                            </section>
-                            {batch.chips.length ? (
-                                <div className="wb-viewer-tags">
-                                    {batch.chips.map((chip) => (
-                                        <span key={chip} className="wb-tag">
-                                            {chip}
+                                ) : output.kind === "video" ? (
+                                    <video
+                                        key={output.key}
+                                        src={output.url}
+                                        poster={output.posterUrl}
+                                        controls
+                                        autoPlay
+                                        playsInline
+                                        onLoadedMetadata={(event) => setSize({ key: output.key, width: event.currentTarget.videoWidth, height: event.currentTarget.videoHeight })}
+                                        onError={() => setFailedKey(output.key)}
+                                    />
+                                ) : (
+                                    <img
+                                        key={output.key}
+                                        src={output.url}
+                                        alt={prompt.slice(0, 60) || "生成结果"}
+                                        style={output.thumbUrl ? { backgroundImage: `url("${output.thumbUrl}")` } : undefined}
+                                        onLoad={(event) => setSize({ key: output.key, width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
+                                        onError={() => setFailedKey(output.key)}
+                                    />
+                                )}
+                                {outputs.length > 1 ? (
+                                    <>
+                                        <span className="wb-viewer-counter">
+                                            {index + 1} / {outputs.length}
                                         </span>
+                                        <button type="button" className="wb-viewer-nav is-prev" data-icon-only aria-label="上一个" onClick={() => onNavigate(outputs[(index - 1 + outputs.length) % outputs.length])}>
+                                            <ChevronLeft />
+                                        </button>
+                                        <button type="button" className="wb-viewer-nav is-next" data-icon-only aria-label="下一个" onClick={() => onNavigate(outputs[(index + 1) % outputs.length])}>
+                                            <ChevronRight />
+                                        </button>
+                                    </>
+                                ) : null}
+                            </div>
+                            {outputs.length > 1 ? (
+                                <div className="wb-viewer-strip" role="listbox" aria-label="同批作品">
+                                    {outputs.map((item, itemIndex) => (
+                                        <button
+                                            key={item.key}
+                                            type="button"
+                                            role="option"
+                                            aria-selected={item.key === output.key}
+                                            aria-label={`第 ${itemIndex + 1} 个`}
+                                            className={item.key === output.key ? "is-active" : ""}
+                                            onClick={() => onNavigate(item)}
+                                        >
+                                            {item.thumbUrl ? <img src={item.thumbUrl} alt="" loading="lazy" /> : <span className="wb-viewer-strip-video" />}
+                                        </button>
                                     ))}
                                 </div>
                             ) : null}
-                            <dl className="wb-viewer-meta">
-                                {batch.modelLabel ? (
-                                    <div>
-                                        <dt>模型</dt>
-                                        <dd>{batch.modelLabel}</dd>
-                                    </div>
-                                ) : null}
-                                {presetName ? (
-                                    <div>
-                                        <dt>模板</dt>
-                                        <dd>{presetName}</dd>
-                                    </div>
-                                ) : null}
-                                {dimensions ? (
-                                    <div>
-                                        <dt>尺寸</dt>
-                                        <dd>{dimensions} px</dd>
-                                    </div>
-                                ) : null}
-                                <div>
-                                    <dt>创建</dt>
-                                    <dd>
-                                        <RelativeTime value={task?.createdAt || batch.createdAt} />
-                                    </dd>
-                                </div>
-                                {elapsed ? (
-                                    <div>
-                                        <dt>耗时</dt>
-                                        <dd>{elapsed}</dd>
-                                    </div>
-                                ) : null}
-                                {billing ? (
-                                    <div>
-                                        <dt>积分</dt>
-                                        <dd>{taskBillingLabel(billing)}</dd>
-                                    </div>
-                                ) : null}
-                            </dl>
                         </div>
-                        <footer className="wb-viewer-actions">
-                            <Button type="primary" icon={<Download />} onClick={() => onDownload(output)}>
-                                下载{output.kind === "video" ? "视频" : "原图"}
-                            </Button>
-                            <div className="wb-viewer-secondary">
-                                {onUseAsReference && output.kind === "image" && output.resourceId ? (
-                                    <Button icon={<ImagePlus />} onClick={() => onUseAsReference(output)}>
-                                        用作参考图
-                                    </Button>
+                        <aside className="wb-viewer-info">
+                            <header>
+                                <div>
+                                    <span className="wb-viewer-kicker">{kind === "image" ? "图片" : "视频"}作品</span>
+                                    <h2>{batch.toolName || "自由创作"}</h2>
+                                </div>
+                                <button type="button" className="wb-icon-button" data-icon-only aria-label="关闭预览" onClick={onClose}>
+                                    <X />
+                                </button>
+                            </header>
+                            <div className="wb-viewer-scroll">
+                                <section className="wb-viewer-block">
+                                    <div className="wb-viewer-block-head">
+                                        <span>提示词</span>
+                                        <button type="button" className="wb-text-link" disabled={!prompt} onClick={() => onCopyPrompt(prompt)}>
+                                            <Copy />
+                                            复制
+                                        </button>
+                                    </div>
+                                    <p className="wb-viewer-prompt">{prompt || "（无提示词）"}</p>
+                                </section>
+                                {batch.chips.length ? (
+                                    <div className="wb-viewer-tags">
+                                        {batch.chips.map((chip) => (
+                                            <span key={chip} className="wb-tag">
+                                                {chip}
+                                            </span>
+                                        ))}
+                                    </div>
                                 ) : null}
-                                {onMakeVideo && output.kind === "image" && output.resourceId ? (
-                                    <Button icon={<Clapperboard />} onClick={() => onMakeVideo(output)}>
-                                        做成视频
-                                    </Button>
-                                ) : null}
-                                {task ? (
-                                    <Button icon={<SquarePen />} onClick={() => onReuse(task)}>
-                                        复用参数
-                                    </Button>
-                                ) : null}
+                                <dl className="wb-viewer-meta">
+                                    {batch.modelLabel ? (
+                                        <div>
+                                            <dt>模型</dt>
+                                            <dd>{batch.modelLabel}</dd>
+                                        </div>
+                                    ) : null}
+                                    {presetName ? (
+                                        <div>
+                                            <dt>模板</dt>
+                                            <dd>{presetName}</dd>
+                                        </div>
+                                    ) : null}
+                                    {dimensions ? (
+                                        <div>
+                                            <dt>尺寸</dt>
+                                            <dd>{dimensions} px</dd>
+                                        </div>
+                                    ) : null}
+                                    <div>
+                                        <dt>创建</dt>
+                                        <dd>
+                                            <RelativeTime value={task?.createdAt || batch.createdAt} />
+                                        </dd>
+                                    </div>
+                                    {elapsed ? (
+                                        <div>
+                                            <dt>耗时</dt>
+                                            <dd>{elapsed}</dd>
+                                        </div>
+                                    ) : null}
+                                    {billing ? (
+                                        <div>
+                                            <dt>积分</dt>
+                                            <dd>{taskBillingLabel(billing)}</dd>
+                                        </div>
+                                    ) : null}
+                                </dl>
                             </div>
-                        </footer>
-                    </aside>
-                </div>
-            ) : null}
-        </AppModal>
+                            <footer className="wb-viewer-actions">
+                                <ShadcnButton variant="primary" className="w-full" onClick={() => onDownload(output)}>
+                                    <Download className="size-4" />
+                                    <span>下载{output.kind === "video" ? "视频" : "原图"}</span>
+                                </ShadcnButton>
+                                <div className="wb-viewer-secondary">
+                                    {onUseAsReference && output.kind === "image" && output.resourceId ? (
+                                        <ShadcnButton variant="outline" size="sm" onClick={() => onUseAsReference(output)}>
+                                            <ImagePlus className="size-3.5" />
+                                            <span>用作参考图</span>
+                                        </ShadcnButton>
+                                    ) : null}
+                                    {onMakeVideo && output.kind === "image" && output.resourceId ? (
+                                        <ShadcnButton variant="outline" size="sm" onClick={() => onMakeVideo(output)}>
+                                            <Clapperboard className="size-3.5" />
+                                            <span>做成视频</span>
+                                        </ShadcnButton>
+                                    ) : null}
+                                    {task ? (
+                                        <ShadcnButton variant="outline" size="sm" onClick={() => onReuse(task)}>
+                                            <SquarePen className="size-3.5" />
+                                            <span>复用参数</span>
+                                        </ShadcnButton>
+                                    ) : null}
+                                </div>
+                            </footer>
+                        </aside>
+                    </div>
+                ) : null}
+            </ShadcnDialogContent>
+        </ShadcnDialog>
     );
 }

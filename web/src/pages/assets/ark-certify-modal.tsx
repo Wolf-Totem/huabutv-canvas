@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Button, Input } from "antd";
 import { ShieldCheck, Sparkles, UserRoundCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -7,8 +6,8 @@ import { useTranslation } from "react-i18next";
 
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
 import { Select } from "@/components/ui/base/select";
-import { AppModal } from "@/components/ui/product/app-modal";
 import { Callout } from "@/components/ui/product/callout";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnInput, useShadcnFeedback } from "@/components/ui/shadcn";
 import { formatCredits } from "@/constant/credits";
 import { arkGroupPrice, arkGroupQuotaLeft, arkGroupWritable, arkKindEnabled, arkLibraryProgressMap, arkLibrarySubmissionBlockerKey, arkReviewRequired } from "@/lib/ark-assets";
 import { arkPortraitOverviewQueryKey, createArkPortraitAsset, createArkVirtualGroup, getArkPortraitOverview } from "@/services/api/ark-portraits";
@@ -27,7 +26,7 @@ const ARK_ASSETS_SETTINGS = "/settings?section=ark-assets";
  * 通过后由服务端把这张图片移入「方舟认证」分类。真人素材组只能在设置页本人认证后创建。
  */
 export function ArkCertifyModal({ asset, onClose }: { asset: ImageAsset | null; onClose: () => void }) {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const { t } = useTranslation();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -96,87 +95,84 @@ export function ArkCertifyModal({ asset, onClose }: { asset: ImageAsset | null; 
     };
 
     return (
-        <AppModal
+        <ShadcnDialog
             open
-            centered
-            width={520}
-            title={t("library.ark.certify.title")}
-            onCancel={() => {
-                if (!working) onClose();
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen && !working) onClose();
             }}
-            closable={!working}
-            maskClosable={!working}
-            footer={
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Button type="link" className="px-0" onClick={manage}>
+        >
+            <ShadcnDialogContent hideClose={working} className="max-w-lg">
+                <ShadcnDialogTitle className="mb-3 text-base font-semibold">{t("library.ark.certify.title")}</ShadcnDialogTitle>
+                <div className="flex flex-col gap-4 py-1">
+                    <p className="m-0 text-[var(--fs-caption)] leading-relaxed text-muted-foreground">{t("library.ark.certify.description")}</p>
+                    {overviewQuery.isLoading ? <p className="m-0 text-[var(--fs-caption)] text-muted-foreground">{t("library.ark.loading")}</p> : null}
+                    {overviewQuery.isError ? <Callout tone="error">{overviewQuery.error instanceof Error ? overviewQuery.error.message : t("library.ark.loadFailed")}</Callout> : null}
+                    {overview && blocked ? <Callout tone="warning">{blocked}</Callout> : null}
+                    {overview && !blocked ? (
+                        <>
+                            <div className="flex flex-col gap-2">
+                                <span className="text-[var(--fs-caption)] font-medium">{t("library.ark.certify.kindLabel")}</span>
+                                <SegmentedControl<CertifyKind>
+                                    block
+                                    ariaLabel={t("library.ark.certify.kindLabel")}
+                                    value={kind}
+                                    onChange={setKind}
+                                    options={[
+                                        { value: "real", label: t("library.ark.kinds.real"), icon: <UserRoundCheck className="size-4" />, disabled: !kinds.includes("real") },
+                                        { value: "virtual", label: t("library.ark.kinds.virtual"), icon: <Sparkles className="size-4" />, disabled: !kinds.includes("virtual") },
+                                    ]}
+                                />
+                                <span className="text-[var(--fs-label)] leading-relaxed text-muted-foreground">{t(`library.ark.kindHints.${kind}`)}</span>
+                            </div>
+                            {kind === "real" && !groups.length ? (
+                                <Callout
+                                    tone="info"
+                                    action={
+                                        <ShadcnButton size="xs" variant="outline" onClick={manage}>
+                                            {t("library.ark.certify.createReal")}
+                                        </ShadcnButton>
+                                    }
+                                >
+                                    {t("library.ark.certify.noRealGroup")}
+                                </Callout>
+                            ) : (
+                                <div className="flex flex-col gap-2">
+                                    <span className="text-[var(--fs-caption)] font-medium">{t("library.ark.certify.groupLabel")}</span>
+                                    <Select
+                                        ariaLabel={t("library.ark.certify.groupLabel")}
+                                        value={groupId || undefined}
+                                        placeholder={t("library.ark.certify.groupPlaceholder")}
+                                        onChange={(value) => setGroupId(String(value))}
+                                        options={[...groups.map((group) => ({ value: group.id, label: group.name })), ...(canCreateVirtual ? [{ value: NEW_GROUP, label: t("library.ark.certify.newVirtual") }] : [])]}
+                                    />
+                                </div>
+                            )}
+                            {creatingGroup ? (
+                                <label className="flex flex-col gap-2">
+                                    <span className="text-[var(--fs-caption)] font-medium">{t("library.ark.certify.newVirtualName")}</span>
+                                    <ShadcnInput value={newName} maxLength={40} placeholder={t("library.ark.virtualFlow.namePlaceholder")} onChange={(event) => setNewName(event.target.value)} />
+                                    <span className="text-[var(--fs-label)] text-muted-foreground">{virtualPrice > 0 ? t("library.ark.virtualFlow.fee", { price: formatCredits(virtualPrice) }) : t("library.ark.virtualFlow.free")}</span>
+                                </label>
+                            ) : null}
+                            {groupId && arkReviewRequired(config, kind) ? <p className="m-0 text-[var(--fs-label)] text-muted-foreground">{t("library.ark.group.reviewNotice")}</p> : null}
+                        </>
+                    ) : null}
+                </div>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                    <ShadcnButton variant="ghost" size="sm" className="px-2" onClick={manage}>
                         {t("library.ark.certify.manage")}
-                    </Button>
+                    </ShadcnButton>
                     <div className="flex gap-2">
-                        <Button disabled={working} onClick={onClose}>
+                        <ShadcnButton variant="outline" size="sm" disabled={working} onClick={onClose}>
                             {t("common.cancel")}
-                        </Button>
-                        <Button type="primary" icon={<ShieldCheck className="size-4" />} loading={working} disabled={!ready} onClick={() => void submit()}>
-                            {t("library.ark.certify.submit")}
-                        </Button>
+                        </ShadcnButton>
+                        <ShadcnButton variant="primary" size="sm" loading={working} disabled={!ready} onClick={() => void submit()}>
+                            <ShieldCheck className="size-4" />
+                            <span>{t("library.ark.certify.submit")}</span>
+                        </ShadcnButton>
                     </div>
                 </div>
-            }
-        >
-            <div className="flex flex-col gap-4 py-1">
-                <p className="m-0 text-[var(--fs-caption)] leading-relaxed text-muted-foreground">{t("library.ark.certify.description")}</p>
-                {overviewQuery.isLoading ? <p className="m-0 text-[var(--fs-caption)] text-muted-foreground">{t("library.ark.loading")}</p> : null}
-                {overviewQuery.isError ? <Callout tone="error">{overviewQuery.error instanceof Error ? overviewQuery.error.message : t("library.ark.loadFailed")}</Callout> : null}
-                {overview && blocked ? <Callout tone="warning">{blocked}</Callout> : null}
-                {overview && !blocked ? (
-                    <>
-                        <div className="flex flex-col gap-2">
-                            <span className="text-[var(--fs-caption)] font-medium">{t("library.ark.certify.kindLabel")}</span>
-                            <SegmentedControl<CertifyKind>
-                                block
-                                ariaLabel={t("library.ark.certify.kindLabel")}
-                                value={kind}
-                                onChange={setKind}
-                                options={[
-                                    { value: "real", label: t("library.ark.kinds.real"), icon: <UserRoundCheck className="size-4" />, disabled: !kinds.includes("real") },
-                                    { value: "virtual", label: t("library.ark.kinds.virtual"), icon: <Sparkles className="size-4" />, disabled: !kinds.includes("virtual") },
-                                ]}
-                            />
-                            <span className="text-[var(--fs-label)] leading-relaxed text-muted-foreground">{t(`library.ark.kindHints.${kind}`)}</span>
-                        </div>
-                        {kind === "real" && !groups.length ? (
-                            <Callout
-                                tone="info"
-                                action={
-                                    <Button size="small" onClick={manage}>
-                                        {t("library.ark.certify.createReal")}
-                                    </Button>
-                                }
-                            >
-                                {t("library.ark.certify.noRealGroup")}
-                            </Callout>
-                        ) : (
-                            <div className="flex flex-col gap-2">
-                                <span className="text-[var(--fs-caption)] font-medium">{t("library.ark.certify.groupLabel")}</span>
-                                <Select
-                                    ariaLabel={t("library.ark.certify.groupLabel")}
-                                    value={groupId || undefined}
-                                    placeholder={t("library.ark.certify.groupPlaceholder")}
-                                    onChange={(value) => setGroupId(String(value))}
-                                    options={[...groups.map((group) => ({ value: group.id, label: group.name })), ...(canCreateVirtual ? [{ value: NEW_GROUP, label: t("library.ark.certify.newVirtual") }] : [])]}
-                                />
-                            </div>
-                        )}
-                        {creatingGroup ? (
-                            <label className="flex flex-col gap-2">
-                                <span className="text-[var(--fs-caption)] font-medium">{t("library.ark.certify.newVirtualName")}</span>
-                                <Input value={newName} maxLength={40} placeholder={t("library.ark.virtualFlow.namePlaceholder")} onChange={(event) => setNewName(event.target.value)} />
-                                <span className="text-[var(--fs-label)] text-muted-foreground">{virtualPrice > 0 ? t("library.ark.virtualFlow.fee", { price: formatCredits(virtualPrice) }) : t("library.ark.virtualFlow.free")}</span>
-                            </label>
-                        ) : null}
-                        {groupId && arkReviewRequired(config, kind) ? <p className="m-0 text-[var(--fs-label)] text-muted-foreground">{t("library.ark.group.reviewNotice")}</p> : null}
-                    </>
-                ) : null}
-            </div>
-        </AppModal>
+            </ShadcnDialogContent>
+        </ShadcnDialog>
     );
 }

@@ -2,7 +2,7 @@ import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { FileText, LockKeyhole } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { AppModal } from "@/components/ui/product/app-modal";
+import { ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle } from "@/components/ui/shadcn";
 import type { AuthSettings } from "@/services/api/auth";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 
@@ -103,31 +103,41 @@ export function useAuthAgreement(settings: AuthSettings | null) {
 export function AuthAgreementDialog({ open, title, paragraphs, onClose }: { open: boolean; title: string; paragraphs: string[]; onClose: () => void }) {
     const { t } = useTranslation();
     return (
-        <AppModal className="workspace-modal workspace-modal-compact auth-agreement-modal" title={title} open={open} onCancel={onClose} footer={null}>
-            {paragraphs.length === 0 ? (
-                <div className="auth-agreement-empty">
-                    <FileText className="size-3.5 shrink-0" aria-hidden />
-                    {t("auth.register.agreementEmpty")}
-                </div>
-            ) : (
-                <div className="auth-agreement-body">
-                    {paragraphs.map((paragraph, index) =>
-                        // 后台用纯文本框维护条款，「一、二、三…」条目通常和正文写在同一个
-                        // 段落里（只用一个换行分隔）。这里把条目标题切出来单独成行并加重，
-                        // 否则标题和正文会挤在同一行，长条款失去可扫描的层级。
-                        splitAgreementParagraph(paragraph).map((block, blockIndex) => (
-                            <p key={`agreement-${index}-${blockIndex}`} data-role={block.heading ? "heading" : undefined}>
-                                {block.text}
-                            </p>
-                        )),
+        <ShadcnDialog
+            open={open}
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen) onClose();
+            }}
+        >
+            <ShadcnDialogContent className="workspace-modal workspace-modal-compact auth-agreement-modal max-w-xl" title={title}>
+                <ShadcnDialogTitle className="pr-8 text-base font-semibold text-foreground">{title}</ShadcnDialogTitle>
+                <div className="mt-4 max-h-[60vh] overflow-y-auto pr-1">
+                    {paragraphs.length === 0 ? (
+                        <div className="auth-agreement-empty">
+                            <FileText className="size-3.5 shrink-0" aria-hidden />
+                            {t("auth.register.agreementEmpty")}
+                        </div>
+                    ) : (
+                        <div className="auth-agreement-body">
+                            {paragraphs.map((paragraph, index) =>
+                                // 后台用纯文本框维护条款，「一、二、三…」条目通常和正文写在同一个
+                                // 段落里（只用一个换行分隔）。这里把条目标题切出来单独成行并加重，
+                                // 否则标题和正文会挤在同一行，长条款失去可扫描的层级。
+                                splitAgreementParagraph(paragraph).map((block, blockIndex) => (
+                                    <p key={`agreement-${index}-${blockIndex}`} data-role={block.heading ? "heading" : undefined}>
+                                        {block.text}
+                                    </p>
+                                )),
+                            )}
+                        </div>
                     )}
                 </div>
-            )}
-            <p className="auth-agreement-meta">
-                <LockKeyhole className="size-3 shrink-0" aria-hidden />
-                {t("auth.register.agreementMeta")}
-            </p>
-        </AppModal>
+                <p className="auth-agreement-meta mt-4">
+                    <LockKeyhole className="size-3 shrink-0" aria-hidden />
+                    {t("auth.register.agreementMeta")}
+                </p>
+            </ShadcnDialogContent>
+        </ShadcnDialog>
     );
 }
 

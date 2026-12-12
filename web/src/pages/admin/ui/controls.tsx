@@ -1,10 +1,10 @@
-import { Button, Checkbox as AntCheckbox, Segmented, Switch as AntSwitch, Tooltip as AntTooltip } from "antd";
+import { Checkbox as AntCheckbox, Segmented, Switch as AntSwitch } from "antd";
 import type { CheckboxChangeEvent } from "antd/es/checkbox";
-import type { ButtonProps } from "antd";
-import type { LucideIcon } from "lucide-react";
-import type { CSSProperties, InputHTMLAttributes, ReactNode } from "react";
+import { Loader2, type LucideIcon } from "lucide-react";
+import type { CSSProperties, InputHTMLAttributes, MouseEventHandler, ReactNode } from "react";
 
 import { Select as UnifiedSelect } from "@/components/ui/base/select";
+import { ShadcnSimpleTooltip } from "@/components/ui/shadcn";
 
 import { cn } from "@/lib/utils";
 
@@ -80,12 +80,12 @@ export function Checkbox(props: Parameters<typeof AdminCheckbox>[0]) {
     return <AdminCheckbox {...props} />;
 }
 
-export function AdminTooltip({ title, placement = "top", delay = 500, children }: { title?: ReactNode; placement?: "top" | "right" | "bottom" | "left"; delay?: number; children: ReactNode }) {
+export function AdminTooltip({ title, placement = "top", delay = 350, children }: { title?: ReactNode; placement?: "top" | "right" | "bottom" | "left"; delay?: number; children: ReactNode }) {
     if (!title) return <>{children}</>;
     return (
-        <AntTooltip title={title} placement={placement} mouseEnterDelay={delay / 1000}>
+        <ShadcnSimpleTooltip title={title} side={placement} delayDuration={delay}>
             <span className="inline-flex">{children}</span>
-        </AntTooltip>
+        </ShadcnSimpleTooltip>
     );
 }
 
@@ -98,6 +98,8 @@ export function AdminIconButton({
     size = "sm",
     className,
     variant: _variant,
+    loading,
+    disabled,
     ...props
 }: {
     icon: LucideIcon;
@@ -108,9 +110,23 @@ export function AdminIconButton({
     loading?: boolean;
     title?: string;
     "aria-label"?: string;
-    onClick?: ButtonProps["onClick"];
+    onClick?: MouseEventHandler<HTMLButtonElement>;
 }) {
-    return <Button type="text" size="small" className={cn("admin-icon-button", className)} icon={<Icon className={size === "sm" ? "size-3.5" : "size-4"} />} {...props} />;
+    const iconClass = size === "sm" ? "size-3.5" : "size-4";
+    return (
+        <button
+            type="button"
+            disabled={disabled || loading}
+            aria-busy={loading || undefined}
+            className={cn(
+                "admin-icon-button inline-grid place-items-center rounded-[var(--admin-radius)] text-[var(--admin-text-secondary)] transition-colors hover:bg-[var(--admin-surface-2)] hover:text-[var(--admin-text)] disabled:cursor-not-allowed disabled:opacity-50",
+                className,
+            )}
+            {...props}
+        >
+            {loading ? <Loader2 className={cn(iconClass, "animate-spin")} /> : <Icon className={iconClass} />}
+        </button>
+    );
 }
 
 export function IconButton(props: Parameters<typeof AdminIconButton>[0]) {

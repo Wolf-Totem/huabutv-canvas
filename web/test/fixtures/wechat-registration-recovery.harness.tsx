@@ -31,7 +31,10 @@ const { act } = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { MemoryRouter, useLocation } = await import("react-router");
 const antd = await import("antd");
-mock.module("antd", () => ({ ...antd, App: { ...antd.App, useApp: () => ({ message: { success: () => {}, error: () => {}, warning: () => {} } }) } }));
+const noopMessage = { success: () => {}, error: () => {}, warning: () => {}, info: () => {} };
+mock.module("antd", () => ({ ...antd, App: { ...antd.App, useApp: () => ({ message: noopMessage }) } }));
+const shadcn = await import("../../src/components/ui/shadcn");
+mock.module("@/components/ui/shadcn", () => ({ ...shadcn, useShadcnFeedback: () => ({ message: noopMessage, confirm: () => {} }) }));
 const applied: AuthSessionPayload[] = [];
 let applySessionFailure = false;
 mock.module("@/lib/user-session", () => ({

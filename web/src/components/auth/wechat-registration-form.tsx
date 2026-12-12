@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Button, Checkbox, Input, Skeleton } from "antd";
 import { Info, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { ShadcnButton, ShadcnCheckbox, ShadcnInput, ShadcnSkeleton } from "@/components/ui/shadcn";
 import { authPageURL, clearReferralCode, readReferralCode, safeAuthNext } from "@/lib/auth-entry";
 import { applyUserSession } from "@/lib/user-session";
 import { getAuthSession, invalidateAuthSessionCache, type AuthSettings } from "@/services/api/auth";
@@ -108,7 +108,14 @@ export function WechatRegistrationForm({ settings, settingsFailed, onReloadSetti
             setSubmitting(false);
         }
     };
-    if (loading) return <Skeleton active paragraph={{ rows: 3 }} />;
+    if (loading)
+        return (
+            <div className="space-y-3 py-2">
+                <ShadcnSkeleton className="h-10 w-full" />
+                <ShadcnSkeleton className="h-10 w-full" />
+                <ShadcnSkeleton className="h-10 w-2/3" />
+            </div>
+        );
     if (createdAccount) {
         return (
             <form className="auth-form" onSubmit={submit}>
@@ -122,12 +129,12 @@ export function WechatRegistrationForm({ settings, settingsFailed, onReloadSetti
                         <span role="alert">{error}</span>
                     </AuthNotice>
                 ) : null}
-                <Button type="primary" htmlType="submit" size="large" block loading={submitting} disabled={submitting}>
+                <ShadcnButton variant="primary" type="submit" size="lg" className="w-full" loading={submitting} disabled={submitting}>
                     {t("auth.login.retrySession")}
-                </Button>
-                <Button size="large" block disabled={submitting} onClick={() => void cancel()}>
+                </ShadcnButton>
+                <ShadcnButton variant="outline" size="lg" className="w-full" disabled={submitting} onClick={() => void cancel()}>
                     {t("auth.register.toLogin")}
-                </Button>
+                </ShadcnButton>
             </form>
         );
     }
@@ -142,7 +149,11 @@ export function WechatRegistrationForm({ settings, settingsFailed, onReloadSetti
                     <span role="alert">{error}</span>
                 </AuthNotice>
             ) : null}
-            {settingsFailed ? <Button onClick={onReloadSettings}>{t("auth.register.reload")}</Button> : null}
+            {settingsFailed ? (
+                <ShadcnButton variant="outline" size="sm" onClick={onReloadSettings}>
+                    {t("auth.register.reload")}
+                </ShadcnButton>
+            ) : null}
             {settings && !settings.registrationEnabled ? <AuthNotice icon={<TriangleAlert className="size-3.5" />}>{t("auth.wechat.registrationClosed", { defaultValue: "管理员已关闭新用户注册，请使用已有账号登录后绑定微信。" })}</AuthNotice> : null}
             {settings && required && !method ? <AuthNotice icon={<TriangleAlert className="size-3.5" />}>{t("auth.register.noMethod")}</AuthNotice> : null}
             {required && methods.length > 1 ? (
@@ -160,8 +171,8 @@ export function WechatRegistrationForm({ settings, settingsFailed, onReloadSetti
             ) : null}
             {required && method ? <VerificationFields key={method} purpose="register" method={method} value={verification} onChange={setVerification} disabled={submitting} /> : null}
             {method !== "email" && method !== "sms_email" ? (
-                <Input
-                    size="large"
+                <ShadcnInput
+                    className="h-11"
                     type="email"
                     aria-label={t("auth.verification.email")}
                     placeholder={settings?.emailRequired ? t("auth.login.emailRequired") : t("auth.verification.emailPlaceholder")}
@@ -174,20 +185,20 @@ export function WechatRegistrationForm({ settings, settingsFailed, onReloadSetti
             {turnstileRequired ? <TurnstileWidget siteKey={settings?.turnstileSiteKey ?? ""} resetKey={turnstileResetKey} onToken={setTurnstileToken} /> : null}
             {settings && !settingsFailed ? (
                 <div className="auth-agreement-row" data-accepted={accepted ? "true" : "false"}>
-                    <Checkbox checked={accepted} onChange={(event) => setAccepted(event.target.checked)}>
+                    <ShadcnCheckbox checked={accepted} onCheckedChange={setAccepted}>
                         {t("auth.register.agree")}
-                    </Checkbox>
+                    </ShadcnCheckbox>
                     <button type="button" className="auth-agreement-link" onClick={() => setAgreementOpen(true)}>
                         《{agreement.title}》
                     </button>
                 </div>
             ) : null}
-            <Button type="primary" htmlType="submit" size="large" block loading={submitting} disabled={blocked || !info || !accepted || (required && !verification.ticket) || (turnstileRequired && !turnstileToken)}>
+            <ShadcnButton variant="primary" type="submit" size="lg" className="w-full" loading={submitting} disabled={blocked || !info || !accepted || (required && !verification.ticket) || (turnstileRequired && !turnstileToken)}>
                 {t("auth.wechat.submit", { defaultValue: "完成注册并登录" })}
-            </Button>
-            <Button size="large" block disabled={submitting} onClick={() => void cancel()}>
+            </ShadcnButton>
+            <ShadcnButton variant="outline" size="lg" className="w-full" disabled={submitting} onClick={() => void cancel()}>
                 {t("auth.wechat.existingAccount", { defaultValue: "使用已有账号登录" })}
-            </Button>
+            </ShadcnButton>
             <AuthAgreementDialog open={agreementOpen} title={agreement.title} paragraphs={agreement.paragraphs} onClose={() => setAgreementOpen(false)} />
         </form>
     );

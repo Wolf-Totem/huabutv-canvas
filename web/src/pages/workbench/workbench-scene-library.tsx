@@ -1,9 +1,8 @@
-import { Button, Input } from "antd";
 import { Check, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { WorkspaceNoResultsState } from "@/components/layout/workspace-state";
-import { AppModal } from "@/components/ui/product/app-modal/app-modal";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnInput } from "@/components/ui/shadcn";
 import { cn } from "@/lib/utils";
 import type { WorkbenchKind, WorkbenchTool } from "@/services/api/workbench";
 
@@ -62,117 +61,133 @@ export function SceneLibraryModal({
     }, [open]);
 
     return (
-        <AppModal open={open} flush footer={null} closable={false} width="min(1120px, calc(100vw - 32px))" onCancel={onClose} className="wb-library-modal" title={null}>
-            <div className="wb-library">
-                <header className="wb-library-head">
-                    <div className="wb-library-title">
-                        <h2>选择出品场景</h2>
-                        <p>{kind === "image" ? "选定后自动套用提示词模板，并提示需要上传的商品素材" : "选定后自动套用镜头模板，并提示首帧等素材要求"}</p>
-                    </div>
-                    <Input className="wb-library-search" aria-label="搜索场景" prefix={<Search className="size-4" />} allowClear value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索场景，如 白底、模特、开箱" />
-                    <button type="button" className="wb-icon-button" data-icon-only aria-label="关闭" onClick={onClose}>
-                        <X />
-                    </button>
-                </header>
-                <div className="wb-library-body">
-                    <nav className="wb-library-rail" aria-label="场景分类">
-                        {categories.map((item) => (
-                            <button
-                                key={item.value}
-                                type="button"
-                                aria-pressed={category === item.value}
-                                className={cn("wb-rail-item", category === item.value && "is-active")}
-                                onClick={() => {
-                                    setCategory(item.value);
-                                    setFacetKey("");
-                                }}
-                            >
-                                <span>{item.label}</span>
-                                <small>{counts.get(item.value) || 0}</small>
-                            </button>
-                        ))}
-                    </nav>
-                    <div className="wb-library-main">
-                        {showFacets && visibleFacets.length ? (
-                            <div className="wb-library-facets" role="group" aria-label="电商场景细分">
-                                <button type="button" className="wb-chip" aria-pressed={!facet} onClick={() => setFacetKey("")}>
-                                    不限
+        <ShadcnDialog
+            open={open}
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen) onClose();
+            }}
+        >
+            <ShadcnDialogContent hideClose className="wb-library-modal w-[min(1120px,calc(100vw-32px))] max-w-none overflow-hidden p-0">
+                <ShadcnDialogTitle className="sr-only">选择出品场景</ShadcnDialogTitle>
+                <div className="wb-library">
+                    <header className="wb-library-head">
+                        <div className="wb-library-title">
+                            <h2>选择出品场景</h2>
+                            <p>{kind === "image" ? "选定后自动套用提示词模板，并提示需要上传的商品素材" : "选定后自动套用镜头模板，并提示首帧等素材要求"}</p>
+                        </div>
+                        <div className="relative flex items-center">
+                            <Search className="pointer-events-none absolute left-3 size-4 text-[var(--user-ink-soft)]" aria-hidden="true" />
+                            <ShadcnInput className="wb-library-search pl-9 pr-8" aria-label="搜索场景" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索场景，如 白底、模特、开箱" />
+                            {query ? (
+                                <button type="button" aria-label="清空搜索" onClick={() => setQuery("")} className="absolute right-2.5 grid size-5 place-items-center rounded text-[var(--user-ink-soft)] hover:text-[var(--user-ink)] cursor-pointer">
+                                    <X className="size-3.5" />
                                 </button>
-                                {visibleFacets.map((item) => (
-                                    <button key={item.key} type="button" className="wb-chip" aria-pressed={facet?.key === item.key} onClick={() => setFacetKey(facet?.key === item.key ? "" : item.key)}>
-                                        {item.label}
+                            ) : null}
+                        </div>
+                        <button type="button" className="wb-icon-button" data-icon-only aria-label="关闭" onClick={onClose}>
+                            <X />
+                        </button>
+                    </header>
+                    <div className="wb-library-body">
+                        <nav className="wb-library-rail" aria-label="场景分类">
+                            {categories.map((item) => (
+                                <button
+                                    key={item.value}
+                                    type="button"
+                                    aria-pressed={category === item.value}
+                                    className={cn("wb-rail-item", category === item.value && "is-active")}
+                                    onClick={() => {
+                                        setCategory(item.value);
+                                        setFacetKey("");
+                                    }}
+                                >
+                                    <span>{item.label}</span>
+                                    <small>{counts.get(item.value) || 0}</small>
+                                </button>
+                            ))}
+                        </nav>
+                        <div className="wb-library-main">
+                            {showFacets && visibleFacets.length ? (
+                                <div className="wb-library-facets" role="group" aria-label="电商场景细分">
+                                    <button type="button" className="wb-chip" aria-pressed={!facet} onClick={() => setFacetKey("")}>
+                                        不限
                                     </button>
-                                ))}
-                            </div>
-                        ) : null}
-                        {error ? (
-                            <div className="wb-inline-error" role="alert">
-                                <span>{error}</span>
-                                <Button size="small" onClick={onRetry}>
-                                    重试
-                                </Button>
-                            </div>
-                        ) : loading ? (
-                            <div className="wb-library-grid" aria-busy="true">
-                                {Array.from({ length: 8 }, (_, index) => (
-                                    <span key={index} className="wb-scene-card is-skeleton" />
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="wb-library-grid">
-                                {category === "all" && !query.trim() && !facet ? (
-                                    <button type="button" className={cn("wb-scene-card", !selectedId && "is-selected")} aria-pressed={!selectedId} onClick={() => onChoose(null)}>
-                                        <SceneGlyph tool={null} kind={kind} />
-                                        <span className="wb-scene-card-copy">
-                                            <strong>自由创作</strong>
-                                            <small>不套用模板，直接描述想要的画面，适合已有成熟提示词</small>
-                                        </span>
-                                        <span className="wb-scene-card-meta">只需描述</span>
-                                        {!selectedId ? (
-                                            <span className="wb-scene-card-check">
-                                                <Check />
-                                            </span>
-                                        ) : null}
-                                    </button>
-                                ) : null}
-                                {filtered.map((tool) => {
-                                    const selected = tool.id === selectedId;
-                                    const subtitle = workbenchToolSubtitle(tool);
-                                    return (
-                                        <button key={tool.id} type="button" className={cn("wb-scene-card", selected && "is-selected")} aria-pressed={selected} title={`${tool.name}\n${subtitle}`} onClick={() => onChoose(tool)}>
-                                            <SceneGlyph tool={tool} kind={kind} />
+                                    {visibleFacets.map((item) => (
+                                        <button key={item.key} type="button" className="wb-chip" aria-pressed={facet?.key === item.key} onClick={() => setFacetKey(facet?.key === item.key ? "" : item.key)}>
+                                            {item.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            ) : null}
+                            {error ? (
+                                <div className="wb-inline-error" role="alert">
+                                    <span>{error}</span>
+                                    <ShadcnButton size="xs" variant="outline" onClick={onRetry}>
+                                        重试
+                                    </ShadcnButton>
+                                </div>
+                            ) : loading ? (
+                                <div className="wb-library-grid" aria-busy="true">
+                                    {Array.from({ length: 8 }, (_, index) => (
+                                        <span key={index} className="wb-scene-card is-skeleton" />
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="wb-library-grid">
+                                    {category === "all" && !query.trim() && !facet ? (
+                                        <button type="button" className={cn("wb-scene-card", !selectedId && "is-selected")} aria-pressed={!selectedId} onClick={() => onChoose(null)}>
+                                            <SceneGlyph tool={null} kind={kind} />
                                             <span className="wb-scene-card-copy">
-                                                <strong>{tool.name}</strong>
-                                                <small>{subtitle}</small>
+                                                <strong>自由创作</strong>
+                                                <small>不套用模板，直接描述想要的画面，适合已有成熟提示词</small>
                                             </span>
-                                            <span className="wb-scene-card-meta">
-                                                {sceneRequirement(tool)}
-                                                {tool.presets.length ? ` · ${tool.presets.length} 个模板` : ""}
-                                            </span>
-                                            {selected ? (
+                                            <span className="wb-scene-card-meta">只需描述</span>
+                                            {!selectedId ? (
                                                 <span className="wb-scene-card-check">
                                                     <Check />
                                                 </span>
                                             ) : null}
                                         </button>
-                                    );
-                                })}
-                            </div>
-                        )}
-                        {!loading && !error && !filtered.length && (query.trim() || facet || category !== "all") ? (
-                            <WorkspaceNoResultsState
-                                compact
-                                query={query}
-                                onClear={() => {
-                                    setQuery("");
-                                    setFacetKey("");
-                                    setCategory("all");
-                                }}
-                            />
-                        ) : null}
+                                    ) : null}
+                                    {filtered.map((tool) => {
+                                        const selected = tool.id === selectedId;
+                                        const subtitle = workbenchToolSubtitle(tool);
+                                        return (
+                                            <button key={tool.id} type="button" className={cn("wb-scene-card", selected && "is-selected")} aria-pressed={selected} title={`${tool.name}\n${subtitle}`} onClick={() => onChoose(tool)}>
+                                                <SceneGlyph tool={tool} kind={kind} />
+                                                <span className="wb-scene-card-copy">
+                                                    <strong>{tool.name}</strong>
+                                                    <small>{subtitle}</small>
+                                                </span>
+                                                <span className="wb-scene-card-meta">
+                                                    {sceneRequirement(tool)}
+                                                    {tool.presets.length ? ` · ${tool.presets.length} 个模板` : ""}
+                                                </span>
+                                                {selected ? (
+                                                    <span className="wb-scene-card-check">
+                                                        <Check />
+                                                    </span>
+                                                ) : null}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                            {!loading && !error && !filtered.length && (query.trim() || facet || category !== "all") ? (
+                                <WorkspaceNoResultsState
+                                    compact
+                                    query={query}
+                                    onClear={() => {
+                                        setQuery("");
+                                        setFacetKey("");
+                                        setCategory("all");
+                                    }}
+                                />
+                            ) : null}
+                        </div>
                     </div>
                 </div>
-            </div>
-        </AppModal>
+            </ShadcnDialogContent>
+        </ShadcnDialog>
     );
 }

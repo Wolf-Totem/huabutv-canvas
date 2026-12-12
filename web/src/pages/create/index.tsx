@@ -101,7 +101,7 @@ import { useCreationConversationRoute } from "./use-creation-conversation-route"
 import { creationVideoConfig, creationVideoSettings } from "./creation-generation-config";
 import { trackSiteTrafficAction } from "@/services/site-traffic";
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
-import { getPublicHomeHallConfig } from "@/services/api/auth";
+import { useGlobalConfigStore } from "@/stores/use-global-config-store";
 import type { HomeHallMode } from "@/stores/use-user-store";
 
 const AssetLibraryPickerModal = lazy(() => import("@/components/assets/asset-library-picker-modal").then((module) => ({ default: module.AssetLibraryPickerModal })));
@@ -199,29 +199,12 @@ export default function CreatePage() {
     const [historySync, setHistorySync] = useState<HistorySyncStatus>({ phase: "local" });
     const storeInspirationSourcesVisible = useUserStore((state) => state.features.inspirationSourcesVisible);
     const storeHomeHallMode = useUserStore((state) => state.features.homeHallMode);
-    const [publicHomeHall, setPublicHomeHall] = useState<{ homeHallMode: HomeHallMode; inspirationSourcesVisible: boolean } | null>(null);
+    const globalFeatures = useGlobalConfigStore((state) => state.features);
     const [bothActiveHall, setBothActiveHall] = useState<"discover" | "inspirations">("discover");
 
-    useEffect(() => {
-        if (workspaceTeamId || userId) {
-            setPublicHomeHall(null);
-            return;
-        }
-        let active = true;
-        void getPublicHomeHallConfig()
-            .then((res) => {
-                if (active) setPublicHomeHall(res);
-            })
-            .catch(() => {
-                // 保持默认配置兜底
-            });
-        return () => {
-            active = false;
-        };
-    }, [userId]);
-
-    const effectiveHomeHallMode: HomeHallMode = userId ? storeHomeHallMode : publicHomeHall?.homeHallMode || storeHomeHallMode;
-    const inspirationSourcesVisible = userId ? storeInspirationSourcesVisible : (publicHomeHall?.inspirationSourcesVisible ?? storeInspirationSourcesVisible);
+    // 统一从全局配置中心与已同步用户功能态读取首页广场配置，不再单独发 /public/home-hall。
+    const effectiveHomeHallMode: HomeHallMode = userId ? storeHomeHallMode : globalFeatures.homeHallMode || storeHomeHallMode;
+    const inspirationSourcesVisible = userId ? storeInspirationSourcesVisible : (globalFeatures.inspirationSourcesVisible ?? storeInspirationSourcesVisible);
     const [conversationScope, setConversationScope] = useState<string | null>(() => (initialConversationSnapshot ? activeConversationScope : null));
     const [mode, setMode] = useState<CreationMode>(() => (workspaceTeamId ? "text" : initialComposerPreferences.mode || defaultCreationMode));
     const [prompt, setPrompt] = useState("");

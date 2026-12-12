@@ -7,6 +7,7 @@ import { drawingEngineLabel, isDrawingEngineAvailable, type CanvasDrawingEngine,
 import { cn } from "@/lib/utils";
 import { getAdminDrawingEngineSetting, updateAdminDrawingEngineSetting } from "@/services/api/auth";
 import { useUserStore } from "@/stores/use-user-store";
+import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import { AdminPageFrame } from "../components/admin-shell";
 import { AdminStatusBadge, SettingsSectionCard } from "../components/admin-ui";
 
@@ -185,6 +186,7 @@ export default function DrawingEngineSettingsPage() {
             setSavedSetting(setting);
             setDraft(toDraft(setting));
             setDrawingEngine(setting);
+            void refreshGlobalConfigBootstrap();
             message.success("绘图工具配置已保存");
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : "保存绘图工具配置失败";

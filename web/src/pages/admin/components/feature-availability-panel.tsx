@@ -8,6 +8,7 @@ import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 import { getAdminFeatureAvailability, updateAdminFeatureAvailability } from "@/services/api/auth";
 import { useUserStore, type FeatureAvailability, type HomeHallMode } from "@/stores/use-user-store";
+import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import { AdminStatusBadge } from "./admin-ui";
 import { InspirationFeedRow } from "./inspiration-feed-row";
 import "./feature-availability-panel.css";
@@ -292,6 +293,7 @@ export default function FeatureAvailabilityPanel() {
             setSavedFeatures(value);
             setDraftFeatures(value);
             setGlobalFeatures(value);
+            void refreshGlobalConfigBootstrap();
             const title = key === "frontendModelsEnabled" ? "模型来源" : featureByKey.get(key)?.title || "功能";
             message.success(key === "frontendModelsEnabled" ? `${title}已切换为${enabled ? "前台模型目录" : "系统渠道"}` : `${title}已${enabled ? "开启" : "关闭"}，前台立即生效`);
         } catch (error) {
@@ -345,6 +347,7 @@ export default function FeatureAvailabilityPanel() {
             setSavedFeatures(value);
             setDraftFeatures(value);
             setGlobalFeatures(value);
+            void refreshGlobalConfigBootstrap();
             const label = mode === "discover" ? "发现广场" : mode === "both" ? "双 Tab 并存" : "灵感大厅";
             message.success(`首页模式已切换为「${label}」，前台立即生效`);
         } catch (error) {

@@ -2,9 +2,9 @@
 //
 // 纯展示组件，数据与操作回调由素材库页面传入。
 
-import { Dropdown, type MenuProps } from "antd";
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { AlertTriangle, AudioLines, Box, Clock3, Copy, Download, FileText, FolderOpen, MoreHorizontal, PencilLine, Play, RotateCcw, Send, ShieldAlert, ShieldCheck, ShieldX, Trash2 } from "lucide-react";
+import { ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, ShadcnDropdownMenuSeparator, ShadcnDropdownMenuTrigger } from "@/components/ui/shadcn";
 import { AssetLibraryCard, AssetLibraryCardMedia } from "@/components/assets/asset-library-card";
 import { type AssetKind } from "@/stores/use-asset-store";
 import { AssetMediaPreview } from "@/components/asset-media-preview";
@@ -16,6 +16,7 @@ import { assetCategoryLabel } from "@/lib/asset-category";
 import { type LibraryAsset, assetKindIcons } from "./asset-library-format";
 import { assetKindLabel, assetProjectLabel, assetSummary, assetSummaryDetail, formatAssetClock, formatAssetTime } from "./asset-library-format";
 
+type AssetMenuAction = { type: "divider"; key: string } | { key: string; icon?: ReactNode; label: string; danger?: boolean; onClick?: () => void; children?: Array<{ key: string; label: string; onClick: () => void }> };
 export function formatExpirationHint(updatedAt: string, retentionDays: number) {
     if (!retentionDays || retentionDays <= 0) return "永久保留";
     const updatedTime = new Date(updatedAt).getTime();
@@ -77,8 +78,12 @@ export function AssetCard({
     arkProgress?: ArkLibraryProgress;
 }) {
     const summary = assetSummary(asset);
-    const menuItems: MenuProps["items"] = isTrash
-        ? [{ key: "restore", icon: <RotateCcw className="size-3.5" />, label: "还原到素材库", onClick: onRestore }, { type: "divider" as const }, { key: "delete", danger: true, icon: <Trash2 className="size-3.5" />, label: "彻底删除", onClick: onDelete }]
+    const menuItems: AssetMenuAction[] = isTrash
+        ? [
+              { key: "restore", icon: <RotateCcw className="size-3.5" />, label: "还原到素材库", onClick: onRestore },
+              { type: "divider", key: "div-trash" },
+              { key: "delete", danger: true, icon: <Trash2 className="size-3.5" />, label: "彻底删除", onClick: onDelete },
+          ]
         : [
               ...(onRename ? [{ key: "rename", icon: <PencilLine className="size-3.5" />, label: "修改名称", onClick: onRename }] : []),
               ...(asset.kind === "text" || asset.kind === "image" ? [{ key: "edit", icon: <PencilLine className="size-3.5" />, label: "编辑", onClick: onEdit }] : []),
@@ -88,7 +93,7 @@ export function AssetCard({
                   ? [{ key: "recommend", icon: <Send className="size-3.5" />, label: "推荐为官方素材", onClick: () => onRecommend(asset) }]
                   : []),
               { key: "move", icon: <FolderOpen className="size-3.5" />, label: "移动到分类", children: folderOptions.map((folder) => ({ key: folder.value || "uncategorized", label: folder.label, onClick: () => onMoveToFolder(folder.value) })) },
-              { type: "divider" as const },
+              { type: "divider", key: "div-main" },
               { key: "archive", icon: <Trash2 className="size-3.5 text-amber-500" />, label: "移入回收站", onClick: onArchive },
               { key: "delete", danger: true, icon: <Trash2 className="size-3.5" />, label: "彻底删除", onClick: onDelete },
           ];
@@ -160,7 +165,7 @@ export function AssetCover({
     isTrash?: boolean;
     onSelect: (selected: boolean, range?: boolean) => void;
     onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
-    menuItems: MenuProps["items"];
+    menuItems: AssetMenuAction[];
     arkProgress?: ArkLibraryProgress;
 }) {
     const kind = isKnownAssetKind(asset.kind) ? asset.kind : undefined;
@@ -230,11 +235,39 @@ export function AssetCover({
                 className="assets-select-check"
                 aria-label={`选择 ${asset.title}`}
             />
-            <Dropdown trigger={["click"]} menu={{ items: menuItems }}>
-                <button type="button" className="assets-cover-more" aria-label="更多素材操作" title="更多操作">
-                    <MoreHorizontal className="size-4" />
-                </button>
-            </Dropdown>
+            <ShadcnDropdownMenu>
+                <ShadcnDropdownMenuTrigger asChild>
+                    <button type="button" className="assets-cover-more" aria-label="更多素材操作" title="更多操作" onClick={(event) => event.stopPropagation()}>
+                        <MoreHorizontal className="size-4" />
+                    </button>
+                </ShadcnDropdownMenuTrigger>
+                <ShadcnDropdownMenuContent align="end" className="max-h-80 overflow-y-auto">
+                    {menuItems.map((item) =>
+                        "type" in item && item.type === "divider" ? (
+                            <ShadcnDropdownMenuSeparator key={item.key} />
+                        ) : "children" in item && item.children?.length ? (
+                            <div key={item.key} className="px-1 py-1">
+                                <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium text-[var(--user-ink-soft)]">
+                                    {item.icon}
+                                    <span>{item.label}</span>
+                                </div>
+                                <div className="pl-2">
+                                    {item.children.map((sub) => (
+                                        <ShadcnDropdownMenuItem key={sub.key} onSelect={sub.onClick}>
+                                            <span className="truncate">{sub.label}</span>
+                                        </ShadcnDropdownMenuItem>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : (
+                            <ShadcnDropdownMenuItem key={item.key} destructive={"danger" in item ? item.danger : false} onSelect={() => ("onClick" in item ? item.onClick?.() : undefined)}>
+                                {"icon" in item ? item.icon : null}
+                                <span>{"label" in item ? item.label : ""}</span>
+                            </ShadcnDropdownMenuItem>
+                        ),
+                    )}
+                </ShadcnDropdownMenuContent>
+            </ShadcnDropdownMenu>
         </AssetLibraryCardMedia>
     );
 }

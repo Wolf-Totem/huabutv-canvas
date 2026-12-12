@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -13,7 +14,7 @@ const buttonVariants = cva(
                 glass: "bg-white/8 text-white border border-white/14 backdrop-blur-xl hover:bg-white/14 hover:border-white/24",
                 outline: "border border-[var(--jm-border)] bg-transparent text-[var(--user-ink)] hover:bg-[var(--jm-surface-hover)]",
                 ghost: "bg-transparent text-[var(--user-ink-muted)] hover:bg-[var(--jm-surface-hover)] hover:text-[var(--user-ink)]",
-                destructive: "bg-red-500/90 text-white hover:bg-red-500",
+                destructive: "bg-red-500/90 text-white hover:bg-red-500 shadow-[0_6px_18px_-8px_rgba(239,68,68,0.55)]",
             },
             size: {
                 xs: "h-7 rounded-lg px-2.5 text-xs",
@@ -33,11 +34,24 @@ const buttonVariants = cva(
 
 export interface ShadcnButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
     asChild?: boolean;
+    loading?: boolean;
 }
 
-export const ShadcnButton = React.forwardRef<HTMLButtonElement, ShadcnButtonProps>(({ className, variant, size, asChild = false, type = "button", ...props }, ref) => {
+export const ShadcnButton = React.forwardRef<HTMLButtonElement, ShadcnButtonProps>(({ className, variant, size, asChild = false, loading = false, disabled, children, type = "button", ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
-    return <Comp ref={ref} type={asChild ? undefined : type} className={cn(buttonVariants({ variant, size, className }))} {...props} />;
+    if (asChild) {
+        return (
+            <Comp ref={ref} className={cn(buttonVariants({ variant, size, className }))} {...props}>
+                {children}
+            </Comp>
+        );
+    }
+    return (
+        <Comp ref={ref} type={type} disabled={disabled || loading} className={cn(buttonVariants({ variant, size, className }))} {...props}>
+            {loading ? <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" /> : null}
+            {children}
+        </Comp>
+    );
 });
 ShadcnButton.displayName = "ShadcnButton";
 

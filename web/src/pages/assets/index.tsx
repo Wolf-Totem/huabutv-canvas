@@ -8,7 +8,6 @@ import { WorkspacePage, CollectionGrid, PaginationBar } from "@/components/layou
 import { Trash2, RotateCcw, Plus, Images, FolderOpen, FileUp, Upload, Download, MoreHorizontal, LayoutGrid, FolderPlus, PencilLine, AlertTriangle, ShieldCheck } from "lucide-react";
 import { ListSearchInput } from "@/components/ui/base/list-search-input";
 import { CollectionToolbar } from "@/components/layout/collection-toolbar";
-import { Select } from "@/components/ui/base/select";
 import { AssetFilterGroup, AssetsBatchBar, AssetsEmptyState, AssetDrawer } from "./asset-library-panels";
 import { DeleteButton } from "@/components/ui/base/buttons/delete-button";
 import { cn } from "@/lib/utils";
@@ -20,7 +19,24 @@ import { AssetRenameModal } from "./asset-rename-modal";
 import { assetGridCardMinWidth, type AssetGridDensity, assetGridDensityOptions, parseAssetGridDensity } from "./asset-grid-density";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Form, Popconfirm, Button, Checkbox, Dropdown, Input, Modal, Space, Tag, Typography, Progress } from "antd";
+import {
+    ShadcnBadge,
+    ShadcnButton,
+    ShadcnCheckbox,
+    ShadcnDialog,
+    ShadcnDialogContent,
+    ShadcnDialogTitle,
+    ShadcnDropdownMenu,
+    ShadcnDropdownMenuContent,
+    ShadcnDropdownMenuItem,
+    ShadcnDropdownMenuTrigger,
+    ShadcnInput,
+    ShadcnLabel,
+    ShadcnTextarea,
+    useShadcnFeedback,
+} from "@/components/ui/shadcn";
+import { useAppearanceStore } from "@/stores/use-appearance-store";
+import { useGlobalConfigStore } from "@/stores/use-global-config-store";
 import { createOfficialAssetRecommendation } from "@/services/api/official-asset-recommendations";
 import { ensureAssetAvailableForRecommendation } from "@/services/user-data-sync";
 import { useNavigate } from "react-router";
@@ -121,13 +137,28 @@ const ASSET_FOLDER_QUERY_KEY = ["asset-folders"] as const;
 type AssetFolderFilter = "all" | "uncategorized" | string;
 
 export default function AssetsPage() {
-    const { message } = App.useApp();
+    const { message, confirm } = useShadcnFeedback();
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const brandName = useAppearanceStore((state) => state.appearance.brandName);
+    const defaultAssetsPageSize = useGlobalConfigStore((state) => state.defaults.pagination.assets || 40);
     const [certifyingAsset, setCertifyingAsset] = useState<ImageAsset | null>(null);
     const queryClient = useQueryClient();
     const copyText = useCopyText();
-    const [form] = Form.useForm<AssetFormValues>();
+    const [formValues, setFormValues] = useState<AssetFormValues>({
+        kind: "text",
+        category: "other",
+        folderId: "",
+        title: "",
+        coverUrl: "",
+        tags: [],
+        source: "手动添加",
+        note: "",
+        content: "",
+        arkAssetId: "",
+    });
+    const [formError, setFormError] = useState("");
+    const [tagInput, setTagInput] = useState("");
     const coverInputRef = useRef<HTMLInputElement>(null);
     const imageInputRef = useRef<HTMLInputElement>(null);
     const assetInputRef = useRef<HTMLInputElement>(null);
@@ -156,7 +187,7 @@ export default function AssetsPage() {
     const [categoryFilter, setCategoryFilter] = useState<AssetCategory | "all">("all");
     const [folderFilter, setFolderFilter] = useState<AssetFolderFilter>("all");
     const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(40);
+    const [pageSize, setPageSize] = useState(defaultAssetsPageSize);
     const [gridDensity, setGridDensity] = useState<AssetGridDensity>(readAssetGridDensity);
     const [editingAsset, setEditingAsset] = useState<LibraryAsset | null>(null);
     const [renamingAsset, setRenamingAsset] = useState<LibraryAsset | null>(null);
@@ -185,10 +216,10 @@ export default function AssetsPage() {
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [imageUploading, setImageUploading] = useState(false);
     const [imageUploadProgress, setImageUploadProgress] = useState<{ phase: "uploading" | "confirming"; percent?: number } | null>(null);
-    const coverUrl = Form.useWatch("coverUrl", form) || "";
-    const title = Form.useWatch("title", form) || "";
-    const tags = Form.useWatch("tags", form) || [];
-    const content = Form.useWatch("content", form) || "";
+    const coverUrl = formValues.coverUrl || "";
+    const title = formValues.title || "";
+    const tags = formValues.tags || [];
+    const content = formValues.content || "";
     const debouncedKeyword = useDebouncedValue(keyword.trim(), 250);
 
     const foldersQuery = useQuery({
@@ -344,7 +375,9 @@ export default function AssetsPage() {
         setImageUploading(false);
         setImageUploadProgress(null);
         setFormKind("text");
-        form.setFieldsValue({ kind: "text", category: "other", folderId: folderFilter !== "all" && folderFilter !== "uncategorized" ? folderFilter : "", title: "", coverUrl: "", tags: [], source: "手动添加", note: "", content: "", arkAssetId: "" });
+        setFormError("");
+        setTagInput("");
+        setFormValues({ kind: "text", category: "other", folderId: folderFilter !== "all" && folderFilter !== "uncategorized" ? folderFilter : "", title: "", coverUrl: "", tags: [], source: "手动添加", note: "", content: "", arkAssetId: "" });
         setIsAssetOpen(true);
     };
 
@@ -372,7 +405,9 @@ export default function AssetsPage() {
         setImageUploadProgress(null);
         setFormKind(editableAsset.kind);
         setImageDraft(editableAsset.kind === "image" ? editableAsset.data : null);
-        form.setFieldsValue({
+        setFormError("");
+        setTagInput("");
+        setFormValues({
             kind: editableAsset.kind,
             category: editableAsset.category || "other",
             folderId: editableAsset.folderId || "",
@@ -393,7 +428,20 @@ export default function AssetsPage() {
     };
 
     const saveAsset = async () => {
-        const values = await form.validateFields();
+        const values = formValues;
+        if (!values.title.trim()) {
+            setFormError(t("library.assets.form.titleRequired"));
+            return;
+        }
+        if (values.arkAssetId?.trim() && !/^asset-[A-Za-z0-9-]+$/.test(values.arkAssetId.trim())) {
+            setFormError(t("library.assets.form.arkAssetIdInvalid"));
+            return;
+        }
+        if (values.kind === "text" && !(values.content || "").trim()) {
+            setFormError(t("library.assets.form.contentRequired"));
+            return;
+        }
+        setFormError("");
         let imageData = imageDraft;
         if (values.kind === "image" && imageFile) {
             setImageUploading(true);
@@ -461,7 +509,7 @@ export default function AssetsPage() {
     const readCoverFile = async (file?: File) => {
         if (!file) return;
         const dataUrl = await readFileAsDataUrl(file);
-        form.setFieldValue("coverUrl", dataUrl);
+        setFormValues((prev) => ({ ...prev, coverUrl: dataUrl }));
     };
 
     const readImageFile = async (file?: File) => {
@@ -472,8 +520,11 @@ export default function AssetsPage() {
             setImageFile(file);
             const draft = { dataUrl, storageKey: "", width: meta.width, height: meta.height, bytes: file.size, mimeType: file.type || meta.mimeType };
             setImageDraft(draft);
-            if (!form.getFieldValue("coverUrl")) form.setFieldValue("coverUrl", dataUrl);
-            if (!form.getFieldValue("title")) form.setFieldValue("title", file.name);
+            setFormValues((prev) => ({
+                ...prev,
+                coverUrl: prev.coverUrl || dataUrl,
+                title: prev.title || file.name,
+            }));
         } catch (error) {
             message.error(error instanceof Error ? error.message : t("library.assets.imageReadFailed"));
         }
@@ -715,56 +766,79 @@ export default function AssetsPage() {
                             {viewMode === "trash" ? (
                                 <>
                                     {userId || trashAssets.length > 0 ? (
-                                        <Popconfirm
-                                            title={t("library.assets.trash.confirmTitle")}
-                                            description={t("library.assets.trash.confirmDescription")}
-                                            onConfirm={() => void emptyTrash()}
-                                            okText={t("library.assets.trash.confirmOk")}
-                                            okButtonProps={{ danger: true }}
-                                            cancelText={t("common.cancel")}
+                                        <ShadcnButton
+                                            variant="destructive"
+                                            size="sm"
+                                            loading={batchWorking}
+                                            onClick={() =>
+                                                confirm({
+                                                    title: t("library.assets.trash.confirmTitle"),
+                                                    content: t("library.assets.trash.confirmDescription"),
+                                                    okText: t("library.assets.trash.confirmOk"),
+                                                    cancelText: t("common.cancel"),
+                                                    danger: true,
+                                                    onOk: () => emptyTrash(),
+                                                })
+                                            }
                                         >
-                                            <Button danger loading={batchWorking} icon={<Trash2 className="size-3.5" />}>
-                                                {t("library.assets.trash.empty")}
-                                            </Button>
-                                        </Popconfirm>
+                                            <Trash2 className="size-3.5" />
+                                            <span>{t("library.assets.trash.empty")}</span>
+                                        </ShadcnButton>
                                     ) : null}
-                                    <Button
-                                        icon={<RotateCcw className="size-3.5" />}
+                                    <ShadcnButton
+                                        variant="outline"
+                                        size="sm"
                                         onClick={() => {
                                             setViewMode("library");
                                             setPage(1);
                                             setSelectedIds([]);
                                         }}
                                     >
-                                        {t("library.assets.page.backToLibrary")}
-                                    </Button>
+                                        <RotateCcw className="size-3.5" />
+                                        <span>{t("library.assets.page.backToLibrary")}</span>
+                                    </ShadcnButton>
                                 </>
                             ) : (
                                 <>
-                                    <Button type="primary" icon={<Plus />} onClick={openCreate}>
-                                        {t("library.assets.page.create")}
-                                    </Button>
-                                    <Button icon={<Images />} onClick={() => setBatchUploadOpen(true)}>
-                                        {t("library.assets.page.uploadImages")}
-                                    </Button>
+                                    <ShadcnButton variant="primary" size="sm" onClick={openCreate}>
+                                        <Plus className="size-4" />
+                                        <span>{t("library.assets.page.create")}</span>
+                                    </ShadcnButton>
+                                    <ShadcnButton variant="outline" size="sm" onClick={() => setBatchUploadOpen(true)}>
+                                        <Images className="size-4" />
+                                        <span>{t("library.assets.page.uploadImages")}</span>
+                                    </ShadcnButton>
                                     {arkEnabled ? (
-                                        <Button icon={<ShieldCheck />} onClick={() => navigate("/settings?section=ark-assets")}>
-                                            {t("library.assets.page.ark")}
-                                        </Button>
+                                        <ShadcnButton variant="outline" size="sm" onClick={() => navigate("/settings?section=ark-assets")}>
+                                            <ShieldCheck className="size-4" />
+                                            <span>{t("library.assets.page.ark")}</span>
+                                        </ShadcnButton>
                                     ) : null}
-                                    <Dropdown
-                                        trigger={["click"]}
-                                        menu={{
-                                            items: [
-                                                { key: "eagle", icon: <FolderOpen />, label: t("library.assets.page.eagle"), onClick: () => navigate("/plugins/eagle") },
-                                                { key: "package", icon: <FileUp />, label: t("library.assets.page.importPackage"), onClick: () => assetInputRef.current?.click() },
-                                                { key: "model", icon: <Upload />, label: t("library.assets.page.uploadModel"), onClick: () => modelInputRef.current?.click() },
-                                                { key: "export", icon: <Download />, label: t("library.assets.page.exportAll"), onClick: () => void exportAllAssets() },
-                                            ],
-                                        }}
-                                    >
-                                        <Button type="text" aria-label={t("library.assets.page.moreActions")} icon={<MoreHorizontal />} />
-                                    </Dropdown>
+                                    <ShadcnDropdownMenu>
+                                        <ShadcnDropdownMenuTrigger asChild>
+                                            <ShadcnButton variant="ghost" size="icon" aria-label={t("library.assets.page.moreActions")}>
+                                                <MoreHorizontal className="size-4" />
+                                            </ShadcnButton>
+                                        </ShadcnDropdownMenuTrigger>
+                                        <ShadcnDropdownMenuContent align="end">
+                                            <ShadcnDropdownMenuItem onSelect={() => navigate("/plugins/eagle")}>
+                                                <FolderOpen className="size-3.5" />
+                                                <span>{t("library.assets.page.eagle")}</span>
+                                            </ShadcnDropdownMenuItem>
+                                            <ShadcnDropdownMenuItem onSelect={() => assetInputRef.current?.click()}>
+                                                <FileUp className="size-3.5" />
+                                                <span>{t("library.assets.page.importPackage")}</span>
+                                            </ShadcnDropdownMenuItem>
+                                            <ShadcnDropdownMenuItem onSelect={() => modelInputRef.current?.click()}>
+                                                <Upload className="size-3.5" />
+                                                <span>{t("library.assets.page.uploadModel")}</span>
+                                            </ShadcnDropdownMenuItem>
+                                            <ShadcnDropdownMenuItem onSelect={() => void exportAllAssets()}>
+                                                <Download className="size-3.5" />
+                                                <span>{t("library.assets.page.exportAll")}</span>
+                                            </ShadcnDropdownMenuItem>
+                                        </ShadcnDropdownMenuContent>
+                                    </ShadcnDropdownMenu>
                                 </>
                             )}
                         </div>
@@ -780,15 +854,24 @@ export default function AssetsPage() {
                         }}
                         trailing={
                             <>
-                                <Select
-                                    aria-label={t("library.assets.page.density")}
-                                    value={gridDensity}
-                                    className="assets-density-select"
-                                    prefix={<LayoutGrid aria-hidden className="size-3.5" />}
-                                    options={assetGridDensityOptions}
-                                    onChange={(value) => setGridDensity(parseAssetGridDensity(value))}
-                                />
-                                <Button
+                                <ShadcnDropdownMenu>
+                                    <ShadcnDropdownMenuTrigger asChild>
+                                        <ShadcnButton variant="outline" size="sm" className="assets-density-select gap-1.5" aria-label={t("library.assets.page.density")}>
+                                            <LayoutGrid aria-hidden className="size-3.5" />
+                                            <span>{assetGridDensityOptions.find((opt) => opt.value === gridDensity)?.label ?? String(gridDensity)}</span>
+                                        </ShadcnButton>
+                                    </ShadcnDropdownMenuTrigger>
+                                    <ShadcnDropdownMenuContent align="end">
+                                        {assetGridDensityOptions.map((option) => (
+                                            <ShadcnDropdownMenuItem key={option.value} onSelect={() => setGridDensity(parseAssetGridDensity(option.value))}>
+                                                <span className={option.value === gridDensity ? "font-semibold text-[var(--accent-primary)]" : ""}>{option.label}</span>
+                                            </ShadcnDropdownMenuItem>
+                                        ))}
+                                    </ShadcnDropdownMenuContent>
+                                </ShadcnDropdownMenu>
+                                <ShadcnButton
+                                    variant={selectionMode ? "primary" : "outline"}
+                                    size="sm"
                                     aria-pressed={selectionMode}
                                     onClick={() => {
                                         setSelecting(!selectionMode);
@@ -798,7 +881,7 @@ export default function AssetsPage() {
                                     disabled={batchWorking}
                                 >
                                     {selectionMode ? t("library.assets.page.exitSelection") : t("library.assets.page.batchSelect")}
-                                </Button>
+                                </ShadcnButton>
                             </>
                         }
                     >
@@ -1055,154 +1138,236 @@ export default function AssetsPage() {
                     }}
                 />
             ) : null}
-            <Modal
-                className="workspace-modal workspace-modal-wide library-modal"
-                title={editingAsset ? t("library.assets.form.editTitle") : t("library.assets.page.create")}
+            <ShadcnDialog
                 open={isAssetOpen}
-                onCancel={() => {
-                    if (!imageUploading) setIsAssetOpen(false);
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen && !imageUploading) setIsAssetOpen(false);
                 }}
-                onOk={() => void saveAsset()}
-                okText={imageUploading ? t("library.assets.form.uploading") : t("common.save")}
-                cancelText={t("common.cancel")}
-                confirmLoading={imageUploading}
-                cancelButtonProps={{ disabled: imageUploading }}
-                closable={!imageUploading}
-                destroyOnHidden
             >
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-                    <Form form={form} layout="vertical" requiredMark={false} initialValues={{ kind: "text", category: "other", tags: [] }}>
-                        <Form.Item name="kind" label={t("library.assets.form.kind")}>
-                            <Select
-                                options={[
-                                    { label: t("library.assets.kind.text"), value: "text" },
-                                    { label: t("library.assets.kind.image"), value: "image" },
-                                ]}
-                                onChange={(value) => setFormKind(value)}
-                            />
-                        </Form.Item>
-                        <Form.Item name="category" label={t("library.assets.batch.category")} extra={editingAsset?.category === ARK_ASSET_CATEGORY ? t("library.assets.form.arkCategoryLocked") : undefined}>
-                            <Select disabled={editingAsset?.category === ARK_ASSET_CATEGORY} options={editingAsset?.category === ARK_ASSET_CATEGORY ? arkLockedCategoryOptions : ASSET_ASSIGNABLE_CATEGORY_OPTIONS} />
-                        </Form.Item>
-                        <Form.Item name="title" label={t("library.assets.form.title")} rules={[{ required: true, message: t("library.assets.form.titleRequired") }]}>
-                            <Input placeholder={t("library.assets.form.titlePlaceholder")} />
-                        </Form.Item>
-                        <Form.Item name="coverUrl" label={t("library.assets.form.coverUrl")}>
-                            <Space.Compact className="w-full">
-                                <Input placeholder={t("library.assets.form.coverUrlPlaceholder")} />
-                                <Button icon={<Upload className="size-3.5" />} onClick={() => coverInputRef.current?.click()}>
-                                    {t("library.assets.form.upload")}
-                                </Button>
-                            </Space.Compact>
-                        </Form.Item>
-                        <Form.Item name="tags" label={t("library.assets.form.tags")}>
-                            <Select mode="tags" tokenSeparators={[",", "，"]} placeholder={t("library.assets.form.tagsPlaceholder")} />
-                        </Form.Item>
-                        <Form.Item
-                            name="arkAssetId"
-                            label={t("library.assets.form.arkAssetId")}
-                            extra={editingAsset?.arkCertification ? t("library.ark.detail.hint") : undefined}
-                            rules={[{ pattern: /^asset-[A-Za-z0-9-]+$/, message: t("library.assets.form.arkAssetIdInvalid") }]}
-                        >
-                            <Input autoComplete="off" allowClear disabled={Boolean(editingAsset?.arkCertification)} placeholder={t("library.assets.form.arkAssetIdPlaceholder")} />
-                        </Form.Item>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <Form.Item name="source" label={t("library.assets.form.source")}>
-                                <Input placeholder={t("library.assets.form.sourcePlaceholder")} />
-                            </Form.Item>
-                            <Form.Item name="note" label={t("library.assets.form.note")}>
-                                <Input placeholder={t("library.assets.form.optional")} />
-                            </Form.Item>
-                        </div>
-                        {formKind === "text" ? (
-                            <Form.Item name="content" label={t("library.assets.form.content")} rules={[{ required: true, message: t("library.assets.form.contentRequired") }]}>
-                                <Input.TextArea rows={8} placeholder={t("library.assets.form.contentPlaceholder")} />
-                            </Form.Item>
-                        ) : (
-                            <Form.Item label={t("library.assets.form.image")} required>
-                                <div className="rounded-lg border border-dashed border-stone-300 p-4 dark:border-stone-700">
-                                    <Button disabled={imageUploading} icon={<Upload className="size-4" />} onClick={() => imageInputRef.current?.click()}>
-                                        {imageUploading ? t("library.assets.form.imageUploading") : t("library.assets.form.chooseImage")}
-                                    </Button>
-                                    {imageFile ? (
-                                        <Tag color="gold" className="ml-3">
-                                            {t("library.assets.form.pendingUpload")}
-                                        </Tag>
-                                    ) : null}
-                                    {imageDraft ? (
-                                        <Typography.Text type="secondary" className="ml-3 text-xs" title={resourceStorageTitle(imageDraft.storageKey)}>
-                                            {imageDraft.width}x{imageDraft.height} · {formatBytes(imageDraft.bytes)} · {resourceStorageLabel(imageDraft.storageKey)}
-                                        </Typography.Text>
-                                    ) : (
-                                        <Typography.Text type="secondary" className="ml-3 text-xs">
-                                            {t("library.assets.form.noImage")}
-                                        </Typography.Text>
-                                    )}
+                <ShadcnDialogContent className="workspace-modal workspace-modal-wide library-modal max-w-4xl">
+                    <ShadcnDialogTitle className="text-base font-semibold text-[var(--text-primary)]">{editingAsset ? t("library.assets.form.editTitle") : t("library.assets.page.create")}</ShadcnDialogTitle>
+                    <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+                        <div className="space-y-3.5">
+                            {formError ? <div className="rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-2 text-xs text-red-400">{formError}</div> : null}
+                            <div className="grid gap-3.5 sm:grid-cols-2">
+                                <div className="space-y-1.5">
+                                    <ShadcnLabel>{t("library.assets.form.kind")}</ShadcnLabel>
+                                    <select
+                                        value={formValues.kind}
+                                        onChange={(event) => {
+                                            const value = event.target.value as AssetKind;
+                                            setFormKind(value);
+                                            setFormValues((prev) => ({ ...prev, kind: value }));
+                                        }}
+                                        className="flex h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent-primary)]"
+                                    >
+                                        <option value="text">{t("library.assets.kind.text")}</option>
+                                        <option value="image">{t("library.assets.kind.image")}</option>
+                                    </select>
                                 </div>
-                            </Form.Item>
-                        )}
-                    </Form>
-                    <div className="lg:pl-4">
-                        <Typography.Text strong className="text-xs">
-                            {t("library.assets.form.preview")}
-                        </Typography.Text>
-                        <div className="mt-2 overflow-hidden rounded-md bg-stone-100 dark:bg-stone-900">
-                            {coverUrl || imageDraft?.dataUrl ? (
-                                <div className={`asset-preview-uploading ${imageUploading ? "is-uploading" : ""}`}>
-                                    <img src={coverUrl || imageDraft?.dataUrl} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
-                                    {imageUploading && imageUploadProgress ? (
-                                        <div className="asset-preview-uploading-panel">
-                                            <div className="asset-preview-uploading-copy">
-                                                <span>{imageUploadProgress.phase === "confirming" ? t("library.assets.form.confirming") : t("library.assets.form.uploadingCloud")}</span>
-                                                {typeof imageUploadProgress.percent === "number" ? <strong>{imageUploadProgress.percent}%</strong> : null}
-                                            </div>
-                                            <Progress percent={imageUploadProgress.percent} showInfo={false} size="small" status="active" />
-                                        </div>
-                                    ) : null}
+                                <div className="space-y-1.5">
+                                    <ShadcnLabel>{t("library.assets.batch.category")}</ShadcnLabel>
+                                    <select
+                                        disabled={editingAsset?.category === ARK_ASSET_CATEGORY}
+                                        value={formValues.category}
+                                        onChange={(event) => setFormValues((prev) => ({ ...prev, category: event.target.value as AssetCategory }))}
+                                        className="flex h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent-primary)] disabled:opacity-50"
+                                    >
+                                        {(editingAsset?.category === ARK_ASSET_CATEGORY ? arkLockedCategoryOptions : ASSET_ASSIGNABLE_CATEGORY_OPTIONS).map((opt) => (
+                                            <option key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {editingAsset?.category === ARK_ASSET_CATEGORY ? <p className="text-xs text-[var(--text-secondary)]">{t("library.assets.form.arkCategoryLocked")}</p> : null}
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <ShadcnLabel>{t("library.assets.form.title")}</ShadcnLabel>
+                                <ShadcnInput value={formValues.title} placeholder={t("library.assets.form.titlePlaceholder")} onChange={(event) => setFormValues((prev) => ({ ...prev, title: event.target.value }))} />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <ShadcnLabel>{t("library.assets.form.coverUrl")}</ShadcnLabel>
+                                <div className="flex items-center gap-2">
+                                    <ShadcnInput value={formValues.coverUrl} placeholder={t("library.assets.form.coverUrlPlaceholder")} onChange={(event) => setFormValues((prev) => ({ ...prev, coverUrl: event.target.value }))} />
+                                    <ShadcnButton type="button" variant="outline" size="sm" onClick={() => coverInputRef.current?.click()}>
+                                        <Upload className="size-3.5" />
+                                        {t("library.assets.form.upload")}
+                                    </ShadcnButton>
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <ShadcnLabel>{t("library.assets.form.tags")}</ShadcnLabel>
+                                <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5">
+                                    {tags.map((tag) => (
+                                        <ShadcnBadge key={tag} variant="outline" className="gap-1">
+                                            <span>{tag}</span>
+                                            <button type="button" className="ml-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]" onClick={() => setFormValues((prev) => ({ ...prev, tags: prev.tags.filter((item) => item !== tag) }))}>
+                                                ×
+                                            </button>
+                                        </ShadcnBadge>
+                                    ))}
+                                    <input
+                                        type="text"
+                                        value={tagInput}
+                                        placeholder={t("library.assets.form.tagsPlaceholder")}
+                                        className="min-w-[120px] flex-1 bg-transparent py-0.5 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+                                        onChange={(event) => {
+                                            const raw = event.target.value;
+                                            if (raw.includes(",") || raw.includes("，")) {
+                                                const parts = raw
+                                                    .split(/[,，]+/)
+                                                    .map((item) => item.trim())
+                                                    .filter(Boolean);
+                                                if (parts.length) {
+                                                    setFormValues((prev) => ({ ...prev, tags: Array.from(new Set([...prev.tags, ...parts])) }));
+                                                }
+                                                setTagInput("");
+                                            } else {
+                                                setTagInput(raw);
+                                            }
+                                        }}
+                                        onKeyDown={(event) => {
+                                            if (event.key === "Enter" && tagInput.trim()) {
+                                                event.preventDefault();
+                                                const nextTag = tagInput.trim();
+                                                setFormValues((prev) => ({ ...prev, tags: Array.from(new Set([...prev.tags, nextTag])) }));
+                                                setTagInput("");
+                                            } else if (event.key === "Backspace" && !tagInput && tags.length) {
+                                                setFormValues((prev) => ({ ...prev, tags: prev.tags.slice(0, -1) }));
+                                            }
+                                        }}
+                                        onBlur={() => {
+                                            const nextTag = tagInput.trim();
+                                            if (nextTag) {
+                                                setFormValues((prev) => ({ ...prev, tags: Array.from(new Set([...prev.tags, nextTag])) }));
+                                                setTagInput("");
+                                            }
+                                        }}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <ShadcnLabel>{t("library.assets.form.arkAssetId")}</ShadcnLabel>
+                                <ShadcnInput
+                                    autoComplete="off"
+                                    disabled={Boolean(editingAsset?.arkCertification)}
+                                    value={formValues.arkAssetId || ""}
+                                    placeholder={t("library.assets.form.arkAssetIdPlaceholder")}
+                                    onChange={(event) => setFormValues((prev) => ({ ...prev, arkAssetId: event.target.value }))}
+                                />
+                                {editingAsset?.arkCertification ? <p className="text-xs text-[var(--text-secondary)]">{t("library.ark.detail.hint")}</p> : null}
+                            </div>
+
+                            <div className="grid gap-3.5 sm:grid-cols-2">
+                                <div className="space-y-1.5">
+                                    <ShadcnLabel>{t("library.assets.form.source")}</ShadcnLabel>
+                                    <ShadcnInput value={formValues.source || ""} placeholder={t("library.assets.form.sourcePlaceholder")} onChange={(event) => setFormValues((prev) => ({ ...prev, source: event.target.value }))} />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <ShadcnLabel>{t("library.assets.form.note")}</ShadcnLabel>
+                                    <ShadcnInput value={formValues.note || ""} placeholder={t("library.assets.form.optional")} onChange={(event) => setFormValues((prev) => ({ ...prev, note: event.target.value }))} />
+                                </div>
+                            </div>
+
+                            {formKind === "text" ? (
+                                <div className="space-y-1.5">
+                                    <ShadcnLabel>{t("library.assets.form.content")}</ShadcnLabel>
+                                    <ShadcnTextarea rows={6} value={formValues.content || ""} placeholder={t("library.assets.form.contentPlaceholder")} onChange={(event) => setFormValues((prev) => ({ ...prev, content: event.target.value }))} />
                                 </div>
                             ) : (
-                                <div className="flex aspect-[4/3] items-center justify-center bg-stone-100 p-5 text-center text-sm text-stone-500 dark:bg-stone-900">{content || t("library.assets.form.noCover")}</div>
+                                <div className="space-y-1.5">
+                                    <ShadcnLabel>{t("library.assets.form.image")}</ShadcnLabel>
+                                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+                                        <ShadcnButton type="button" variant="outline" size="sm" disabled={imageUploading} onClick={() => imageInputRef.current?.click()}>
+                                            <Upload className="size-4" />
+                                            {imageUploading ? t("library.assets.form.imageUploading") : t("library.assets.form.chooseImage")}
+                                        </ShadcnButton>
+                                        {imageFile ? <ShadcnBadge variant="amber">{t("library.assets.form.pendingUpload")}</ShadcnBadge> : null}
+                                        {imageDraft ? (
+                                            <span className="text-xs text-[var(--text-secondary)]" title={resourceStorageTitle(imageDraft.storageKey)}>
+                                                {imageDraft.width}x{imageDraft.height} · {formatBytes(imageDraft.bytes)} · {resourceStorageLabel(imageDraft.storageKey)}
+                                            </span>
+                                        ) : (
+                                            <span className="text-xs text-[var(--text-secondary)]">{t("library.assets.form.noImage")}</span>
+                                        )}
+                                    </div>
+                                </div>
                             )}
-                            <div className="bg-background p-3">
-                                <Typography.Text strong ellipsis className="block">
-                                    {title || t("library.picker.untitled")}
-                                </Typography.Text>
-                                <div className="mt-2 flex flex-wrap gap-2">
-                                    {tags.length ? (
-                                        tags.map((tag) => (
-                                            <Tag key={tag} className="m-0">
-                                                {tag}
-                                            </Tag>
-                                        ))
-                                    ) : (
-                                        <Tag className="m-0">{t("library.assets.form.noTags")}</Tag>
-                                    )}
+                        </div>
+
+                        <div className="lg:pl-2">
+                            <span className="text-xs font-semibold text-[var(--text-secondary)]">{t("library.assets.form.preview")}</span>
+                            <div className="mt-2 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+                                {coverUrl || imageDraft?.dataUrl ? (
+                                    <div className={`asset-preview-uploading ${imageUploading ? "is-uploading" : ""}`}>
+                                        <img src={coverUrl || imageDraft?.dataUrl} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
+                                        {imageUploading && imageUploadProgress ? (
+                                            <div className="asset-preview-uploading-panel">
+                                                <div className="asset-preview-uploading-copy">
+                                                    <span>{imageUploadProgress.phase === "confirming" ? t("library.assets.form.confirming") : t("library.assets.form.uploadingCloud")}</span>
+                                                    {typeof imageUploadProgress.percent === "number" ? <strong>{imageUploadProgress.percent}%</strong> : null}
+                                                </div>
+                                                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                                                    <div className="h-full rounded-full bg-[var(--accent-primary)] transition-all" style={{ width: `${Math.max(4, Math.min(100, imageUploadProgress.percent ?? 100))}%` }} />
+                                                </div>
+                                            </div>
+                                        ) : null}
+                                    </div>
+                                ) : (
+                                    <div className="flex aspect-[4/3] items-center justify-center bg-[var(--bg-canvas)] p-5 text-center text-sm text-[var(--text-secondary)]">{content || t("library.assets.form.noCover")}</div>
+                                )}
+                                <div className="bg-[var(--bg-surface)] p-3">
+                                    <strong className="block truncate text-sm font-semibold text-[var(--text-primary)]">{title || t("library.picker.untitled")}</strong>
+                                    <div className="mt-2 flex flex-wrap gap-1.5">
+                                        {tags.length ? (
+                                            tags.map((tag) => (
+                                                <ShadcnBadge key={tag} variant="outline">
+                                                    {tag}
+                                                </ShadcnBadge>
+                                            ))
+                                        ) : (
+                                            <ShadcnBadge variant="outline">{t("library.assets.form.noTags")}</ShadcnBadge>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <input
-                    ref={coverInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(event) => {
-                        void readCoverFile(event.target.files?.[0]);
-                        event.target.value = "";
-                    }}
-                />
-                <input
-                    ref={imageInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(event) => {
-                        void readImageFile(event.target.files?.[0]);
-                        event.target.value = "";
-                    }}
-                />
-            </Modal>
+                    <div className="mt-5 flex justify-end gap-2">
+                        <ShadcnButton variant="outline" disabled={imageUploading} onClick={() => setIsAssetOpen(false)}>
+                            {t("common.cancel")}
+                        </ShadcnButton>
+                        <ShadcnButton variant="primary" loading={imageUploading} onClick={() => void saveAsset()}>
+                            {imageUploading ? t("library.assets.form.uploading") : t("common.save")}
+                        </ShadcnButton>
+                    </div>
+                    <input
+                        ref={coverInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(event) => {
+                            void readCoverFile(event.target.files?.[0]);
+                            event.target.value = "";
+                        }}
+                    />
+                    <input
+                        ref={imageInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(event) => {
+                            void readImageFile(event.target.files?.[0]);
+                            event.target.value = "";
+                        }}
+                    />
+                </ShadcnDialogContent>
+            </ShadcnDialog>
 
             <AssetDrawer
                 asset={previewAsset}
@@ -1220,26 +1385,35 @@ export default function AssetsPage() {
                 }
             />
 
-            <Modal
-                className="library-modal library-confirm-modal"
-                title="推荐为官方素材"
+            <ShadcnDialog
                 open={Boolean(recommendAsset)}
-                onCancel={() => {
-                    if (!recommendSaving) setRecommendAsset(null);
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen && !recommendSaving) setRecommendAsset(null);
                 }}
-                onOk={() => void submitRecommendation()}
-                confirmLoading={recommendSaving}
-                okText="提交审核"
-                cancelText="取消"
             >
-                <Space direction="vertical" className="w-full">
-                    <Typography.Text>推荐「{recommendAsset?.title}」后，原个人素材仍保留；管理员审核通过后，官方库会直接引用同一份资源，不会为每个用户复制文件。</Typography.Text>
-                    <Checkbox checked={recommendConsent} onChange={(event) => setRecommendConsent(event.target.checked)}>
-                        我确认有权授权出彩及其用户使用此素材（包括商业用途）；版权仍归原权利人所有。
-                    </Checkbox>
-                    <Input.TextArea value={recommendNote} maxLength={2000} showCount rows={4} placeholder="可补充素材用途、来源或合规说明（选填）" onChange={(event) => setRecommendNote(event.target.value)} />
-                </Space>
-            </Modal>
+                <ShadcnDialogContent className="library-modal library-confirm-modal max-w-md">
+                    <ShadcnDialogTitle className="text-base font-semibold text-[var(--text-primary)]">推荐为官方素材</ShadcnDialogTitle>
+                    <div className="mt-3 space-y-3">
+                        <p className="text-sm leading-relaxed text-[var(--text-secondary)]">推荐「{recommendAsset?.title}」后，原个人素材仍保留；管理员审核通过后，官方库会直接引用同一份资源，不会为每个用户复制文件。</p>
+                        <label className="flex cursor-pointer items-start gap-2.5 text-sm text-[var(--text-primary)]">
+                            <ShadcnCheckbox checked={recommendConsent} onCheckedChange={(checked) => setRecommendConsent(Boolean(checked))} className="mt-0.5" />
+                            <span>我确认有权授权{brandName || "本平台"}及其用户使用此素材（包括商业用途）；版权仍归原权利人所有。</span>
+                        </label>
+                        <div className="space-y-1">
+                            <ShadcnTextarea value={recommendNote} maxLength={2000} rows={4} placeholder="可补充素材用途、来源或合规说明（选填）" onChange={(event) => setRecommendNote(event.target.value)} />
+                            <div className="text-right text-[11px] text-[var(--text-muted)]">{recommendNote.length} / 2000</div>
+                        </div>
+                    </div>
+                    <div className="mt-5 flex justify-end gap-2">
+                        <ShadcnButton variant="outline" disabled={recommendSaving} onClick={() => setRecommendAsset(null)}>
+                            取消
+                        </ShadcnButton>
+                        <ShadcnButton variant="primary" loading={recommendSaving} onClick={() => void submitRecommendation()}>
+                            提交审核
+                        </ShadcnButton>
+                    </div>
+                </ShadcnDialogContent>
+            </ShadcnDialog>
 
             <AssetBatchUploadModal
                 open={batchUploadOpen}
@@ -1252,20 +1426,39 @@ export default function AssetsPage() {
                 }}
             />
 
-            <Modal
-                className="library-modal library-confirm-modal"
-                title={folderEditor === "new" ? t("library.assets.folder.create") : t("library.assets.folder.rename")}
+            <ShadcnDialog
                 open={Boolean(folderEditor)}
-                confirmLoading={folderSaving}
-                onCancel={() => {
-                    if (!folderSaving) setFolderEditor(null);
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen && !folderSaving) setFolderEditor(null);
                 }}
-                onOk={() => void saveFolder()}
-                okText={t("common.save")}
-                cancelText={t("common.cancel")}
             >
-                <Input autoFocus value={folderName} maxLength={40} placeholder={t("library.assets.folder.namePlaceholder")} onChange={(event) => setFolderName(event.target.value)} onPressEnter={() => void saveFolder()} />
-            </Modal>
+                <ShadcnDialogContent className="library-modal library-confirm-modal max-w-sm">
+                    <ShadcnDialogTitle className="text-base font-semibold text-[var(--text-primary)]">{folderEditor === "new" ? t("library.assets.folder.create") : t("library.assets.folder.rename")}</ShadcnDialogTitle>
+                    <div className="mt-4">
+                        <ShadcnInput
+                            autoFocus
+                            value={folderName}
+                            maxLength={40}
+                            placeholder={t("library.assets.folder.namePlaceholder")}
+                            onChange={(event) => setFolderName(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter") {
+                                    event.preventDefault();
+                                    void saveFolder();
+                                }
+                            }}
+                        />
+                    </div>
+                    <div className="mt-5 flex justify-end gap-2">
+                        <ShadcnButton variant="outline" disabled={folderSaving} onClick={() => setFolderEditor(null)}>
+                            {t("common.cancel")}
+                        </ShadcnButton>
+                        <ShadcnButton variant="primary" loading={folderSaving} onClick={() => void saveFolder()}>
+                            {t("common.save")}
+                        </ShadcnButton>
+                    </div>
+                </ShadcnDialogContent>
+            </ShadcnDialog>
 
             <input ref={assetInputRef} type="file" accept="application/zip,.zip" className="hidden" onChange={(event) => void importAssetZip(event.target.files?.[0])} />
             <input
@@ -1279,68 +1472,93 @@ export default function AssetsPage() {
                 }}
             />
 
-            <Modal
-                className="library-modal library-confirm-modal"
-                title={t("library.assets.archive.title")}
+            <ShadcnDialog
                 open={Boolean(archivingAsset)}
-                onCancel={() => {
-                    if (!batchWorking) setArchivingAsset(null);
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen && !batchWorking) setArchivingAsset(null);
                 }}
-                onOk={() => {
-                    if (archivingAsset) {
-                        void changeAssetStatus([archivingAsset.id], "archived");
-                    }
-                }}
-                confirmLoading={batchWorking}
-                cancelButtonProps={{ disabled: batchWorking }}
-                okText={t("library.assets.archive.ok")}
-                cancelText={t("common.cancel")}
             >
-                {t("library.assets.archive.confirm", { name: archivingAsset?.title })}
-            </Modal>
-            <Modal
-                className="library-modal library-confirm-modal"
-                title={t("library.assets.archive.batchTitle")}
+                <ShadcnDialogContent className="library-modal library-confirm-modal max-w-sm">
+                    <ShadcnDialogTitle className="text-base font-semibold text-[var(--text-primary)]">{t("library.assets.archive.title")}</ShadcnDialogTitle>
+                    <p className="mt-3 text-sm text-[var(--text-secondary)]">{t("library.assets.archive.confirm", { name: archivingAsset?.title })}</p>
+                    <div className="mt-5 flex justify-end gap-2">
+                        <ShadcnButton variant="outline" disabled={batchWorking} onClick={() => setArchivingAsset(null)}>
+                            {t("common.cancel")}
+                        </ShadcnButton>
+                        <ShadcnButton
+                            variant="primary"
+                            loading={batchWorking}
+                            onClick={() => {
+                                if (archivingAsset) {
+                                    void changeAssetStatus([archivingAsset.id], "archived");
+                                }
+                            }}
+                        >
+                            {t("library.assets.archive.ok")}
+                        </ShadcnButton>
+                    </div>
+                </ShadcnDialogContent>
+            </ShadcnDialog>
+
+            <ShadcnDialog
                 open={batchArchiveOpen}
-                onCancel={() => {
-                    if (!batchWorking) setBatchArchiveOpen(false);
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen && !batchWorking) setBatchArchiveOpen(false);
                 }}
-                onOk={() => void changeAssetStatus(selectedIds, "archived")}
-                confirmLoading={batchWorking}
-                cancelButtonProps={{ disabled: batchWorking }}
-                okText={t("library.assets.archive.ok")}
-                cancelText={t("common.cancel")}
             >
-                {t("library.assets.archive.batchConfirm", { count: selectedIds.length })}
-            </Modal>
-            <Modal
-                className="library-modal library-confirm-modal"
-                title={t("library.assets.delete.title")}
+                <ShadcnDialogContent className="library-modal library-confirm-modal max-w-sm">
+                    <ShadcnDialogTitle className="text-base font-semibold text-[var(--text-primary)]">{t("library.assets.archive.batchTitle")}</ShadcnDialogTitle>
+                    <p className="mt-3 text-sm text-[var(--text-secondary)]">{t("library.assets.archive.batchConfirm", { count: selectedIds.length })}</p>
+                    <div className="mt-5 flex justify-end gap-2">
+                        <ShadcnButton variant="outline" disabled={batchWorking} onClick={() => setBatchArchiveOpen(false)}>
+                            {t("common.cancel")}
+                        </ShadcnButton>
+                        <ShadcnButton variant="primary" loading={batchWorking} onClick={() => void changeAssetStatus(selectedIds, "archived")}>
+                            {t("library.assets.archive.ok")}
+                        </ShadcnButton>
+                    </div>
+                </ShadcnDialogContent>
+            </ShadcnDialog>
+
+            <ShadcnDialog
                 open={Boolean(deletingAsset)}
-                onCancel={() => setDeletingAsset(null)}
-                onOk={() => void confirmDelete()}
-                okText={t("library.picker.deletePermanently")}
-                okButtonProps={{ danger: true }}
-                cancelText={t("common.cancel")}
-            >
-                {t("library.assets.delete.confirm", { name: deletingAsset?.title })}
-            </Modal>
-            <Modal
-                className="library-modal library-confirm-modal"
-                title={t("library.assets.delete.batchTitle")}
-                open={batchDeleteOpen}
-                onCancel={() => {
-                    if (!batchWorking) setBatchDeleteOpen(false);
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen) setDeletingAsset(null);
                 }}
-                onOk={() => void confirmBatchDelete()}
-                confirmLoading={batchWorking}
-                cancelButtonProps={{ disabled: batchWorking }}
-                okText={t("library.picker.deletePermanently")}
-                okButtonProps={{ danger: true }}
-                cancelText={t("common.cancel")}
             >
-                {t("library.assets.delete.batchConfirm", { count: selectedIds.length })}
-            </Modal>
+                <ShadcnDialogContent className="library-modal library-confirm-modal max-w-sm">
+                    <ShadcnDialogTitle className="text-base font-semibold text-[var(--text-primary)]">{t("library.assets.delete.title")}</ShadcnDialogTitle>
+                    <p className="mt-3 text-sm text-[var(--text-secondary)]">{t("library.assets.delete.confirm", { name: deletingAsset?.title })}</p>
+                    <div className="mt-5 flex justify-end gap-2">
+                        <ShadcnButton variant="outline" onClick={() => setDeletingAsset(null)}>
+                            {t("common.cancel")}
+                        </ShadcnButton>
+                        <ShadcnButton variant="destructive" onClick={() => void confirmDelete()}>
+                            {t("library.picker.deletePermanently")}
+                        </ShadcnButton>
+                    </div>
+                </ShadcnDialogContent>
+            </ShadcnDialog>
+
+            <ShadcnDialog
+                open={batchDeleteOpen}
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen && !batchWorking) setBatchDeleteOpen(false);
+                }}
+            >
+                <ShadcnDialogContent className="library-modal library-confirm-modal max-w-sm">
+                    <ShadcnDialogTitle className="text-base font-semibold text-[var(--text-primary)]">{t("library.assets.delete.batchTitle")}</ShadcnDialogTitle>
+                    <p className="mt-3 text-sm text-[var(--text-secondary)]">{t("library.assets.delete.batchConfirm", { count: selectedIds.length })}</p>
+                    <div className="mt-5 flex justify-end gap-2">
+                        <ShadcnButton variant="outline" disabled={batchWorking} onClick={() => setBatchDeleteOpen(false)}>
+                            {t("common.cancel")}
+                        </ShadcnButton>
+                        <ShadcnButton variant="destructive" loading={batchWorking} onClick={() => void confirmBatchDelete()}>
+                            {t("library.picker.deletePermanently")}
+                        </ShadcnButton>
+                    </div>
+                </ShadcnDialogContent>
+            </ShadcnDialog>
             {teamsEnabled && teamShareIds ? <TeamAssetShareModal key={userId} assetIds={teamShareIds} onClose={() => setTeamShareIds(null)} /> : null}
         </>
     );

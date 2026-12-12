@@ -1,7 +1,8 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { App, Button, Input } from "antd";
 import { ArrowLeft, MailQuestion, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { ShadcnButton, ShadcnInput, ShadcnPasswordInput, useShadcnFeedback } from "@/components/ui/shadcn";
 
 import type { AuthView } from "@/lib/auth-entry";
 import { resetPassword, sendPasswordResetEmailCode, type AuthSettings } from "@/services/api/auth";
@@ -10,7 +11,7 @@ import { AuthNotice } from "./auth-form-parts";
 type RecoveryStage = "request" | "reset";
 
 export function AuthRecoveryForm({ settings, onViewChange }: { settings: AuthSettings | null; onViewChange: (view: AuthView) => void }) {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const { t } = useTranslation();
     const [stage, setStage] = useState<RecoveryStage>("request");
     const [email, setEmail] = useState("");
@@ -93,8 +94,8 @@ export function AuthRecoveryForm({ settings, onViewChange }: { settings: AuthSet
         return (
             <form onSubmit={requestCode} className="auth-form">
                 {emailDisabled ? <AuthNotice icon={<TriangleAlert className="size-3.5" />}>{t("auth.recovery.disabled")}</AuthNotice> : null}
-                <Input
-                    size="large"
+                <ShadcnInput
+                    className="h-11"
                     type="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
@@ -105,9 +106,9 @@ export function AuthRecoveryForm({ settings, onViewChange }: { settings: AuthSet
                     required
                     disabled={emailDisabled}
                 />
-                <Button type="primary" htmlType="submit" size="large" block loading={sendingCode} disabled={emailDisabled}>
+                <ShadcnButton variant="primary" type="submit" size="lg" className="w-full" loading={sendingCode} disabled={emailDisabled}>
                     {t("auth.recovery.send")}
-                </Button>
+                </ShadcnButton>
                 {backToLogin}
             </form>
         );
@@ -120,14 +121,14 @@ export function AuthRecoveryForm({ settings, onViewChange }: { settings: AuthSet
             </AuthNotice>
             <div className="auth-form-fields">
                 <div className="auth-code-row">
-                    <Input size="large" value={email} readOnly autoComplete="email" aria-label={t("auth.recovery.email")} />
-                    <Button htmlType="button" size="large" className="auth-code-button" onClick={editEmail}>
+                    <ShadcnInput className="h-11" value={email} readOnly autoComplete="email" aria-label={t("auth.recovery.email")} />
+                    <ShadcnButton variant="outline" size="lg" className="auth-code-button shrink-0" onClick={editEmail}>
                         {t("auth.recovery.editEmail")}
-                    </Button>
+                    </ShadcnButton>
                 </div>
                 <div className="auth-code-row">
-                    <Input
-                        size="large"
+                    <ShadcnInput
+                        className="h-11"
                         value={emailCode}
                         onChange={(event) => setEmailCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                         aria-label={t("auth.recovery.code")}
@@ -136,13 +137,13 @@ export function AuthRecoveryForm({ settings, onViewChange }: { settings: AuthSet
                         autoComplete="one-time-code"
                         required
                     />
-                    <Button htmlType="button" size="large" className="auth-code-button" data-counting={countdown > 0 ? "true" : "false"} loading={sendingCode} disabled={countdown > 0} onClick={() => void sendCode(false)}>
+                    <ShadcnButton variant="outline" size="lg" className="auth-code-button shrink-0" data-counting={countdown > 0 ? "true" : "false"} loading={sendingCode} disabled={countdown > 0} onClick={() => void sendCode(false)}>
                         {countdown > 0 ? t("auth.verification.resendIn", { seconds: countdown }) : t("auth.recovery.resend")}
-                    </Button>
+                    </ShadcnButton>
                 </div>
                 <div className="auth-form-pair">
-                    <Input.Password
-                        size="large"
+                    <ShadcnPasswordInput
+                        className="h-11"
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
                         aria-label={t("auth.recovery.newPassword")}
@@ -151,8 +152,8 @@ export function AuthRecoveryForm({ settings, onViewChange }: { settings: AuthSet
                         minLength={8}
                         required
                     />
-                    <Input.Password
-                        size="large"
+                    <ShadcnPasswordInput
+                        className="h-11"
                         value={confirmPassword}
                         onChange={(event) => setConfirmPassword(event.target.value)}
                         aria-label={t("auth.recovery.confirmPassword")}
@@ -163,9 +164,9 @@ export function AuthRecoveryForm({ settings, onViewChange }: { settings: AuthSet
                     />
                 </div>
             </div>
-            <Button type="primary" htmlType="submit" size="large" block loading={submitting}>
+            <ShadcnButton variant="primary" type="submit" size="lg" className="w-full" loading={submitting}>
                 {t("auth.recovery.submit")}
-            </Button>
+            </ShadcnButton>
             {backToLogin}
         </form>
     );
