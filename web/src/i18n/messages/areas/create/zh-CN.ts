@@ -55,6 +55,7 @@ export const zhCN = {
     },
     status: {
         videoGenerated: "视频已生成",
+        audioGenerated: "音乐已生成",
         imageGenerated: "图片已生成",
         imagesPartiallyGenerated: "{{done}} 张图片已生成，{{failed}} 张失败",
         stopped: "已停止",
@@ -101,11 +102,13 @@ export const zhCN = {
         text: "文本",
         image: "图片",
         video: "视频",
+        audio: "音乐",
     },
     shotScript: {
         text: "创作思路",
         image: "画面指令",
         video: "镜头脚本",
+        audio: "曲风与歌词",
     },
     ratio: {
         square: "方形",
@@ -204,6 +207,8 @@ export const zhCN = {
         imagesPartiallyGenerated: "{{done}} 张图片已生成，{{failed}} 张生成失败",
         noVideoResult: "后端任务没有返回视频",
         videoResultUnavailable: "视频结果资源不可用",
+        noAudioResult: "后端任务没有返回音乐或音频",
+        audioResultUnavailable: "音频结果资源不可用",
         handoffAssetsPending: "部分生成素材还未保存完成，请稍后转入画布。",
         handoffSyncPending: "会话已保存在本机，云端同步尚未完成。",
         handoffFailed: "转入画布失败，原会话已保留",
@@ -231,6 +236,7 @@ export const zhCN = {
         uploadHintText: "支持图片、视频、音频和常用文档；媒体会保存到素材库",
         uploadHintVideo: "支持图片、视频和音频，上传后保存到素材库",
         uploadHintImage: "支持图片，上传后保存到素材库",
+        uploadHintAudio: "支持音频和图片作为参考，上传后保存到素材库",
         uploadHintEagle: "写入当前 Eagle 文件夹；Eagle 当前支持图片文件",
     },
 };

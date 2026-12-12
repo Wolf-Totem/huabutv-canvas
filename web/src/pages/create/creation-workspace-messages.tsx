@@ -77,8 +77,8 @@ export function CreationMessageView({
                 <span className="creation-message-mark">
                     <Orbit />
                 </span>
-                <strong>{mode === "image" ? "图像生成" : "视频生成"}</strong>
-                {item.status === "done" ? <span className="creation-message-progress-copy">你的{mode === "video" ? "视频" : "图像"}已创建</span> : null}
+                <strong>{mode === "image" ? "图像生成" : mode === "audio" ? "音乐生成" : "视频生成"}</strong>
+                {item.status === "done" ? <span className="creation-message-progress-copy">你的{mode === "video" ? "视频" : mode === "audio" ? "音乐" : "图像"}已创建</span> : null}
                 {item.status === "done" ? (
                     <button type="button" className="creation-message-variant-action" onClick={onCreateVariant}>
                         <RefreshCw />
@@ -341,7 +341,7 @@ export function MediaResult({
             };
         }
         // 历史记录只把 URL 当作短期 hint；真正恢复依赖稳定 storageKey，展示 URL 由访问缓存按需续签。
-        const resolver = item.mode === "video" ? resolveMediaUrl : resolveImageUrl;
+        const resolver = item.mode === "video" || item.mode === "audio" ? resolveMediaUrl : resolveImageUrl;
         void Promise.all(
             resultStorageKeys.map(async (storageKey, index) => {
                 if (resourceIdFromStorageKey(storageKey)) {
@@ -361,6 +361,7 @@ export function MediaResult({
     }, [item.id, item.mode, resultStorageKeys.join("|"), storedResultUrls.join("|")]);
 
     const isVideo = item.mode === "video";
+    const isAudio = item.mode === "audio";
     // 每个结果的加载状态与重试次数按 storageKey 记录；重试会换一个元素重新请求，并强制续签访问地址。
     const [mediaStates, setMediaStates] = useState<Record<string, "loaded" | "error">>({});
     const [mediaAttempts, setMediaAttempts] = useState<Record<string, number>>({});
@@ -375,7 +376,14 @@ export function MediaResult({
             .catch(() => markResultMedia(key, "error"));
     };
     const fallbackRatio = creationAspectRatioValue(creationMediaAspectRatio(item.settings?.ratio, item.mode || "image"));
-    const { entries: resultEntries, resolving } = creationResultEntries({ storageKeys: resultStorageKeys, storedUrls: storedResultUrls, resolvedByKey, failedByKey, isVideo, isRemoteKey: (storageKey) => Boolean(resourceIdFromStorageKey(storageKey)) });
+    const { entries: resultEntries, resolving } = creationResultEntries({
+        storageKeys: resultStorageKeys,
+        storedUrls: storedResultUrls,
+        resolvedByKey,
+        failedByKey,
+        isVideo: isVideo || isAudio,
+        isRemoteKey: (storageKey) => Boolean(resourceIdFromStorageKey(storageKey)),
+    });
     const alignedResultUrls = resultStorageKeys.length ? resultStorageKeys.map((storageKey) => resultEntries.find((entry) => entry.key === storageKey)?.url || "") : resultEntries.map((entry) => entry.url);
     const displayResultUrls = resultEntries.map((entry) => entry.url);
     const resultAssetIds = alignedResultUrls.length || resultStorageKeys.length ? creationResultAssetIds(assets, { messageId: item.id, taskIds: item.taskIds || [], resultUrls: alignedResultUrls, resultStorageKeys }) : [];
@@ -412,10 +420,29 @@ export function MediaResult({
     const videoKey = resultEntries[0]?.key || resultStorageKeys[0] || "video";
     const videoState = displayResultUrls[0] ? mediaStates[videoKey] || "loading" : "loading";
     // 远端地址还在解析的结果位先按同样尺寸占位，不让结果区塌成一行操作按钮。
-    const pendingImageKeys = !isVideo && resolving ? resultStorageKeys.filter((storageKey) => !resultEntries.some((entry) => entry.key === storageKey)) : [];
+    const pendingImageKeys = !isVideo && !isAudio && resolving ? resultStorageKeys.filter((storageKey) => !resultEntries.some((entry) => entry.key === storageKey)) : [];
     return (
         <div className="creation-media-result">
-            {isVideo ? (
+            {isAudio ? (
+                <div className="space-y-2.5">
+                    {resultEntries.map(({ key, url }, index) => (
+                        <div key={key} className="flex flex-col gap-2.5 rounded-2xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] p-3.5">
+                            <div className="flex items-center gap-3">
+                                <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface)] text-[var(--user-ink)]">
+                                    <Music2 className="size-5" aria-hidden="true" />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                    <div className="truncate text-sm font-semibold text-[var(--user-ink)]">{resultEntries.length > 1 ? `AI 音乐作品 #${index + 1}` : "AI 音乐作品"}</div>
+                                    <div className="truncate text-xs text-[var(--user-ink-soft)]">
+                                        {item.model ? item.model.split("::").pop() : "音频生成"} · {item.settings?.audioFormat?.toUpperCase() || "MP3"}
+                                    </div>
+                                </div>
+                            </div>
+                            <audio key={`${key}:${mediaAttempts[key] || 0}`} controls preload="metadata" src={url} className="h-9 w-full rounded-lg" />
+                        </div>
+                    ))}
+                </div>
+            ) : isVideo ? (
                 <button
                     type="button"
                     className="creation-video-result"
@@ -488,7 +515,7 @@ export function MediaResult({
                 </div>
             )}
             <div className="creation-media-actions">
-                <span>{isVideo ? "视频结果" : `${displayResultUrls.length} 张图片`}</span>
+                <span>{isVideo ? "视频结果" : isAudio ? `${displayResultUrls.length} 段音频` : `${displayResultUrls.length} 张图片`}</span>
                 {item.mode === "image" && item.status === "done"
                     ? resultEntries.map(({ key }, index) => (
                           <Button key={key} type="link" size="small" disabled={imageReferenceBusy} onClick={() => onUseImageReference({ messageId: item.id, resultKey: key })}>

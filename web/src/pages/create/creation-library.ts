@@ -8,6 +8,7 @@ export function creationLibraryDisabledReason(mode: CreationMode, kind: string |
     if (textOnly) return kind === "text" ? undefined : "当前空间仅支持文本参考";
     if (kind !== "image" && kind !== "video" && kind !== "audio") return translate("create.library.unsupportedKind");
     if (mode === "image") return kind === "image" ? undefined : translate("create.library.imageOnly");
+    if (mode === "audio") return kind === "audio" || kind === "image" ? undefined : "音乐/音频创作仅支持参考音频或封面参考图";
     if (mode !== "video") return undefined;
 
     const maximum = kind === "image" ? videoLimits?.maxImages : kind === "video" ? videoLimits?.maxVideos : videoLimits?.maxAudios;

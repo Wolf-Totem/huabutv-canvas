@@ -45,7 +45,7 @@ export function useCreationSidebarHistory(userId: string) {
                     let previewUrl = "";
                     for (let index = conversation.messages.length - 1; index >= 0; index--) {
                         const msg = conversation.messages[index];
-                        if (mode === "text" && (msg.mode === "video" || msg.mode === "image")) {
+                        if (mode === "text" && (msg.mode === "video" || msg.mode === "image" || msg.mode === "audio")) {
                             mode = msg.mode;
                         }
                         if (!previewStorageKey && !previewUrl) {

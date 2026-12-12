@@ -24,8 +24,8 @@ async function prepare(metadata: CanvasNodeMetadata, imageIds: string[], prompt 
 }
 
 describe("画布视频提示词模式与实际任务", () => {
-    test("无连线是文生视频；即使上次提交的是文生，连一张图片也使用全能参考", async () => {
-        expect(canvasVideoReferenceMode(videoNode(), false)).toBe("text");
+    test("新建视频节点默认全能参考；无连线时自动按文生视频执行，连图片后按全能参考执行", async () => {
+        expect(canvasVideoReferenceMode(videoNode(), false)).toBe("all");
         expect((await prepare({}, [])).task).toMatchObject({ operation: "text_to_video", input: { referenceImages: [], metadata: { videoEditOperation: "text_to_video" } } });
         const previous = { videoEditOperation: "text_to_video" } as const;
         expect(canvasVideoReferenceMode(videoNode(previous), true)).toBe("all");

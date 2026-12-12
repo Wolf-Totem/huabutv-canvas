@@ -24,7 +24,8 @@ import { useExternalAssetSources } from "@/hooks/use-external-asset-sources";
 import { LEGACY_TEXT_THINKING_CONFIG, isThinkingLevel, resolveThinkingLevel, thinkingLevelsFor, type ThinkingLevel, type ThinkingRequest } from "@/lib/text-thinking";
 import { modelCapabilityConfigFor, videoDurationAllowed, videoDurationOptions } from "@/lib/model-capabilities";
 import { preserveImageSettings as normalizeImageValue, mediaSettingIssues } from "@/lib/media-settings";
-import { inferVideoOperation, modelGroupReferenceLimits, resolveCompatibleModel, mergedImageCapabilityConfig, type ModelRequirements } from "@/lib/model-selection";
+import { audioReferenceCapacity, inferVideoOperation, modelGroupReferenceLimits, resolveCompatibleModel, mergedImageCapabilityConfig, type ModelRequirements } from "@/lib/model-selection";
+import { defaultVideoGenerationOperation, resolveEffectiveVideoSubmissionOperation, videoGenerationModeOptionsForModel } from "@/lib/video-generation-mode";
 import type { BackendGenerationResult } from "@/services/api/generation-task";
 import type { Skill } from "@/services/api/skills";
 import type { GenerationTask } from "@/services/api/task-center";
@@ -221,6 +222,12 @@ export default function CreatePage() {
     const [imageResolution, setImageResolution] = useState("auto");
     const [imageParameters, setImageParameters] = useState("{}");
     const [videoQuality, setVideoQuality] = useState(config.vquality || "720");
+    const [videoMode, setVideoMode] = useState<string>(() => initialComposerPreferences.video?.operation || "reference_to_video");
+    const [audioMode, setAudioMode] = useState<string>(() => config.audioMode || "music");
+    const [audioFormat, setAudioFormat] = useState<string>(() => config.audioFormat || "mp3");
+    const [audioVoice, setAudioVoice] = useState<string>(() => config.audioVoice || "alloy");
+    const [audioSpeed, setAudioSpeed] = useState<string>(() => config.audioSpeed || "1");
+    const [audioInstructions, setAudioInstructions] = useState<string>(() => config.audioInstructions || "");
     const [count, setCount] = useState(String(Math.max(1, Math.min(4, Number(config.count) || 1))));
     const [textStreaming, setTextStreaming] = useState(() => readComposerPref(TEXT_STREAMING_PREF_KEY, true));
     const [textThinkingPrefs, setTextThinkingPrefs] = useState(readThinkingLevelPrefs);
@@ -269,18 +276,33 @@ export default function CreatePage() {
         () => conversations.filter((conversation) => conversation.id === activeId || conversation.messages.length > 0).sort((left, right) => conversationTimestamp(right.updatedAt) - conversationTimestamp(left.updatedAt)),
         [activeId, conversations],
     );
-    const preferredModel = mode === "text" ? config.textModel : mode === "image" ? config.imageModel : config.videoModel;
+    const preferredModel = mode === "text" ? config.textModel : mode === "image" ? config.imageModel : mode === "audio" ? config.audioModel : config.videoModel;
     const hasPrompt = Boolean(prompt.trim());
+    const videoModeOptions = useMemo(() => (mode === "video" ? videoGenerationModeOptionsForModel(config, preferredModel || config.videoModel) : []), [config, mode, preferredModel]);
+    const effectiveVideoMode = useMemo(() => (mode === "video" ? defaultVideoGenerationOperation(videoModeOptions, videoMode) : ""), [mode, videoMode, videoModeOptions]);
+    const effectiveVideoModeOption = useMemo(() => videoModeOptions.find((item) => item.operation === effectiveVideoMode), [effectiveVideoMode, videoModeOptions]);
+    const effectiveSubmissionVideoOperation = useMemo(() => {
+        if (mode !== "video") return undefined;
+        const imageCount = effectiveVideoModeOption?.textOnly ? 0 : attachments.filter(isImageAttachment).length;
+        const videoCount = effectiveVideoModeOption?.textOnly || effectiveVideoModeOption?.usesFrames ? 0 : attachments.filter(isVideoAttachment).length;
+        const audioCount = effectiveVideoModeOption?.textOnly || effectiveVideoModeOption?.usesFrames ? 0 : attachments.filter((attachment) => creationAttachmentKind(attachment) === "audio").length;
+        return resolveEffectiveVideoSubmissionOperation(
+            effectiveVideoMode,
+            { imageCount, videoCount, audioCount },
+            videoModeOptions.map((item) => item.operation),
+        );
+    }, [attachments, effectiveVideoMode, effectiveVideoModeOption, mode, videoModeOptions]);
     const modelRequirements = useMemo<ModelRequirements>(
         () => ({
             capability: mode,
             input: {
                 textCount: hasPrompt ? 1 : 0,
-                imageCount: attachments.filter(isImageAttachment).length,
-                videoCount: attachments.filter(isVideoAttachment).length,
-                audioCount: attachments.filter((attachment) => creationAttachmentKind(attachment) === "audio").length,
+                imageCount: effectiveVideoModeOption?.textOnly ? 0 : attachments.filter(isImageAttachment).length,
+                videoCount: effectiveVideoModeOption?.textOnly || effectiveVideoModeOption?.usesFrames ? 0 : attachments.filter(isVideoAttachment).length,
+                audioCount: effectiveVideoModeOption?.textOnly || effectiveVideoModeOption?.usesFrames ? 0 : attachments.filter((attachment) => creationAttachmentKind(attachment) === "audio").length,
                 characterCount: 0,
             },
+            videoOperation: effectiveSubmissionVideoOperation,
             videoSeconds: mode === "video" ? seconds : undefined,
             imageSize: mode === "image" ? ratio : undefined,
             options:
@@ -294,9 +316,11 @@ export default function CreatePage() {
                       })
                     : mode === "video"
                       ? { size: ratio, videoSeconds: Number(seconds), vquality: videoQuality }
-                      : {},
+                      : mode === "audio"
+                        ? { audioMode, audioFormat, audioVoice, audioSpeed: Number(audioSpeed) || 1 }
+                        : {},
         }),
-        [attachments, config, preferredModel, count, hasPrompt, imageResolution, imageParameters, mode, quality, ratio, seconds, videoQuality],
+        [attachments, audioFormat, audioMode, audioSpeed, audioVoice, config, count, effectiveSubmissionVideoOperation, effectiveVideoModeOption, hasPrompt, imageParameters, imageResolution, mode, preferredModel, quality, ratio, seconds, videoQuality],
     );
     const selectedModel = resolveCompatibleModel(config, preferredModel, modelRequirements) || preferredModel;
     const generationConfig = useMemo(
@@ -305,8 +329,10 @@ export default function CreatePage() {
                 ? creationVideoConfig(config, selectedModel, { ratio, seconds, videoQuality })
                 : mode === "image"
                   ? { ...config, model: selectedModel, imageModel: selectedModel, size: ratio, quality, imageResolution, imageParameters, count }
-                  : config,
-        [config, mode, ratio, seconds, selectedModel, videoQuality, quality, imageResolution, imageParameters, count],
+                  : mode === "audio"
+                    ? { ...config, model: selectedModel, audioModel: selectedModel, audioMode, audioFormat, audioVoice, audioSpeed, audioInstructions }
+                    : config,
+        [audioFormat, audioInstructions, audioMode, audioSpeed, audioVoice, config, count, imageParameters, imageResolution, mode, quality, ratio, seconds, selectedModel, videoQuality],
     );
     const imageProfile = useMemo(() => modelCapabilityConfigFor(config, selectedModel).image!, [config, selectedModel]);
     const videoProfile = useMemo(() => modelCapabilityConfigFor(config, selectedModel).video!, [config, selectedModel]);
@@ -327,7 +353,14 @@ export default function CreatePage() {
     // 同名逻辑模型可能把文生视频、图生视频和全模态参考拆到不同路由。
     // 入口需要展示整个模型组的引用能力，添加素材后再由兼容路由选择具体模型。
     const videoReferenceLimits = useMemo(() => (mode === "video" ? modelGroupReferenceLimits(config, preferredModel || selectedModel, "video") || { maxImages: 0, maxVideos: 0, maxAudios: 0 } : undefined), [config, mode, preferredModel, selectedModel]);
-    const maxReferences = mode === "video" ? (videoReferenceLimits?.maxImages || 0) + (videoReferenceLimits?.maxVideos || 0) + (videoReferenceLimits?.maxAudios || 0) : mode === "image" ? imageProfile.references.maxImages : 6;
+    const maxReferences =
+        mode === "video"
+            ? (videoReferenceLimits?.maxImages || 0) + (videoReferenceLimits?.maxVideos || 0) + (videoReferenceLimits?.maxAudios || 0)
+            : mode === "image"
+              ? imageProfile.references.maxImages
+              : mode === "audio"
+                ? Math.max(3, audioReferenceCapacity(config, selectedModel))
+                : 6;
     const referenceImageSize = useMemo(() => {
         const imageAttachments = attachments.filter(isImageAttachment);
         if (imageAttachments.length !== 1) return undefined;
@@ -382,6 +415,7 @@ export default function CreatePage() {
             if (saved.video.ratio) setRatio(saved.video.ratio);
             if (saved.video.seconds) setSeconds(saved.video.seconds);
             if (saved.video.videoQuality) setVideoQuality(saved.video.videoQuality);
+            if (saved.video.operation) setVideoMode(saved.video.operation);
         }
         setComposerPreferencesInitialized(true);
     }, [composerPreferencesHydrated, composerPreferencesInitialized]);
@@ -417,6 +451,8 @@ export default function CreatePage() {
         setSeconds(normalized.seconds);
         setRatio(normalized.ratio);
         setVideoQuality(normalized.videoQuality);
+        const nextVideoMode = defaultVideoGenerationOperation(videoModeOptions, saved?.operation || videoMode);
+        setVideoMode(nextVideoMode);
     }, [composerPreferencesHydrated, composerPreferencesInitialized, mode, selectedModel, videoProfile]);
 
     useEffect(() => {
@@ -620,7 +656,7 @@ export default function CreatePage() {
                                     runtime.applyGenerationConsumerEffect(item, effectKey, (current) => ({
                                         ...current,
                                         status: current.mode === "image" ? current.status : ("done" as const),
-                                        content: current.mode === "video" ? t("create.status.videoGenerated") : t("create.status.imageGenerated"),
+                                        content: current.mode === "video" ? t("create.status.videoGenerated") : current.mode === "audio" ? t("create.status.audioGenerated") : t("create.status.imageGenerated"),
                                         error: undefined,
                                         errorKind: undefined,
                                         syncInterrupted: undefined,
@@ -783,9 +819,9 @@ export default function CreatePage() {
         setMode(next);
         rememberMode(next);
         const nextModels = selectableModelsByCapability(config, next);
-        const current = next === "text" ? config.textModel : next === "image" ? config.imageModel : config.videoModel;
+        const current = next === "text" ? config.textModel : next === "image" ? config.imageModel : next === "audio" ? config.audioModel : config.videoModel;
         if (!nextModels.includes(current) && nextModels[0]) {
-            updateConfig(next === "text" ? "textModel" : next === "image" ? "imageModel" : "videoModel", nextModels[0]);
+            updateConfig(next === "text" ? "textModel" : next === "image" ? "imageModel" : next === "audio" ? "audioModel" : "videoModel", nextModels[0]);
         }
     };
 
@@ -809,6 +845,20 @@ export default function CreatePage() {
     const setComposerVideoQuality = (value: string) => {
         setVideoQuality(value);
         if (mode === "video") rememberVideoSettings({ videoQuality: value });
+    };
+    const setComposerVideoMode = (value: string) => {
+        setVideoMode(value);
+        if (mode === "video") rememberVideoSettings({ operation: value });
+    };
+    const swapVideoFrames = () => {
+        setAttachments((current) => {
+            const imageIndices = current.flatMap((item, idx) => (isImageAttachment(item) ? [idx] : []));
+            if (imageIndices.length < 2) return current;
+            const next = [...current];
+            const [firstIdx, secondIdx] = imageIndices;
+            [next[firstIdx], next[secondIdx]] = [next[secondIdx], next[firstIdx]];
+            return next;
+        });
     };
     const setComposerCount = (value: string) => {
         setCount(value);
@@ -1100,17 +1150,42 @@ export default function CreatePage() {
             releaseSubmitGate();
             return;
         }
-        const settings = { ratio, seconds, quality, videoQuality, count };
+        const settings: CreationSettings = {
+            ratio,
+            seconds,
+            quality,
+            videoQuality,
+            count,
+            ...(mode === "video" ? { videoMode: effectiveVideoMode } : {}),
+            ...(mode === "audio" ? { audioMode, audioFormat, audioVoice, audioSpeed } : {}),
+        };
         const references = selectedCreationReferences(text, mentionReferences);
         // 后端对图片和视频使用不同的参考字段；这里先拆分，避免媒体类型在写入任务时被误判。
-        const { referenceImages, referenceVideos, referenceAudios } = splitCreationAttachments(attachments);
-        const videoOperation = inferVideoOperation({
-            textCount: text ? 1 : 0,
-            imageCount: referenceImages.length,
-            videoCount: referenceVideos.length,
-            audioCount: referenceAudios.length,
-            characterCount: 0,
-        });
+        const split = splitCreationAttachments(attachments);
+        const referenceImages =
+            mode === "video" && effectiveVideoModeOption?.textOnly ? [] : mode === "video" && effectiveVideoModeOption?.usesFrames ? split.referenceImages.slice(0, videoProfile.modeLimits?.image_to_video?.maxImages === 1 ? 1 : 2) : split.referenceImages;
+        const referenceVideos = mode === "video" && (effectiveVideoModeOption?.textOnly || effectiveVideoModeOption?.usesFrames) ? [] : split.referenceVideos;
+        const referenceAudios = mode === "video" && (effectiveVideoModeOption?.textOnly || effectiveVideoModeOption?.usesFrames) ? [] : split.referenceAudios;
+        if (mode === "video" && effectiveVideoModeOption?.usesFrames && referenceImages.length === 0) {
+            toast.warning("首尾帧模式请至少上传或选择一张首帧图片");
+            releaseRetryLock();
+            releaseSubmitGate();
+            return;
+        }
+        const videoOperation =
+            mode === "video"
+                ? resolveEffectiveVideoSubmissionOperation(
+                      effectiveVideoMode,
+                      { imageCount: referenceImages.length, videoCount: referenceVideos.length, audioCount: referenceAudios.length },
+                      videoModeOptions.map((item) => item.operation),
+                  )
+                : inferVideoOperation({
+                      textCount: text ? 1 : 0,
+                      imageCount: referenceImages.length,
+                      videoCount: referenceVideos.length,
+                      audioCount: referenceAudios.length,
+                      characterCount: 0,
+                  });
         const skillReferences = hasSkillLibraryAccess() ? references.flatMap((reference) => (reference.skill ? [reference.skill] : [])) : [];
         let runtime: CreationRuntime;
         try {
@@ -1198,8 +1273,10 @@ export default function CreatePage() {
             imageResolution: normalizedImage?.imageResolution || imageResolution,
             imageParameters: normalizedImage?.imageParameters || imageParameters,
             videoModel: selectedModel,
+            audioModel: selectedModel,
             textModel: selectedModel,
             ...(mode === "image" ? { size: normalizedImage?.size || ratio, quality: normalizedImage?.quality || quality, count: normalizedImage?.count || count, videoSeconds: config.videoSeconds } : {}),
+            ...(mode === "audio" ? { audioMode, audioFormat, audioVoice, audioSpeed, audioInstructions } : {}),
         };
         let handedOverToRecovery = false;
         try {
@@ -1308,6 +1385,42 @@ export default function CreatePage() {
                     ...(resultUrls.length ? { resultUrls: Array.from(new Set([...(item.resultUrls || []), ...resultUrls])) } : {}),
                     ...(resultStorageKeys.length ? { resultStorageKeys: Array.from(new Set([...(item.resultStorageKeys || []), ...resultStorageKeys])) } : {}),
                 }));
+            } else if (mode === "audio") {
+                const result = await runtime.runGenerationOperationOnce(retryContext?.clientOperationId, () =>
+                    runtime.runBackendGenerationTask({
+                        mode: "audio",
+                        prompt: expandedPrompt,
+                        config: requestConfig,
+                        referenceImages,
+                        referenceAudios,
+                        signal: requestLifecycle.signal,
+                        metadata: { source: "create-page", conversationId: activeConversation.id, messageId: assistantMessage.id, audioMode, ...referenceMetadata },
+                        onTaskUpdate: bindTask,
+                        ...retryContext,
+                    }),
+                );
+                if (!result.audio?.dataUrl && !result.audio?.storageKey) throw new Error(t("create.page.noAudioResult"));
+                const taskId = Array.from(boundTaskIds)[0];
+                if (!taskId) throw new Error(t("create.page.missingTaskId"));
+                const task = completedCreationGenerationTask(runtime, { taskId, task: boundTasks.get(taskId), mode: "audio", prompt: expandedPrompt, result, conversationId: activeConversation.id, messageId: assistantMessage.id });
+                const materialized = await runtime.consumeGenerationTaskMessage(
+                    task,
+                    assistantMessage.id,
+                    async ({ resultUrls, resultStorageKeys, effectKey }) => {
+                        await updateOriginAssistant(
+                            (item) =>
+                                runtime.applyGenerationConsumerEffect(item, effectKey, (current) => ({
+                                    ...current,
+                                    status: "done" as const,
+                                    content: t("create.status.audioGenerated"),
+                                    resultUrls,
+                                    ...(resultStorageKeys.length ? { resultStorageKeys } : {}),
+                                })).value,
+                        );
+                    },
+                    { signal: requestLifecycle.signal },
+                );
+                if (!runtime.generationTaskMaterializedUrls(materialized)[0] && !runtime.generationTaskMaterializedStorageKeys(materialized)[0]) throw new Error(t("create.page.audioResultUnavailable"));
             } else {
                 const result = await runtime.runGenerationOperationOnce(retryContext?.clientOperationId, () =>
                     runtime.runBackendGenerationTask({
@@ -1428,7 +1541,7 @@ export default function CreatePage() {
                     return ids;
                 });
             const referenceKeys = new Set(source.messages.flatMap((item) => (item.attachments || []).map((attachment) => attachment.storageKey).filter(Boolean)));
-            const referenceAssetIds = assets.filter((asset) => (asset.kind === "image" || asset.kind === "video") && asset.data.storageKey && referenceKeys.has(asset.data.storageKey)).map((asset) => asset.id);
+            const referenceAssetIds = assets.filter((asset) => (asset.kind === "image" || asset.kind === "video" || asset.kind === "audio") && asset.data.storageKey && referenceKeys.has(asset.data.storageKey)).map((asset) => asset.id);
             const assetIds = [...generatedAssetIds, ...referenceAssetIds];
             if (assetIds.length) await saveRemoteUserDataNow([]);
             const result = await continueCreationConversationOnCanvas(source);
@@ -1569,15 +1682,20 @@ export default function CreatePage() {
         setPrompt(item.content);
         setAttachments(item.attachments ? [...item.attachments] : []);
         setDraftReferences(item.references ? [...item.references] : []);
-        if (item.model) updateConfig(nextMode === "text" ? "textModel" : nextMode === "image" ? "imageModel" : "videoModel", item.model);
+        if (item.model) updateConfig(nextMode === "text" ? "textModel" : nextMode === "image" ? "imageModel" : nextMode === "audio" ? "audioModel" : "videoModel", item.model);
         if (!nextSettings) return;
         setRatio(nextSettings.ratio);
         setSeconds(nextSettings.seconds);
         setQuality(nextSettings.quality);
         setVideoQuality(nextSettings.videoQuality);
         setCount(nextSettings.count);
+        if (nextSettings.videoMode) setVideoMode(nextSettings.videoMode);
+        if (nextSettings.audioMode) setAudioMode(nextSettings.audioMode);
+        if (nextSettings.audioFormat) setAudioFormat(nextSettings.audioFormat);
+        if (nextSettings.audioVoice) setAudioVoice(nextSettings.audioVoice);
+        if (nextSettings.audioSpeed) setAudioSpeed(nextSettings.audioSpeed);
         if (nextMode === "image") rememberImageSettings({ ratio: nextSettings.ratio, quality: nextSettings.quality, count: nextSettings.count });
-        if (nextMode === "video") rememberVideoSettings({ ratio: nextSettings.ratio, seconds: nextSettings.seconds, videoQuality: nextSettings.videoQuality });
+        if (nextMode === "video") rememberVideoSettings({ ratio: nextSettings.ratio, seconds: nextSettings.seconds, videoQuality: nextSettings.videoQuality, ...(nextSettings.videoMode ? { operation: nextSettings.videoMode } : {}) });
     };
 
     const retryFailedMessage = async (item: CreationMessage, index: number) => {
@@ -1723,7 +1841,7 @@ export default function CreatePage() {
         imageProfile,
         videoProfile,
         config: generationConfig,
-        onModelChange: (value: string) => updateConfig(mode === "text" ? "textModel" : mode === "image" ? "imageModel" : "videoModel", value),
+        onModelChange: (value: string) => updateConfig(mode === "text" ? "textModel" : mode === "image" ? "imageModel" : mode === "audio" ? "audioModel" : "videoModel", value),
         ratio,
         setRatio: setComposerRatio,
         seconds,
@@ -1740,6 +1858,20 @@ export default function CreatePage() {
         setTransparentBackground: (value: string) => useConfigStore.getState().updateConfig("transparentBackground", value),
         videoQuality,
         setVideoQuality: setComposerVideoQuality,
+        videoMode: effectiveVideoMode,
+        setVideoMode: setComposerVideoMode,
+        videoModeOptions,
+        onSwapVideoFrames: swapVideoFrames,
+        audioMode,
+        setAudioMode,
+        audioFormat,
+        setAudioFormat,
+        audioVoice,
+        setAudioVoice,
+        audioSpeed,
+        setAudioSpeed,
+        audioInstructions,
+        setAudioInstructions,
         count,
         setCount: setComposerCount,
         textStreaming,
@@ -1997,7 +2129,7 @@ export default function CreatePage() {
                                 ? undefined
                                 : {
                                       accept: creationUploadAccept(mode),
-                                      description: mode === "text" ? t("create.page.uploadHintText") : mode === "video" ? t("create.page.uploadHintVideo") : t("create.page.uploadHintImage"),
+                                      description: mode === "text" ? t("create.page.uploadHintText") : mode === "video" ? t("create.page.uploadHintVideo") : mode === "audio" ? t("create.page.uploadHintAudio") : t("create.page.uploadHintImage"),
                                       onUpload: uploadLibraryAssets,
                                       external: {
                                           accept: "image/*",

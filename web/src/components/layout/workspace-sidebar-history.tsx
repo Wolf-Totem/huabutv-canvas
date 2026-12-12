@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, FileText, Image as ImageIcon, LoaderCircle, PanelsTopLeft, Plus, Video } from "lucide-react";
+import { ChevronDown, ChevronUp, FileText, Image as ImageIcon, LoaderCircle, Music2, PanelsTopLeft, Plus, Video } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -63,7 +63,7 @@ function HistoryPagination({ hasMore, expanded, loading, failed, onMore, onColla
     );
 }
 
-const conversationIcons = { video: Video, image: ImageIcon, text: FileText };
+const conversationIcons = { video: Video, image: ImageIcon, audio: Music2, text: FileText };
 
 function ConversationHistory({ userId, onNavigate }: { userId: string; onNavigate: () => void }) {
     const { t } = useTranslation();

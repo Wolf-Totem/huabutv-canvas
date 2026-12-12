@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
     ArrowLeft,
     AtSign,
+    Box,
     Check,
     ChevronRight,
     CircleCheckBig,
@@ -16,19 +17,24 @@ import {
     FolderPlus,
     History,
     Image as ImageIcon,
+    LayoutGrid,
     Layers3,
     LayoutTemplate,
     Link2,
     Maximize2,
+    Music2,
     PanelTop,
     Pencil,
     Plus,
     Redo2,
     Tags,
     Trash2,
+    Type,
     Undo2,
     Upload,
     UserRound,
+    Video,
+    Workflow,
 } from "lucide-react";
 
 import { CanvasCreateMenu, type CanvasCreateCommand } from "@/components/canvas/canvas-create-menu";
@@ -173,7 +179,7 @@ export function CanvasNodeContextMenu({
     }, [categoryOpen, frameColorOpen, onClose]);
 
     useEffect(() => {
-        setAddOpen(menu.type === "canvas" && Boolean(menu.createOpen));
+        setAddOpen(false);
         setCategoryOpen(false);
         setFrameColorOpen(false);
     }, [menu]);
@@ -206,7 +212,9 @@ export function CanvasNodeContextMenu({
     const versionMenuButton = onOpenVersions ? (
         <MenuButton icon={<History />} label="版本历史" badge={versionCount > 1 ? String(versionCount) : undefined} detail={versionDetail} disabled={!canOpenVersions} onClick={() => runAction(onOpenVersions)} />
     ) : null;
-    const position = getContextMenuPosition(menu);
+    const isDoubleClickCreate = menu.type === "canvas" && Boolean(menu.createOpen);
+    const panelWidth = isDoubleClickCreate ? 248 : 232;
+    const position = getContextMenuPosition(menu, panelWidth);
     const skippedDownloadCount = Math.max(0, selectedCount - downloadableSelectionCount);
     const downloadSelectionButton = hasMultiSelection ? (
         <MenuButton
@@ -226,10 +234,11 @@ export function CanvasNodeContextMenu({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: aceternityMotion.duration.instant, ease: aceternityMotion.easing.enter }}
-                className="canvas-context-panel aceternity-floating-panel fixed z-[var(--z-popover)] flex w-[224px] origin-top-left flex-col overflow-hidden rounded-[var(--r-lg)] border p-2 backdrop-blur-2xl backdrop-saturate-150"
+                className="canvas-context-panel aceternity-floating-panel fixed z-[var(--z-popover)] flex origin-top-left flex-col overflow-hidden rounded-2xl border p-1.5 backdrop-blur-2xl backdrop-saturate-150"
                 style={
                     {
                         left: position.left,
+                        width: panelWidth,
                         "--canvas-context-anchor-y": `${position.top}px`,
                         background: theme.spatial.elevated,
                         borderColor: theme.toolbar.border,
@@ -271,6 +280,23 @@ export function CanvasNodeContextMenu({
                                 <MenuButton key={option.value} icon={assetCategory === option.value ? <Check /> : <Tags />} label={option.label} active={assetCategory === option.value} onClick={() => runAction(() => onSetAssetCategory(option.value))} />
                             ))}
                         </>
+                    ) : menu.type === "canvas" && isDoubleClickCreate ? (
+                        <>
+                            <MenuSection label="新建创作节点" />
+                            <MenuButton icon={<Type />} label="文本" detail="想法、脚本与 AI 扩写" onClick={() => runAction(() => onAddNode(CanvasNodeType.Text))} />
+                            <MenuButton icon={<ImageIcon />} label="图片" detail="AI 生图与参考图编辑" onClick={() => runAction(() => onAddNode(CanvasNodeType.Image))} />
+                            <MenuButton icon={<Video />} label="视频" detail="全能参考 / 文生 / 首尾帧" onClick={() => runAction(() => onAddNode(CanvasNodeType.Video))} />
+                            <MenuButton icon={<Music2 />} label="音乐 / 音频" detail="AI 配乐、歌曲与配音" onClick={() => runAction(() => onAddNode(CanvasNodeType.Audio))} />
+                            <MenuDivider />
+                            <MenuButton icon={<PanelTop />} label="画板 / 背板" onClick={() => runAction(() => onAddNode(CanvasNodeType.Frame))} />
+                            <MenuButton icon={<UserRound />} label="主体 / 角色卡" onClick={() => runAction(onOpenProjectCharacters)} />
+                            <MenuButton icon={<Box />} label="3D 导演台" badge="3D" onClick={() => runAction(() => onOpenPrevis(menu.position))} />
+                            <MenuButton icon={<LayoutGrid />} label="更多节点与工具" expanded={addOpen} onClick={() => setAddOpen((value) => !value)} />
+                            <MenuDivider />
+                            <MenuButton icon={<Workflow />} label="工作流" onClick={() => runAction(() => onAddNode(CanvasNodeType.Config))} />
+                            {!isProjectLinked ? <MenuButton icon={<FolderOpen />} label="资产库" onClick={() => runAction(onOpenAssets)} /> : null}
+                            <MenuButton icon={<Upload />} label="上传本地文件" onClick={() => runAction(onUpload)} />
+                        </>
                     ) : menu.type === "canvas" ? (
                         <>
                             {hasMultiSelection ? (
@@ -280,13 +306,22 @@ export function CanvasNodeContextMenu({
                                     <MenuDivider />
                                 </>
                             ) : null}
-                            <MenuButton icon={<Plus className="size-4" />} label="添加节点" expanded={addOpen} onClick={() => setAddOpen((value) => !value)} />
-                            <MenuButton icon={<Upload className="size-4" />} label="上传到这里" onClick={() => runAction(onUpload)} />
-                            {!isProjectLinked ? <MenuButton icon={<FolderOpen className="size-4" />} label="从素材库插入" onClick={() => runAction(onOpenAssets)} /> : null}
+                            <MenuSection label="添加节点" />
+                            <MenuButton icon={<Type className="size-4" />} label="文本" onClick={() => runAction(() => onAddNode(CanvasNodeType.Text))} />
+                            <MenuButton icon={<ImageIcon className="size-4" />} label="图片" onClick={() => runAction(() => onAddNode(CanvasNodeType.Image))} />
+                            <MenuButton icon={<Video className="size-4" />} label="视频" onClick={() => runAction(() => onAddNode(CanvasNodeType.Video))} />
+                            <MenuButton icon={<Music2 className="size-4" />} label="音乐 / 音频" onClick={() => runAction(() => onAddNode(CanvasNodeType.Audio))} />
+                            <MenuButton icon={<PanelTop className="size-4" />} label="画板 / 背板" onClick={() => runAction(() => onAddNode(CanvasNodeType.Frame))} />
+                            <MenuButton icon={<UserRound className="size-4" />} label="主体 / 角色卡" onClick={() => runAction(onOpenProjectCharacters)} />
+                            <MenuButton icon={<Box className="size-4" />} label="3D 导演台" badge="3D" onClick={() => runAction(() => onOpenPrevis(menu.position))} />
+                            <MenuButton icon={<Plus className="size-4" />} label="更多节点与工具" expanded={addOpen} onClick={() => setAddOpen((value) => !value)} />
                             <MenuDivider />
+                            <MenuButton icon={<Upload className="size-4" />} label="上传到这里" onClick={() => runAction(onUpload)} />
+                            {!isProjectLinked ? <MenuButton icon={<FolderOpen className="size-4" />} label="从资产库插入" onClick={() => runAction(onOpenAssets)} /> : null}
+                            <MenuDivider />
+                            <MenuButton icon={<Clipboard className="size-4" />} label="粘贴" shortcut="⌘V" disabled={!canPaste} onClick={() => runAction(onPaste)} />
                             <MenuButton icon={<Undo2 className="size-4" />} label="撤销" shortcut="⌘Z" disabled={!canUndo} onClick={() => runAction(onUndo)} />
                             <MenuButton icon={<Redo2 className="size-4" />} label="重做" shortcut="⇧⌘Z" disabled={!canRedo} onClick={() => runAction(onRedo)} />
-                            <MenuButton icon={<Clipboard className="size-4" />} label="粘贴" shortcut="⌘V" disabled={!canPaste} onClick={() => runAction(onPaste)} />
                         </>
                     ) : menu.type === "node" && hasMultiSelection ? (
                         <>
@@ -588,9 +623,8 @@ function MenuDivider() {
     return <div role="separator" className="mx-2 my-1 h-px" style={{ background: theme.toolbar.border, opacity: 0.7 }} />;
 }
 
-function getContextMenuPosition(menu: ContextMenuState) {
+function getContextMenuPosition(menu: ContextMenuState, width = 232) {
     if (typeof window === "undefined") return { left: menu.x, top: menu.y };
-    const width = 224;
     return {
         left: clamp(menu.x, 12, Math.max(12, window.innerWidth - width - 12)),
         top: menu.y,
@@ -598,8 +632,8 @@ function getContextMenuPosition(menu: ContextMenuState) {
 }
 
 function getSubmenuLeft(parentLeft: number) {
-    if (typeof window === "undefined") return parentLeft + 192;
-    return parentLeft + 224 + 8 + 360 <= window.innerWidth - 12 ? parentLeft + 232 : Math.max(12, parentLeft - 368);
+    if (typeof window === "undefined") return parentLeft + 240;
+    return parentLeft + 248 + 8 + 340 <= window.innerWidth - 12 ? parentLeft + 256 : Math.max(12, parentLeft - 348);
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -613,7 +647,7 @@ function nodeTypeLabel(node?: CanvasNodeData | null) {
     if (node.type === CanvasNodeType.Script) return "分镜脚本节点";
     if (node.type === CanvasNodeType.Skill) return "技能节点";
     if (node.type === CanvasNodeType.Video) return "视频节点";
-    if (node.type === CanvasNodeType.Audio) return "音频节点";
+    if (node.type === CanvasNodeType.Audio) return "音乐 / 音频节点";
     if (node.type === CanvasNodeType.Drawing) return "绘图节点";
     if (node.type === CanvasNodeType.Frame) return isCanvasFolderNode(node) ? "文件夹" : "背板";
     return "生成配置节点";

@@ -16,7 +16,7 @@ import type { CanvasNodeGenerationMode } from "./canvas-node-prompt-panel";
 export function modeDisplayName(mode: CanvasNodeGenerationMode) {
     if (mode === "image") return "图片";
     if (mode === "video") return "视频";
-    if (mode === "audio") return "音频";
+    if (mode === "audio") return "音乐 / 音频";
     return "文本";
 }
 
@@ -80,7 +80,7 @@ export function buildNodeConfig(globalConfig: AiConfig, node: CanvasNodeData, mo
         videoDraftMode: Boolean(draft),
         videoGenerateAudio: defaults.videoGenerateAudio ?? globalConfig.videoGenerateAudio ?? defaultConfig.videoGenerateAudio,
         videoWatermark: defaults.videoWatermark ?? globalConfig.videoWatermark ?? defaultConfig.videoWatermark,
-        audioMode: node.metadata?.audioMode || "auto",
+        audioMode: node.metadata?.audioMode || "music",
         videoArkPrivateAssetUpload: node.metadata?.arkPrivateAssetUpload ?? globalConfig.videoArkPrivateAssetUpload ?? defaultConfig.videoArkPrivateAssetUpload,
         audioVoice: node.metadata?.audioVoice ?? globalConfig.audioVoice ?? defaultConfig.audioVoice,
         audioFormat: node.metadata?.audioFormat || globalConfig.audioFormat || defaultConfig.audioFormat,
@@ -104,8 +104,8 @@ export function buildNodeConfig(globalConfig: AiConfig, node: CanvasNodeData, mo
 }
 
 export function promptPlaceholder(mode: CanvasNodeGenerationMode, hasImageContent: boolean, hasTextContent: boolean) {
-    if (mode === "video") return "描述要生成的视频内容";
-    if (mode === "audio") return "描述要生成的音频内容";
+    if (mode === "video") return "描述要生成的视频内容，支持全能参考、文生视频与首尾帧";
+    if (mode === "audio") return "描述想要的音乐风格、情绪、乐器或歌词，也可输入旁白台词进行配音";
     if (mode === "image") return hasImageContent ? "输入新提示词，重新生成当前图片" : "描述要生成的图片内容";
     return hasTextContent ? "请输入你想要将本段文本修改成什么" : "请输入你想要生成的文本内容";
 }

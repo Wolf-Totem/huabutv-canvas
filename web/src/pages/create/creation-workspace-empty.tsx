@@ -140,6 +140,12 @@ const BENTO_SKILLS: Array<{ title: string; mode: CreationMode; cover: string; pr
         cover: "/skill-covers/series-pitch.webp",
         prompt: "帮我策划一个短剧故事大纲并拆分第 1 集的分场与核心冲突：",
     },
+    {
+        title: "AI 音乐配乐",
+        mode: "audio",
+        cover: "/skill-covers/dialogue-tracks.webp",
+        prompt: "创作一段史诗电影感管弦与钢琴融合配乐，前奏安静克制，中段温暖渐强，适合短剧高潮镜头：",
+    },
 ];
 
 export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLogin }: { onStartPrompt: (mode: CreationMode, prompt: string) => void; onOpenLibrary: () => void; onRequireLogin?: () => void }) {

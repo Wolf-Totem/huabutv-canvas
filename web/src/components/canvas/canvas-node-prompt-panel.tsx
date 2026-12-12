@@ -1,12 +1,11 @@
 import { mediaSettingIssues } from "@/lib/media-settings";
 import { modelCapabilityConfigFor, videoDraftCapabilityFor, videoProfileForOperation } from "@/lib/model-capabilities";
-import { InputNumber } from "antd";
+import { InputNumber, Popover } from "antd";
 import { AppModal } from "@/components/ui/product/app-modal";
 import { Tooltip } from "@/components/ui/base/tooltip";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { ArrowUp, FileText, ImagePlus, LayoutList, LoaderCircle, Maximize2, Music2, Video, X, PenLine } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, FileText, ImagePlus, LayoutList, LoaderCircle, Maximize2, Music2, Sparkles, Video, X, PenLine } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { SegmentedControl } from "@/components/ui/base/segmented-control";
 
 import { ModelPicker } from "@/components/model-picker";
 import { modelOptionName, resolveModelChannel, useEffectiveConfig } from "@/stores/use-config-store";
@@ -19,6 +18,8 @@ import { canvasThemes } from "@/lib/canvas-theme";
 import { modelQuoteDescription, modelQuoteRequest } from "@/lib/model-pricing";
 import { modelCompatibilityError, modelRequestOptions, type ModelRequirements } from "@/lib/model-selection";
 import { canvasVideoFrameIssue, canvasVideoOperation, canvasVideoReferenceMode, usesProjectedVideoReferences, videoMediaMentionIssue, videoReferenceOperation } from "@/lib/canvas/canvas-video-reference-mode";
+import { defaultVideoGenerationOperation, videoGenerationModeOptionsForModel, type VideoGenerationModeOption } from "@/lib/video-generation-mode";
+import { musicStylePresets } from "@/lib/audio-generation";
 import { videoRemakeInputIssue } from "@/lib/canvas/canvas-video-regeneration";
 import { useGenerationBatchLimit, batchQuoteTotal } from "@/lib/generation-batch-limit";
 import { getGenerationCount } from "@/lib/canvas/canvas-project-generation";
@@ -237,6 +238,19 @@ export function CanvasNodePromptPanel({
     };
     const videoProfile = mode === "video" ? modelCapabilityConfigFor(config, config.model).video : undefined;
     const singleFrame = videoProfile?.modeLimits?.image_to_video?.maxImages === 1;
+    const videoModeOptions = useMemo(() => (mode === "video" ? videoGenerationModeOptionsForModel(globalConfig, config.model) : []), [config.model, globalConfig, mode]);
+    const activeVideoOperation = useMemo(() => {
+        if (mode !== "video" || !videoMode) return "";
+        if (videoMode === "text") return "text_to_video";
+        if (videoMode === "frames") return "image_to_video";
+        const explicitOp = node.metadata?.videoEditOperation;
+        if (explicitOp && !["text_to_video", "image_to_video", "reference_to_video"].includes(explicitOp) && videoModeOptions.some((item) => item.operation === explicitOp)) {
+            return explicitOp;
+        }
+        return defaultVideoGenerationOperation(videoModeOptions, "reference_to_video");
+    }, [mode, node.metadata?.videoEditOperation, videoMode, videoModeOptions]);
+    const activeVideoModeOption = useMemo(() => videoModeOptions.find((item) => item.operation === activeVideoOperation) || videoModeOptions[0], [activeVideoOperation, videoModeOptions]);
+    const [videoModeMenuOpen, setVideoModeMenuOpen] = useState(false);
     const promptOptimizerProvider = useMemo(() => {
         if (!promptOptimizerEnabled || !promptOptimizerInstallation || !promptOptimizerPlugin.createPromptOptimizer) return null;
         return promptOptimizerPlugin.createPromptOptimizer(createPluginHostContext(promptOptimizerPlugin, promptOptimizerInstallation, globalConfig));
@@ -394,21 +408,26 @@ export function CanvasNodePromptPanel({
             });
     };
 
-    const changeVideoMode = (next: CanvasVideoReferenceMode) => {
-        if (next === videoMode && !usesProjectedVideoReferences(node)) return;
-        const operation = videoReferenceOperation(
-            next,
-            inputReferences.some((item) => item.kind === "image" || item.kind === "video" || item.kind === "character"),
-        );
+    const changeVideoOperation = (option: VideoGenerationModeOption) => {
+        const nextMode = option.canvasMode;
+        const operation =
+            nextMode === "all" && option.operation === "reference_to_video"
+                ? videoReferenceOperation(
+                      "all",
+                      inputReferences.some((item) => item.kind === "image" || item.kind === "video" || item.kind === "character"),
+                      inputReferences.some((item) => item.kind === "audio"),
+                  )
+                : option.operation;
         const nextProfile = videoProfile?.modeLimits?.[operation] && videoProfileForOperation(videoProfile, operation);
         onConfigChange(node.id, {
-            videoReferenceMode: next,
+            videoReferenceMode: nextMode,
             ...(node.metadata?.videoRemake ? { videoRemake: undefined } : {}),
-            videoEditOperation: operation,
+            videoEditOperation: option.operation,
             ...(nextProfile?.ratios.length && !nextProfile.ratios.includes(config.size) ? { size: nextProfile.defaultRatio } : {}),
-            videoStartFrameNodeId: next === "frames" ? videoFrameOptions[0]?.nodeId : undefined,
-            videoEndFrameNodeId: next === "frames" && !singleFrame ? videoFrameOptions[1]?.nodeId : undefined,
+            videoStartFrameNodeId: nextMode === "frames" ? videoFrameOptions[0]?.nodeId : undefined,
+            videoEndFrameNodeId: nextMode === "frames" && !singleFrame ? videoFrameOptions[1]?.nodeId : undefined,
         });
+        setVideoModeMenuOpen(false);
     };
 
     const submit = () => {
@@ -449,21 +468,72 @@ export function CanvasNodePromptPanel({
                     </span>
                     <span className="canvas-node-composer-mode-title truncate">{modeDisplayName(mode)}生成</span>
                     {activeReferenceCount > 0 ? <span className="canvas-node-composer-reference-heading">{referenceShelfHeading(activeReferences)}</span> : null}
-                    {videoMode && (
-                        <SegmentedControl<CanvasVideoReferenceMode>
-                            className="canvas-video-reference-switch"
-                            size="sm"
-                            ariaLabel={t("canvasC.videoPromptTools.mode")}
-                            value={videoMode}
-                            disabled={Boolean(node.metadata?.locked) || isRunning}
-                            options={[
-                                { value: "text", label: t("canvasC.videoPromptTools.textMode") },
-                                { value: "all", label: t("canvasC.videoPromptTools.allMode"), disabled: !hasMedia },
-                                { value: "frames", label: t(singleFrame ? "canvasC.videoPromptTools.startFrame" : "canvasC.videoPromptTools.frameMode"), disabled: !videoFrameOptions.length && videoMode !== "frames" },
-                            ]}
-                            onChange={changeVideoMode}
-                        />
-                    )}
+                    {videoMode && activeVideoModeOption ? (
+                        <Popover
+                            open={videoModeMenuOpen}
+                            onOpenChange={setVideoModeMenuOpen}
+                            trigger="click"
+                            placement="bottomLeft"
+                            arrow={false}
+                            getPopupContainer={expanded ? (trigger) => trigger.closest<HTMLElement>(".ant-modal") ?? document.body : undefined}
+                            content={
+                                <div className="w-[264px] space-y-1 p-1" role="listbox" aria-label={t("canvasC.videoPromptTools.mode")} onMouseDown={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
+                                    <div className="px-2 pb-1 pt-0.5 text-[11px] font-medium opacity-60">视频生成模式（按当前模型支持）</div>
+                                    {videoModeOptions.map((option) => {
+                                        const selected = option.operation === activeVideoModeOption.operation;
+                                        return (
+                                            <button
+                                                key={option.operation}
+                                                type="button"
+                                                role="option"
+                                                aria-selected={selected}
+                                                className="flex w-full items-start gap-2 rounded-xl px-2.5 py-2 text-left transition cursor-pointer"
+                                                style={{
+                                                    background: selected ? theme.toolbar.activeBg : "transparent",
+                                                    color: theme.node.text,
+                                                }}
+                                                onClick={() => changeVideoOperation(option)}
+                                            >
+                                                <Sparkles className="mt-0.5 size-3.5 shrink-0 opacity-80" aria-hidden="true" />
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="flex items-center gap-1.5 text-[12px] font-medium leading-tight">
+                                                        <span>{option.label}</span>
+                                                        {option.operation === "reference_to_video" ? (
+                                                            <span className="rounded px-1 py-0.5 text-[10px] font-medium" style={{ background: theme.toolbar.itemHover, color: theme.node.muted }}>
+                                                                默认
+                                                            </span>
+                                                        ) : null}
+                                                    </span>
+                                                    <span className="mt-0.5 block text-[11px] leading-4" style={{ color: theme.node.muted }}>
+                                                        {option.description}
+                                                    </span>
+                                                </span>
+                                                {selected ? <Check className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> : null}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            }
+                        >
+                            <button
+                                type="button"
+                                data-canvas-no-drag
+                                disabled={Boolean(node.metadata?.locked) || isRunning}
+                                className="inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition cursor-pointer disabled:opacity-45"
+                                style={{
+                                    borderColor: theme.node.stroke,
+                                    background: theme.toolbar.itemHover,
+                                    color: theme.node.text,
+                                }}
+                                aria-label={`视频生成模式：${activeVideoModeOption.label}`}
+                                aria-expanded={videoModeMenuOpen}
+                            >
+                                <Sparkles className="size-3 shrink-0 opacity-80" aria-hidden="true" />
+                                <span>{activeVideoModeOption.shortLabel}</span>
+                                <ChevronDown className={`size-3 shrink-0 opacity-65 transition-transform ${videoModeMenuOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                            </button>
+                        </Popover>
+                    ) : null}
                 </div>
             )}
             <div className="canvas-node-composer-header-tools">
@@ -754,9 +824,30 @@ export function CanvasNodePromptPanel({
                 {!expanded && <PromptResizeHandle height={height} min={bounds.min} max={bounds.max} onResize={setManualPromptHeight} />}
                 {videoMode === "frames" && (
                     <div className="canvas-node-composer-parameters shrink-0">
-                        <CanvasVideoPromptTools metadata={node.metadata} frameOptions={videoFrameOptions} singleFrame={singleFrame} disabled={Boolean(node.metadata?.locked) || isRunning} onMetadataChange={(patch) => onConfigChange(node.id, patch)} />
+                        {videoFrameOptions.length ? (
+                            <CanvasVideoPromptTools metadata={node.metadata} frameOptions={videoFrameOptions} singleFrame={singleFrame} disabled={Boolean(node.metadata?.locked) || isRunning} onMetadataChange={(patch) => onConfigChange(node.id, patch)} />
+                        ) : (
+                            <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed px-2.5 py-1.5 text-xs" style={{ borderColor: theme.node.stroke, color: theme.node.muted }}>
+                                <span>{singleFrame ? "首帧模式：请连接一张图片节点或点击上方 + 选择首帧图" : "首尾帧模式：请连接图片节点或点击上方 + 选择首帧 / 尾帧图"}</span>
+                            </div>
+                        )}
                     </div>
                 )}
+                {mode === "audio" && (config.audioMode === "music" || !config.audioMode || config.audioMode === "auto") ? (
+                    <div className="flex flex-wrap items-center gap-1.5 px-1 pt-1" role="group" aria-label="快捷音乐风格">
+                        {musicStylePresets.slice(0, 5).map((preset) => (
+                            <button
+                                key={preset.id}
+                                type="button"
+                                className="rounded-md border px-2 py-0.5 text-[11px] transition cursor-pointer"
+                                style={{ borderColor: theme.node.stroke, background: theme.toolbar.itemHover, color: theme.node.muted }}
+                                onClick={() => updatePromptFromCurrent((current) => (current.trim() ? `${current.trim()}，${preset.tag}` : preset.tag))}
+                            >
+                                + {preset.label}
+                            </button>
+                        ))}
+                    </div>
+                ) : null}
                 {teamGenerationIssue ? (
                     <span role="status" className="canvas-video-reference-issue">
                         {teamGenerationIssue}

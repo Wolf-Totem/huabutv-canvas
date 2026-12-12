@@ -75,6 +75,7 @@ import { CanvasNodePromptPanel, type CanvasNodeGenerationMode } from "@/componen
 import { CanvasVideoDraftActions } from "@/components/canvas/canvas-video-draft-actions";
 import { handleListGenerate } from "./list-mode-generator";
 import { CanvasToolbar } from "@/components/canvas/canvas-toolbar";
+import { CanvasJimengLeftDock } from "@/components/canvas/canvas-jimeng-left-dock";
 import { useCanvasCreateCommands } from "@/components/canvas/use-canvas-create-commands";
 import { AssetPickerModal, assetPickerSelectionToInsertPayloads, type InsertAssetPayload } from "@/components/canvas/asset-picker-modal";
 import { getProject, listCharacters, type ProjectAsset } from "@/services/api/projects";
@@ -3255,6 +3256,23 @@ function CanvasViewportPage() {
                                     <CanvasFileDropOverlay active={fileDropActive} theme={theme} />
 
                                     {emptyCanvasState}
+
+                                    {!dramaCanvas && (!focusMode || focusDockRevealed) ? (
+                                        <CanvasJimengLeftDock
+                                            isProjectLinked={Boolean(shortDramaEnabled && currentProject?.projectId)}
+                                            createCommands={freeformCreateCommands}
+                                            onAddText={() => createNode(CanvasNodeType.Text)}
+                                            onAddImage={() => createNode(CanvasNodeType.Image)}
+                                            onAddVideo={() => createNode(CanvasNodeType.Video)}
+                                            onAddAudio={() => createNode(CanvasNodeType.Audio)}
+                                            onAddFrame={() => createNode(CanvasNodeType.Frame)}
+                                            onOpenCharacters={() => openCharacterLibrary()}
+                                            onOpenPrevis={() => createPrevisShot("empty")}
+                                            onAddWorkflow={() => createNode(CanvasNodeType.Config)}
+                                            onOpenAssets={() => openAssetsAtPosition()}
+                                            onUpload={() => handleUploadRequest()}
+                                        />
+                                    ) : null}
 
                                     {!focusMode || focusDockRevealed ? (
                                         <CanvasToolbar

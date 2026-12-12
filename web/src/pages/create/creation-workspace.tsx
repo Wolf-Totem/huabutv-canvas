@@ -11,7 +11,32 @@ import { Tooltip } from "@/components/ui/base/tooltip";
 import { Reorder, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { type ThinkingLevel, type ThinkingRequest } from "@/lib/text-thinking";
 import { ThinkingLevelSlider } from "@/components/thinking-level-slider";
-import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Clock3, Film, History, Image as ImageIcon, LoaderCircle, Maximize2, MessageSquareText, Minimize2, Plus, SlidersHorizontal, Trash2, Waves, X, Orbit, PenLine } from "lucide-react";
+import {
+    ArrowLeftRight,
+    ArrowUp,
+    Check,
+    ChevronDown,
+    ChevronLeft,
+    ChevronRight,
+    Clapperboard,
+    Clock3,
+    Film,
+    History,
+    Image as ImageIcon,
+    LoaderCircle,
+    Maximize2,
+    MessageSquareText,
+    Minimize2,
+    Music2,
+    Plus,
+    SlidersHorizontal,
+    Sparkles,
+    Trash2,
+    Waves,
+    X,
+    Orbit,
+    PenLine,
+} from "lucide-react";
 
 import { WorkingGlow } from "@/components/ai/working-indicator";
 import { formatVideoResolutionLabel as videoResolutionLabel } from "@/lib/video-generation-options";
@@ -36,6 +61,18 @@ import { modelOptionName, resolveModelChannel, type AiConfig } from "@/stores/us
 import { useUserStore } from "@/stores/use-user-store";
 import { useGenerationBatchLimit, batchQuoteTotal } from "@/lib/generation-batch-limit";
 import type { PromptOptimizerProvider } from "@/lib/plugins/plugin-types";
+import {
+    audioFormatLabelForConfig,
+    audioFormatOptionsForConfig,
+    audioSpeedLabel,
+    audioVoiceLabelForConfig,
+    audioVoiceOptionsForConfig,
+    musicStylePresets,
+    normalizeAudioFormatForConfig,
+    normalizeAudioSpeedValue,
+    normalizeAudioVoiceForConfig,
+} from "@/lib/audio-generation";
+import type { VideoGenerationModeOption } from "@/lib/video-generation-mode";
 import { type CreationReference } from "./creation-references";
 import { hasCreationReferenceDrop, readCreationReferenceDrop, type CreationReferenceDrop } from "./creation-reference-drop";
 import { creationAttachmentKind, type CreationAttachment, type CreationMode } from "./creation-assets";
@@ -191,6 +228,20 @@ type ComposerProps = {
     setTransparentBackground: (value: string) => void;
     videoQuality: string;
     setVideoQuality: (value: string) => void;
+    videoMode: string;
+    setVideoMode: (value: string) => void;
+    videoModeOptions: VideoGenerationModeOption[];
+    onSwapVideoFrames: () => void;
+    audioMode: string;
+    setAudioMode: (value: string) => void;
+    audioFormat: string;
+    setAudioFormat: (value: string) => void;
+    audioVoice: string;
+    setAudioVoice: (value: string) => void;
+    audioSpeed: string;
+    setAudioSpeed: (value: string) => void;
+    audioInstructions: string;
+    setAudioInstructions: (value: string) => void;
     count: string;
     setCount: (value: string) => void;
     textStreaming: boolean;
@@ -285,10 +336,33 @@ export function CreationComposer(props: ComposerProps) {
     // user knows a new send is possible.
     const showWorkingSpinner = interactionBusy || (props.generationActive && !canSubmit);
     const showWorkingGlow = props.generationActive && !canSubmit;
-    const placeholder = props.mode === "text" ? "描述你的故事、角色或想继续讨论的创意" : props.mode === "image" ? "描述画面、人物、场景、构图与风格" : "描述镜头内容、运动、光线与节奏";
-    const emptyPlaceholder = "输入你的镜头、画面或故事。也可以添加参考图开始创作";
+    const activeVideoModeOption = useMemo(() => props.videoModeOptions.find((item) => item.operation === props.videoMode) || props.videoModeOptions[0], [props.videoMode, props.videoModeOptions]);
+    const videoSingleFrame = props.videoProfile.modeLimits?.image_to_video?.maxImages === 1;
+    const isVideoFramesMode = props.mode === "video" && Boolean(activeVideoModeOption?.usesFrames);
+    const isVideoTextOnlyMode = props.mode === "video" && Boolean(activeVideoModeOption?.textOnly);
+    const frameImages = useMemo(() => props.attachments.filter((item) => creationAttachmentKind(item) === "image"), [props.attachments]);
+    const placeholder =
+        props.mode === "text"
+            ? "描述你的故事、角色或想继续讨论的创意"
+            : props.mode === "image"
+              ? "描述画面、人物、场景、构图与风格"
+              : props.mode === "audio"
+                ? "描述想要的音乐风格、情绪、乐器、节奏或歌词，也可用于人声配音"
+                : isVideoFramesMode
+                  ? "描述首帧到尾帧之间的镜头运动、画面过渡与光影节奏"
+                  : isVideoTextOnlyMode
+                    ? "纯文字描述镜头主体、动作、运镜与光影氛围"
+                    : "描述镜头内容，可上传或 @引用图片、视频、音频进行全能参考";
+    const emptyPlaceholder =
+        props.mode === "audio"
+            ? "描述你想创作的音乐风格、情绪、乐器或歌词，例如：温暖治愈的电影感钢琴与弦乐配乐"
+            : isVideoFramesMode
+              ? "上传首尾帧图片，描述两帧之间的镜头运动与画面演变"
+              : isVideoTextOnlyMode
+                ? "直接用文字描述想生成的视频画面、动作、运镜与氛围"
+                : "输入你的镜头、画面或故事。也可以添加参考图开始创作";
     const imageReferencesSupported = props.imageProfile.references.maxImages > 0;
-    const referencesSupported = props.mode === "image" ? imageReferencesSupported : props.mode !== "video" || props.maxReferences > 0;
+    const referencesSupported = props.mode === "image" ? imageReferencesSupported : props.mode === "video" ? !isVideoTextOnlyMode && props.maxReferences > 0 : props.mode === "audio" ? props.maxReferences > 0 : true;
     const canAddMoreReferences = referencesSupported && props.attachments.length < props.maxReferences;
     const addReferenceLabel = interactionBusy ? (props.referenceReplacementBusy ? "正在替换参考图" : "生成中暂不能添加参考内容") : canAddMoreReferences ? "添加更多参考内容" : `已达到当前模型的参考内容上限（${props.maxReferences} 个）`;
     const handlePromptContentSizeChange = useCallback((naturalHeight: number) => {
@@ -450,8 +524,90 @@ export function CreationComposer(props: ComposerProps) {
                 </div>
             ) : null}
             <div className="creation-chat-writing-surface">
-                <div className={props.variant === "empty" && referencesSupported && !props.attachments.length ? "creation-chat-editor is-jm-with-drop" : "creation-chat-editor"}>
-                    {props.variant === "empty" && referencesSupported && !props.attachments.length ? (
+                <div className={props.variant === "empty" && referencesSupported && !props.attachments.length && !isVideoFramesMode ? "creation-chat-editor is-jm-with-drop" : "creation-chat-editor"}>
+                    {isVideoFramesMode ? (
+                        <div className="mb-2.5 flex flex-wrap items-center gap-2" role="group" aria-label="首尾帧图片设置">
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    className="group relative flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-[var(--jm-border-strong)] bg-[var(--jm-surface-elevated)] text-xs text-[var(--user-ink-muted)] transition hover:border-[var(--jm-accent-border)] hover:text-[var(--user-ink)] cursor-pointer"
+                                    onClick={props.onOpenLibrary}
+                                    disabled={interactionBusy}
+                                >
+                                    {frameImages[0] ? (
+                                        <>
+                                            <img src={frameImages[0].previewUrl || ("dataUrl" in frameImages[0] ? frameImages[0].dataUrl : frameImages[0].url)} alt="首帧" className="size-full object-cover" />
+                                            <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-white">首帧</span>
+                                            <span
+                                                role="button"
+                                                tabIndex={0}
+                                                aria-label="移除首帧"
+                                                className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-black/75 text-white opacity-0 transition group-hover:opacity-100"
+                                                onClick={(event) => {
+                                                    event.stopPropagation();
+                                                    props.onRemoveAttachment(frameImages[0].id);
+                                                }}
+                                            >
+                                                <X className="size-2.5" />
+                                            </span>
+                                        </>
+                                    ) : (
+                                        <span className="flex flex-col items-center gap-0.5">
+                                            <Plus className="size-3.5" />
+                                            <span>首帧图</span>
+                                        </span>
+                                    )}
+                                </button>
+                                {!videoSingleFrame ? (
+                                    <>
+                                        <Tooltip title="互换首尾帧">
+                                            <button
+                                                type="button"
+                                                className="grid size-7 shrink-0 place-items-center rounded-full border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink-muted)] transition hover:text-[var(--user-ink)] disabled:opacity-35 cursor-pointer"
+                                                disabled={interactionBusy || frameImages.length < 2}
+                                                onClick={props.onSwapVideoFrames}
+                                                aria-label="互换首尾帧"
+                                            >
+                                                <ArrowLeftRight className="size-3.5" />
+                                            </button>
+                                        </Tooltip>
+                                        <button
+                                            type="button"
+                                            className="group relative flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-[var(--jm-border-strong)] bg-[var(--jm-surface-elevated)] text-xs text-[var(--user-ink-muted)] transition hover:border-[var(--jm-accent-border)] hover:text-[var(--user-ink)] cursor-pointer"
+                                            onClick={props.onOpenLibrary}
+                                            disabled={interactionBusy}
+                                        >
+                                            {frameImages[1] ? (
+                                                <>
+                                                    <img src={frameImages[1].previewUrl || ("dataUrl" in frameImages[1] ? frameImages[1].dataUrl : frameImages[1].url)} alt="尾帧" className="size-full object-cover" />
+                                                    <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-white">尾帧</span>
+                                                    <span
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        aria-label="移除尾帧"
+                                                        className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-black/75 text-white opacity-0 transition group-hover:opacity-100"
+                                                        onClick={(event) => {
+                                                            event.stopPropagation();
+                                                            props.onRemoveAttachment(frameImages[1].id);
+                                                        }}
+                                                    >
+                                                        <X className="size-2.5" />
+                                                    </span>
+                                                </>
+                                            ) : (
+                                                <span className="flex flex-col items-center gap-0.5">
+                                                    <Plus className="size-3.5" />
+                                                    <span>尾帧(可选)</span>
+                                                </span>
+                                            )}
+                                        </button>
+                                    </>
+                                ) : null}
+                            </div>
+                            <span className="text-xs text-[var(--user-ink-soft)]">{videoSingleFrame ? "当前模型支持单首帧图生视频" : "已选首尾帧将按顺序精准控制画面起止"}</span>
+                        </div>
+                    ) : null}
+                    {props.variant === "empty" && referencesSupported && !props.attachments.length && !isVideoFramesMode ? (
                         <Tooltip title={addReferenceLabel}>
                             <button type="button" className="jm-inline-drop-tile" onClick={props.onOpenLibrary} disabled={interactionBusy || !canAddMoreReferences} aria-label={addReferenceLabel}>
                                 <Plus className="size-5" aria-hidden="true" />
@@ -629,8 +785,10 @@ export function CreationComposer(props: ComposerProps) {
                         showOptionPrices
                         variant="creation"
                     />
+                    {props.mode === "video" ? <VideoModeMenu value={props.videoMode} options={props.videoModeOptions} disabled={interactionBusy} onChange={props.setVideoMode} /> : null}
                     {props.mode === "video" || (props.mode === "image" && imageSettingsSupported) ? <GenerationSettingsMenu {...props} /> : null}
                     {props.mode === "video" ? <DurationMenu profile={props.videoProfile} seconds={props.seconds} onChange={props.setSeconds} /> : null}
+                    {props.mode === "audio" ? <AudioSettingsMenu {...props} /> : null}
                     {props.mode === "text" ? (
                         <>
                             <Tooltip title={interactionBusy ? "生成中，此开关将在下次发送时生效" : props.textStreaming ? "流式输出已开启" : "流式输出已关闭"}>
@@ -733,6 +891,7 @@ export function CreationComposer(props: ComposerProps) {
 const creationModeItems: { mode: CreationMode; icon: ReactNode; label: string }[] = [
     { mode: "video", icon: <Film />, label: "视频" },
     { mode: "image", icon: <ImageIcon />, label: "图片" },
+    { mode: "audio", icon: <Music2 />, label: "音乐" },
     { mode: "text", icon: <MessageSquareText />, label: "文本" },
 ];
 
@@ -801,7 +960,14 @@ function CreationModeTabs({ mode, onModeChange, orientation = "horizontal" }: { 
     const indicator = (pressed: boolean) => (pressed ? <motion.span layoutId={`creation-mode-indicator-${orientation}`} className="creation-mode-indicator" aria-hidden transition={reducedMotion ? { duration: 0 } : aceternityMotion.spring.dock} /> : null);
     return (
         <LayoutGroup id={`creation-mode-tabs-${orientation}`}>
-            <div className="creation-mode-tabs" role="group" aria-label="创作模式" data-active-mode={mode} data-orientation={orientation} style={{ gridTemplateColumns: orientation === "vertical" ? "minmax(0, 1fr)" : "repeat(3, minmax(0, 1fr))" }}>
+            <div
+                className="creation-mode-tabs"
+                role="group"
+                aria-label="创作模式"
+                data-active-mode={mode}
+                data-orientation={orientation}
+                style={{ gridTemplateColumns: orientation === "vertical" ? "minmax(0, 1fr)" : `repeat(${creationModeItems.length}, minmax(0, 1fr))` }}
+            >
                 {creationModeItems.map((item) => (
                     <button key={item.mode} type="button" className="creation-mode-button" data-mode={item.mode} aria-pressed={item.mode === mode} aria-label={`${item.label}生成`} onClick={() => onModeChange(item.mode)}>
                         {indicator(item.mode === mode)}
@@ -816,6 +982,169 @@ function CreationModeTabs({ mode, onModeChange, orientation = "horizontal" }: { 
 
 function ModePicker({ mode, onModeChange }: { mode: CreationMode; onModeChange: (mode: CreationMode) => void }) {
     return <CreationModeTabs mode={mode} onModeChange={onModeChange} />;
+}
+
+function VideoModeMenu({ value, options, disabled, onChange }: { value: string; options: VideoGenerationModeOption[]; disabled?: boolean; onChange: (operation: string) => void }) {
+    const [open, setOpen] = useState(false);
+    const active = options.find((item) => item.operation === value) || options[0];
+    if (!active) return null;
+    return (
+        <Popover
+            open={open}
+            onOpenChange={setOpen}
+            trigger="click"
+            placement="bottomLeft"
+            arrow={false}
+            classNames={{ root: "creation-control-popover", container: "creation-control-popover-surface", content: "creation-control-popover-content" }}
+            content={
+                <div className="w-[272px] space-y-1 p-1" role="listbox" aria-label="视频生成模式">
+                    <div className="px-2 pb-1 pt-0.5 text-[11px] font-medium text-[var(--user-ink-soft)]">视频生成模式（按当前模型支持）</div>
+                    {options.map((option) => {
+                        const selected = option.operation === active.operation;
+                        return (
+                            <button
+                                key={option.operation}
+                                type="button"
+                                role="option"
+                                aria-selected={selected}
+                                className={`flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left transition cursor-pointer ${
+                                    selected ? "bg-[var(--jm-surface-hover)] text-[var(--user-ink)]" : "text-[var(--user-ink-muted)] hover:bg-[var(--jm-surface-elevated)] hover:text-[var(--user-ink)]"
+                                }`}
+                                onClick={() => {
+                                    onChange(option.operation);
+                                    setOpen(false);
+                                }}
+                            >
+                                <Sparkles className="mt-0.5 size-3.5 shrink-0 opacity-80" aria-hidden="true" />
+                                <span className="min-w-0 flex-1">
+                                    <span className="flex items-center gap-1.5 text-[13px] font-medium leading-tight">
+                                        <span>{option.label}</span>
+                                        {option.operation === "reference_to_video" ? <span className="rounded px-1 py-0.5 text-[10px] font-medium bg-[var(--jm-accent-soft)] text-[var(--user-ink)]">默认</span> : null}
+                                    </span>
+                                    <span className="mt-0.5 block text-[11px] leading-4 text-[var(--user-ink-soft)]">{option.description}</span>
+                                </span>
+                                {selected ? <Check className="mt-0.5 size-3.5 shrink-0 text-[var(--user-ink)]" aria-hidden="true" /> : null}
+                            </button>
+                        );
+                    })}
+                </div>
+            }
+        >
+            <button type="button" className="creation-chat-control" disabled={disabled} aria-label={`视频生成模式：${active.label}`} aria-expanded={open}>
+                <Sparkles aria-hidden="true" />
+                <span>{active.shortLabel}</span>
+                <ChevronDown className={open ? "is-open" : ""} />
+            </button>
+        </Popover>
+    );
+}
+
+function AudioSettingsMenu(props: ComposerProps) {
+    const [open, setOpen] = useState(false);
+    const formats = audioFormatOptionsForConfig(props.config);
+    const format = normalizeAudioFormatForConfig(props.config, props.audioFormat);
+    const voices = audioVoiceOptionsForConfig(props.config);
+    const voice = normalizeAudioVoiceForConfig(props.config, props.audioVoice);
+    const speed = normalizeAudioSpeedValue(props.audioSpeed);
+    const modeLabel = props.audioMode === "tts" ? "人声朗读" : props.audioMode === "unified_edit" ? "音色配音" : "音乐 / 配乐";
+    const summary = `${modeLabel} · ${audioFormatLabelForConfig(props.config, format)}`;
+    const appendStyleTag = (tag: string) => {
+        const next = props.prompt.trim() ? `${props.prompt.trim()}，${tag}` : tag;
+        props.setPrompt(next);
+        if (!props.audioInstructions.trim()) props.setAudioInstructions(tag);
+    };
+    return (
+        <Popover
+            open={open}
+            onOpenChange={setOpen}
+            trigger="click"
+            placement="bottomLeft"
+            arrow={false}
+            classNames={{ root: "creation-control-popover", container: "creation-control-popover-surface", content: "creation-control-popover-content" }}
+            content={
+                <div className="creation-parameter-menu w-[320px] space-y-3">
+                    <SettingSection title="创作用途" value={modeLabel}>
+                        <div className="creation-choice-grid is-resolution">
+                            {(
+                                [
+                                    { value: "music", label: "音乐 / 配乐" },
+                                    { value: "tts", label: "人声朗读" },
+                                    { value: "unified_edit", label: "参考配音" },
+                                ] as const
+                            ).map((option) => (
+                                <button key={option.value} type="button" aria-pressed={props.audioMode === option.value} className={props.audioMode === option.value ? "is-selected" : ""} onClick={() => props.setAudioMode(option.value)}>
+                                    {option.label}
+                                </button>
+                            ))}
+                        </div>
+                    </SettingSection>
+                    {props.audioMode === "music" ? (
+                        <SettingSection title="快捷曲风灵感" value="点击追加">
+                            <div className="flex flex-wrap gap-1.5">
+                                {musicStylePresets.map((preset) => (
+                                    <button
+                                        key={preset.id}
+                                        type="button"
+                                        className="rounded-lg border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] px-2.5 py-1 text-xs text-[var(--user-ink-muted)] transition hover:border-[var(--jm-accent-border)] hover:text-[var(--user-ink)] cursor-pointer"
+                                        onClick={() => appendStyleTag(preset.tag)}
+                                    >
+                                        + {preset.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </SettingSection>
+                    ) : null}
+                    <SettingSection title="输出格式" value={audioFormatLabelForConfig(props.config, format)}>
+                        <div className="creation-choice-grid is-count">
+                            {formats.map((option) => (
+                                <button key={option.value} type="button" aria-pressed={format === option.value} className={format === option.value ? "is-selected" : ""} onClick={() => props.setAudioFormat(option.value)}>
+                                    {option.label}
+                                </button>
+                            ))}
+                        </div>
+                    </SettingSection>
+                    {props.audioMode === "tts" && voices.length ? (
+                        <>
+                            <SettingSection title="音色" value={audioVoiceLabelForConfig(props.config, voice)}>
+                                <div className="flex max-h-[120px] flex-wrap gap-1.5 overflow-y-auto">
+                                    {voices.slice(0, 12).map((option) => (
+                                        <button
+                                            key={option.value}
+                                            type="button"
+                                            aria-pressed={voice === option.value}
+                                            className={`rounded-lg border px-2 py-1 text-xs transition cursor-pointer ${
+                                                voice === option.value
+                                                    ? "border-[var(--jm-accent-border)] bg-[var(--jm-surface-hover)] text-[var(--user-ink)]"
+                                                    : "border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink-muted)] hover:text-[var(--user-ink)]"
+                                            }`}
+                                            onClick={() => props.setAudioVoice(option.value)}
+                                        >
+                                            {option.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </SettingSection>
+                            <SettingSection title="语速" value={audioSpeedLabel(speed)}>
+                                <div className="creation-choice-grid is-count">
+                                    {["0.75", "1", "1.25", "1.5"].map((value) => (
+                                        <button key={value} type="button" aria-pressed={speed === value} className={speed === value ? "is-selected" : ""} onClick={() => props.setAudioSpeed(value)}>
+                                            {audioSpeedLabel(value)}
+                                        </button>
+                                    ))}
+                                </div>
+                            </SettingSection>
+                        </>
+                    ) : null}
+                </div>
+            }
+        >
+            <button type="button" className="creation-chat-control" aria-label={`音乐与音频设置：${summary}`} aria-expanded={open}>
+                <SlidersHorizontal />
+                <span>{summary}</span>
+                <ChevronDown className={open ? "is-open" : ""} />
+            </button>
+        </Popover>
+    );
 }
 
 function GenerationSettingsMenu(props: ComposerProps) {

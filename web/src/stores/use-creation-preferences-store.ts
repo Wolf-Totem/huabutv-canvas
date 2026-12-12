@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import { scopedLocalStorage } from "@/lib/user-scope";
 
-export type CreationModePreference = "text" | "image" | "video";
+export type CreationModePreference = "text" | "image" | "video" | "audio";
 
 export type CreationImagePreferences = {
     model?: string;
@@ -18,6 +18,7 @@ export type CreationVideoPreferences = {
     ratio?: string;
     seconds?: string;
     videoQuality?: string;
+    operation?: string;
 };
 
 export type CreationComposerPreferences = {
@@ -61,6 +62,7 @@ function normalizeVideoPreferences(value: unknown): CreationVideoPreferences | u
         ...(nonEmptyString(raw.ratio) ? { ratio: raw.ratio } : {}),
         ...(nonEmptyString(raw.seconds) ? { seconds: raw.seconds } : {}),
         ...(nonEmptyString(raw.videoQuality) ? { videoQuality: raw.videoQuality } : {}),
+        ...(nonEmptyString(raw.operation) ? { operation: raw.operation } : {}),
     };
     return Object.keys(preferences).length ? preferences : undefined;
 }
@@ -71,7 +73,7 @@ export function normalizeCreationComposerPreferences(value: unknown): CreationCo
     const image = normalizeImagePreferences(raw.image);
     const video = normalizeVideoPreferences(raw.video);
     return {
-        ...(raw.mode === "text" || raw.mode === "image" || raw.mode === "video" ? { mode: raw.mode } : {}),
+        ...(raw.mode === "text" || raw.mode === "image" || raw.mode === "video" || raw.mode === "audio" ? { mode: raw.mode } : {}),
         ...(image ? { image } : {}),
         ...(video ? { video } : {}),
     };

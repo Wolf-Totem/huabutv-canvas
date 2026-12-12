@@ -73,19 +73,26 @@ export function ImageNodeContent(props: CanvasNodeContentProps) {
 export function EmptyImageContent({ node, theme, isBatchRoot, batchCount, batchPreviewNodes, batchExpanded, batchOpening, batchRecovering, onToggleBatch }: CanvasNodeContentProps) {
     const isCharacterReference = node.metadata?.workflowKind === "character" && node.metadata?.characterView === "multi";
     const content = (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-3" style={{ color: theme.node.placeholder }}>
-            <div className="flex size-14 items-center justify-center rounded-[var(--r-lg)]" style={{ background: theme.toolbar.activeBg }}>
-                <ImageIcon className="size-6 opacity-30" />
+        <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 px-6 text-center" style={{ color: theme.node.placeholder }}>
+            <div className="flex size-12 items-center justify-center rounded-2xl border" style={{ background: theme.toolbar.itemHover, borderColor: theme.node.stroke, color: theme.node.text }}>
+                <ImageIcon className="size-5 opacity-75" />
             </div>
             {isCharacterReference ? (
                 <div className="max-w-[80%] text-center">
                     <div className="truncate text-xs font-medium" title={node.metadata?.characterName || node.title} style={{ color: theme.node.muted }}>
                         {node.metadata?.characterName || node.title}
                     </div>
-                    <div className="mt-1 text-[var(--fs-tiny)] tracking-[0.12em] opacity-50">多视角参考 · 待生成</div>
+                    <div className="mt-1 text-[var(--fs-tiny)] tracking-[0.12em] opacity-55">多视角参考 · 待生成</div>
                 </div>
             ) : (
-                <span className="text-[var(--fs-tiny)] tracking-[0.18em] opacity-50">空图片节点</span>
+                <div className="space-y-0.5">
+                    <div className="text-xs font-semibold" style={{ color: theme.node.text }}>
+                        图片生成节点
+                    </div>
+                    <div className="text-[11px]" style={{ color: theme.node.muted }}>
+                        在下方输入画面描述生成，或拖入参考图片
+                    </div>
+                </div>
             )}
         </div>
     );
@@ -161,7 +168,22 @@ export function VideoNodeContent({ node, theme, mediaActive = false, onMediaPlay
         };
     }, [node.id, node.metadata?.naturalHeight, node.metadata?.naturalWidth, subtitleEntries.length, updateMediaNode, url]);
 
-    if (!node.metadata?.content && !node.metadata?.storageKey) return <EmptyMediaContent icon={<Video className="size-7 opacity-35" />} label="空视频节点" color={theme.node.placeholder} />;
+    if (!node.metadata?.content && !node.metadata?.storageKey)
+        return (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 px-6 text-center">
+                <div className="flex size-12 items-center justify-center rounded-2xl border" style={{ background: theme.toolbar.itemHover, borderColor: theme.node.stroke, color: theme.node.text }}>
+                    <Video className="size-5 opacity-75" />
+                </div>
+                <div className="space-y-0.5">
+                    <div className="text-xs font-semibold" style={{ color: theme.node.text }}>
+                        视频生成节点
+                    </div>
+                    <div className="text-[11px]" style={{ color: theme.node.muted }}>
+                        默认全能参考，支持文生视频、首尾帧及模型扩展模式
+                    </div>
+                </div>
+            </div>
+        );
     if (!mediaActive) return <InactiveVideoPreview node={node} theme={theme} onPlay={() => onMediaPlayRequest?.(node.id)} />;
 
     const sourceRatio = (videoSize?.width || node.metadata?.naturalWidth || node.width) / Math.max(1, videoSize?.height || node.metadata?.naturalHeight || node.height);
@@ -222,7 +244,22 @@ export function inferVideoHasAudio(metadata: CanvasNodeData["metadata"]): boolea
 }
 
 export function AudioNodeContent({ node, theme }: CanvasNodeContentProps) {
-    if (!node.metadata?.content && !node.metadata?.storageKey) return <EmptyMediaContent icon={<Music2 className="size-7 opacity-35" />} label="空音频节点" color={theme.node.placeholder} />;
+    if (!node.metadata?.content && !node.metadata?.storageKey)
+        return (
+            <div className="flex h-full w-full items-center gap-3.5 px-5">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl border" style={{ background: theme.toolbar.itemHover, borderColor: theme.node.stroke, color: theme.node.text }}>
+                    <Music2 className="size-5 opacity-80" />
+                </div>
+                <div className="min-w-0 text-left">
+                    <div className="truncate text-xs font-semibold" style={{ color: theme.node.text }}>
+                        音乐 / 音频节点
+                    </div>
+                    <div className="mt-0.5 line-clamp-2 text-[11px] leading-4" style={{ color: theme.node.muted }}>
+                        输入曲风、情绪、乐器或歌词即可生成配乐与配音
+                    </div>
+                </div>
+            </div>
+        );
     return <CanvasAudioPlayer node={node} theme={theme} />;
 }
 

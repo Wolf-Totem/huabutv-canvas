@@ -58,6 +58,7 @@ export const enUS: DeepStringRecord<typeof zhCN> = {
     },
     status: {
         videoGenerated: "Video generated",
+        audioGenerated: "Music generated",
         imageGenerated: "Image generated",
         imagesPartiallyGenerated: "{{done}} images generated, {{failed}} failed",
         stopped: "Stopped",
@@ -104,11 +105,13 @@ export const enUS: DeepStringRecord<typeof zhCN> = {
         text: "Text",
         image: "Image",
         video: "Video",
+        audio: "Music",
     },
     shotScript: {
         text: "Creative notes",
         image: "Image direction",
         video: "Shot script",
+        audio: "Music & audio",
     },
     ratio: {
         square: "Square",
@@ -207,6 +210,8 @@ export const enUS: DeepStringRecord<typeof zhCN> = {
         imagesPartiallyGenerated: "{{done}} images generated, {{failed}} failed",
         noVideoResult: "The task returned no video",
         videoResultUnavailable: "The video result isn't available",
+        noAudioResult: "The task returned no music or audio",
+        audioResultUnavailable: "The audio result isn't available",
         handoffAssetsPending: "Some generated assets are still being saved. Move to the canvas in a moment.",
         handoffSyncPending: "The conversation is saved on this device. Cloud sync hasn't finished.",
         handoffFailed: "Couldn't move to the canvas. The conversation was kept.",
@@ -234,6 +239,7 @@ export const enUS: DeepStringRecord<typeof zhCN> = {
         uploadHintText: "Images, videos, audio and common documents; media is saved to your library",
         uploadHintVideo: "Images, videos and audio; saved to your library after upload",
         uploadHintImage: "Images; saved to your library after upload",
+        uploadHintAudio: "Audio and reference images; saved to your library after upload",
         uploadHintEagle: "Writes to the current Eagle folder; Eagle currently accepts image files",
     },
 };

@@ -50,12 +50,13 @@ export function AudioSettingsPanel({ config, referenceAudioLabels, references = 
     return (
         <ImageSettingsTheme theme={theme}>
             <section className={className} style={{ color: theme.node.text }} onPointerDown={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()} aria-label="音频生成参数">
-                {showTitle ? <h3 className="text-base font-semibold">音频设置</h3> : null}
+                {showTitle ? <h3 className="text-base font-semibold">音乐与音频设置</h3> : null}
                 <Radio.Group
                     aria-label="音频生成模式"
-                    value={config.audioMode === "tts" || config.audioMode === "unified_edit" ? config.audioMode : referenceAudioLabels?.length ? "unified_edit" : "tts"}
+                    value={config.audioMode === "music" || config.audioMode === "tts" || config.audioMode === "unified_edit" ? config.audioMode : referenceAudioLabels?.length ? "unified_edit" : "music"}
                     onChange={(event) => onConfigChange("audioMode", event.target.value)}
                     options={[
+                        { label: "音乐 / 配乐", value: "music" },
                         { label: "朗读", value: "tts" },
                         { label: "配音", value: "unified_edit" },
                     ]}

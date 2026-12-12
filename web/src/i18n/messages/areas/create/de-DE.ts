@@ -58,6 +58,7 @@ export const deDE: DeepStringRecord<typeof zhCN> = {
     },
     status: {
         videoGenerated: "Video generiert",
+        audioGenerated: "Musik erstellt",
         imageGenerated: "Bild generiert",
         imagesPartiallyGenerated: "{{done}} Bilder generiert, {{failed}} fehlgeschlagen",
         stopped: "Gestoppt",
@@ -104,11 +105,13 @@ export const deDE: DeepStringRecord<typeof zhCN> = {
         text: "Text",
         image: "Bild",
         video: "Video",
+        audio: "Musik",
     },
     shotScript: {
         text: "Kreative Notizen",
         image: "Bildanweisung",
         video: "Shot-Skript",
+        audio: "Musik & Audio",
     },
     ratio: {
         square: "Quadrat",
@@ -207,6 +210,8 @@ export const deDE: DeepStringRecord<typeof zhCN> = {
         imagesPartiallyGenerated: "{{done}} Bilder generiert, {{failed}} fehlgeschlagen",
         noVideoResult: "Die Aufgabe hat kein Video zurückgegeben",
         videoResultUnavailable: "Das Videoergebnis ist nicht verfügbar",
+        noAudioResult: "Die Aufgabe hat kein Audio zurückgegeben",
+        audioResultUnavailable: "Das Audioergebnis ist nicht verfügbar",
         handoffAssetsPending: "Einige generierte Assets werden noch gespeichert. Wechsle gleich zur Leinwand.",
         handoffSyncPending: "Die Unterhaltung ist auf diesem Gerät gespeichert. Die Cloud-Synchronisierung ist noch nicht fertig.",
         handoffFailed: "Wechsel zur Leinwand fehlgeschlagen. Die Unterhaltung bleibt erhalten.",
@@ -235,6 +240,7 @@ export const deDE: DeepStringRecord<typeof zhCN> = {
         uploadHintText: "Bilder, Videos, Audio und gängige Dokumente; Medien werden in der Bibliothek gespeichert",
         uploadHintVideo: "Bilder, Videos und Audio; werden nach dem Upload in der Bibliothek gespeichert",
         uploadHintImage: "Bilder; werden nach dem Upload in der Bibliothek gespeichert",
+        uploadHintAudio: "Audio und Referenzbilder; werden nach dem Hochladen gespeichert",
         uploadHintEagle: "Schreibt in den aktuellen Eagle-Ordner; Eagle akzeptiert derzeit nur Bilddateien",
     },
 };

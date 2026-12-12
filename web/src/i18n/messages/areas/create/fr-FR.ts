@@ -58,6 +58,7 @@ export const frFR: DeepStringRecord<typeof zhCN> = {
     },
     status: {
         videoGenerated: "Vidéo générée",
+        audioGenerated: "Musique générée",
         imageGenerated: "Image générée",
         imagesPartiallyGenerated: "{{done}} images générées, {{failed}} en échec",
         stopped: "Arrêté",
@@ -104,11 +105,13 @@ export const frFR: DeepStringRecord<typeof zhCN> = {
         text: "Texte",
         image: "Image",
         video: "Vidéo",
+        audio: "Musique",
     },
     shotScript: {
         text: "Notes créatives",
         image: "Consignes d'image",
         video: "Script de plan",
+        audio: "Musique et audio",
     },
     ratio: {
         square: "Carré",
@@ -207,6 +210,8 @@ export const frFR: DeepStringRecord<typeof zhCN> = {
         imagesPartiallyGenerated: "{{done}} images générées, {{failed}} en échec",
         noVideoResult: "La tâche n'a renvoyé aucune vidéo",
         videoResultUnavailable: "Le résultat vidéo n'est pas disponible",
+        noAudioResult: "La tâche n'a renvoyé aucun fichier audio",
+        audioResultUnavailable: "Le résultat audio n'est pas disponible",
         handoffAssetsPending: "Certaines ressources générées sont encore en cours d'enregistrement. Passez au canevas dans un instant.",
         handoffSyncPending: "La conversation est enregistrée sur cet appareil. La synchronisation cloud n'est pas terminée.",
         handoffFailed: "Impossible de passer au canevas. La conversation d'origine est conservée.",
@@ -235,6 +240,7 @@ export const frFR: DeepStringRecord<typeof zhCN> = {
         uploadHintText: "Images, vidéos, audio et documents courants ; les médias sont enregistrés dans la bibliothèque",
         uploadHintVideo: "Images, vidéos et audio ; enregistrés dans la bibliothèque après import",
         uploadHintImage: "Images ; enregistrées dans la bibliothèque après import",
+        uploadHintAudio: "Audio et images de référence ; enregistrés dans votre bibliothèque",
         uploadHintEagle: "Écrit dans le dossier Eagle actuel ; Eagle n'accepte actuellement que les images",
     },
 };

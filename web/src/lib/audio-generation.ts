@@ -168,8 +168,20 @@ export function audioVoiceLabelForConfig(config: AiConfig, value: string) {
     return options.find((item) => item.value === normalized)?.label || normalized;
 }
 
+export const musicStylePresets = [
+    { id: "cinematic", label: "电影配乐", tag: "史诗电影感管弦配乐，情绪层次丰富，画面张力强" },
+    { id: "lofi", label: "轻音乐 / Lo-Fi", tag: "温暖治愈轻音乐，柔和钢琴与微弱律动，适合日常氛围" },
+    { id: "guofeng", label: "国风古韵", tag: "古筝、笛子与弦乐交织的新国风配乐，意境悠远" },
+    { id: "cyber", label: "赛博电子", tag: "未来感合成器与脉冲节拍，科技感十足的电子配乐" },
+    { id: "pop", label: "抒情流行", tag: "现代流行编曲，旋律抓耳，吉他与鼓组层次分明" },
+    { id: "instrumental", label: "纯音乐无人声", tag: "纯器乐演奏，无人声演唱，适合视频背景配乐" },
+] as const;
+
 export function canvasAudioSource(config: AiConfig, referenceLabels: string[]) {
-    const mode = config.audioMode === "tts" || config.audioMode === "unified_edit" ? config.audioMode : referenceLabels.length ? "unified_edit" : "tts";
+    const mode = config.audioMode === "music" || config.audioMode === "tts" || config.audioMode === "unified_edit" ? config.audioMode : referenceLabels.length ? "unified_edit" : "music";
+    if (mode === "music") {
+        return { mode, label: referenceLabels.length ? `音乐创作 · 参考 ${referenceLabels.length} 段` : "音乐 / 配乐" };
+    }
     if (mode === "unified_edit" && referenceLabels.length) {
         return { mode, label: referenceLabels.length === 1 ? `参考音色：${referenceLabels[0]}` : `参考音色：${referenceLabels.length} 段` };
     }

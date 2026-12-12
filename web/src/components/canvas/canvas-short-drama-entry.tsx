@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { Popover } from "antd";
 import { Link } from "react-router";
-import { AlignLeft, ArrowUp, Check, ChevronUp, Clapperboard, FolderKanban, Images, LayoutGrid, Palette, Pencil, Plus, Type, Upload, Workflow, X } from "lucide-react";
+import { AlignLeft, ArrowUp, Check, ChevronUp, Clapperboard, FolderKanban, Images, LayoutGrid, MousePointer2, Music2, Palette, Pencil, Plus, Type, Upload, Video, Workflow, X } from "lucide-react";
 
 import { canvasThemes } from "@/lib/canvas-theme";
 import { CanvasCreateMenu, type CanvasCreateCommand } from "@/components/canvas/canvas-create-menu";
@@ -261,7 +261,9 @@ function useCanvasEntryClickRipple(stageRef: RefObject<HTMLDivElement | null>) {
 }
 
 export function CanvasFreeformEmptyState({ commands }: { commands: CanvasCreateCommand[] }) {
-    const theme = canvasThemes[useActiveTheme()];
+    const themeKey = useActiveTheme();
+    const theme = canvasThemes[themeKey];
+    const isDark = themeKey === "dark";
     const [createOpen, setCreateOpen] = useState(false);
     const createCommands = commands.map((command) => ({
         ...command,
@@ -270,17 +272,13 @@ export function CanvasFreeformEmptyState({ commands }: { commands: CanvasCreateC
             command.onClick();
         },
     }));
+    const quickIds = ["text", "image", "video", "audio", "upload"];
+    const quickActions = quickIds.map((id) => createCommands.find((cmd) => cmd.id === id)).filter((cmd): cmd is CanvasCreateCommand => Boolean(cmd));
+
     return (
-        <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center px-4 pb-20 pt-24">
-            <div
-                className="pointer-events-auto flex min-h-[260px] w-full max-w-[520px] flex-col items-center justify-center rounded-2xl border border-dashed px-8 py-10 text-center backdrop-blur"
-                data-canvas-no-zoom
-                style={{ background: theme.node.fill, borderColor: theme.node.edge, boxShadow: theme.node.shadow, color: theme.node.text }}
-            >
-                <h2 className="text-base font-semibold">自由空白画布</h2>
-                <p className="mt-1 text-xs" style={{ color: theme.node.muted }}>
-                    不预设流程，从任意一种素材开始创作。
-                </p>
+        <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center px-4 pb-20 pt-20">
+            <div className="pointer-events-auto flex flex-col items-center gap-4 text-center" data-canvas-no-zoom>
+                {/* 对齐即梦无限画布中心提示：极简无框「双击画布 ▶ 创建节点」 */}
                 <Popover
                     arrow={false}
                     open={createOpen}
@@ -288,23 +286,66 @@ export function CanvasFreeformEmptyState({ commands }: { commands: CanvasCreateC
                     placement="bottom"
                     trigger="click"
                     content={
-                        <div className="w-[420px] max-w-[calc(100vw-48px)] p-1" onWheel={(event) => event.stopPropagation()}>
+                        <div className="w-[340px] max-w-[calc(100vw-48px)] p-1" onWheel={(event) => event.stopPropagation()}>
                             <CanvasCreateMenu commands={createCommands} />
                         </div>
                     }
                 >
                     <button
                         type="button"
-                        aria-label="添加第一项"
-                        className="mt-7 grid size-14 place-items-center rounded-full border outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 motion-reduce:transition-none"
-                        style={{ background: theme.toolbar.panel, borderColor: theme.node.edge, color: theme.node.text, boxShadow: theme.node.shadow, "--tw-ring-color": theme.accent.primary } as CSSProperties}
+                        aria-label="双击画布或点击创建节点"
+                        className="group inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-sm font-medium outline-none transition-colors duration-150 focus-visible:ring-2 cursor-pointer"
+                        style={
+                            {
+                                color: isDark ? "rgba(245, 245, 247, 0.72)" : "rgba(17, 17, 19, 0.72)",
+                                "--tw-ring-color": theme.node.muted,
+                            } as CSSProperties
+                        }
                     >
-                        <Plus className="size-6" />
+                        <span>双击画布</span>
+                        <span
+                            className="grid size-7 place-items-center rounded-full border transition-transform duration-150 group-hover:scale-105"
+                            style={{
+                                background: isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(15, 17, 21, 0.06)",
+                                borderColor: isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(15, 17, 21, 0.12)",
+                                color: isDark ? "#f5f5f7" : "#111113",
+                            }}
+                        >
+                            <MousePointer2 className="size-3.5" aria-hidden="true" />
+                        </span>
+                        <span>创建节点</span>
                     </button>
                 </Popover>
-                <p className="mt-4 text-[var(--fs-label)]" style={{ color: theme.node.muted }}>
-                    点击 + 添加文本、图片、视频、音频或导入素材
-                </p>
+
+                {/* 轻量一行快捷节点入口（文本 / 图片 / 视频 / 音乐 / 上传），兼顾新老用户一键直达 */}
+                {quickActions.length ? (
+                    <div className="flex flex-wrap items-center justify-center gap-1.5" role="group" aria-label="快捷创建节点">
+                        {quickActions.map((cmd) => (
+                            <button
+                                key={cmd.id}
+                                type="button"
+                                onClick={cmd.onClick}
+                                className="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors duration-150 cursor-pointer [&_svg]:size-3.5"
+                                style={{
+                                    background: isDark ? "rgba(21, 21, 24, 0.82)" : "rgba(255, 255, 255, 0.88)",
+                                    borderColor: isDark ? "rgba(255, 255, 255, 0.09)" : "rgba(15, 17, 21, 0.1)",
+                                    color: theme.node.muted,
+                                }}
+                                onMouseEnter={(event) => {
+                                    event.currentTarget.style.color = theme.node.text;
+                                    event.currentTarget.style.borderColor = isDark ? "rgba(255, 255, 255, 0.22)" : "rgba(15, 17, 21, 0.22)";
+                                }}
+                                onMouseLeave={(event) => {
+                                    event.currentTarget.style.color = theme.node.muted;
+                                    event.currentTarget.style.borderColor = isDark ? "rgba(255, 255, 255, 0.09)" : "rgba(15, 17, 21, 0.1)";
+                                }}
+                            >
+                                {cmd.icon}
+                                <span>{cmd.id === "audio" ? "音乐" : cmd.label}</span>
+                            </button>
+                        ))}
+                    </div>
+                ) : null}
             </div>
         </div>
     );
