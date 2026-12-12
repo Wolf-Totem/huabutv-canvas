@@ -132,7 +132,7 @@ function roleLabel(role: WorkbenchReference["role"]) {
     return role === "first_frame" ? "首帧" : role === "last_frame" ? "尾帧" : "参考";
 }
 
-function ReferenceThumb({ reference, kind, onRemove, onRoleChange }: { reference: WorkbenchReference; kind: WorkbenchKind; onRemove: () => void; onRoleChange: (role: WorkbenchReference["role"]) => void }) {
+export function ReferenceThumb({ reference, kind, onRemove, onRoleChange }: { reference: WorkbenchReference; kind: WorkbenchKind; onRemove: () => void; onRoleChange: (role: WorkbenchReference["role"]) => void }) {
     const canChooseRole = kind === "video" && reference.kind === "image";
     return (
         <div className={cn("wb-ref", reference.error && "is-error")} title={reference.error || reference.name}>
@@ -447,21 +447,29 @@ export function ChoiceChips({
 }) {
     if (options.length > 8) {
         return (
-            <label className="wb-field">
+            <div className="wb-field">
                 <span className="wb-field-label">{label}</span>
-                <select
-                    aria-label={label}
-                    value={value}
-                    onChange={(event) => onChange(event.target.value)}
-                    className="h-9 w-full rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] px-3 text-xs text-[var(--user-ink)] outline-none focus:border-[var(--jm-accent)]"
-                >
+                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
                     {options.map((option) => (
-                        <option key={option.value} value={option.value}>
-                            {option.caption ? `${option.label} · ${option.caption}` : option.label}
-                        </option>
+                        <button
+                            key={option.value}
+                            type="button"
+                            role="radio"
+                            aria-checked={value === option.value}
+                            title={option.title}
+                            className={cn(
+                                "inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer",
+                                value === option.value
+                                    ? "border-[var(--control-selected-border)] bg-[var(--control-selected-bg)] text-[var(--control-selected-fg)]"
+                                    : "border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink-muted)] hover:bg-[var(--jm-surface-hover)] hover:text-[var(--user-ink)]",
+                            )}
+                            onClick={() => onChange(option.value)}
+                        >
+                            <span>{option.label}</span>
+                        </button>
                     ))}
-                </select>
-            </label>
+                </div>
+            </div>
         );
     }
     return (
@@ -558,7 +566,6 @@ export function CountStepper({ kind, value, max, onChange }: { kind: WorkbenchKi
                     <span className="wb-count-steps">
                         <button
                             type="button"
-                            tabIndex={-1}
                             aria-label={`增加 1 ${unit}`}
                             disabled={stepperActive && current >= limit}
                             onClick={(event) => {
@@ -570,7 +577,6 @@ export function CountStepper({ kind, value, max, onChange }: { kind: WorkbenchKi
                         </button>
                         <button
                             type="button"
-                            tabIndex={-1}
                             aria-label={`减少 1 ${unit}`}
                             disabled={stepperActive && current <= 1}
                             onClick={(event) => {

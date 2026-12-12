@@ -1,3 +1,4 @@
+@import "antd/dist/reset.css" layer(base);
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -17,10 +18,10 @@
    Layer 1: Primitive — 纯值，无语义，不随主题变（所有维度的基础）
    ------------------------------------------------------------------------- */
 :root {
-    /* --- 0. 字体（composio：Inter + 开源等宽；@theme inline 自引用解析点）--- */
-    --font-sans: "Inter Variable", "Inter", "Inter Fallback", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+    /* --- 0. 字体（跨平台即梦风现代无衬线字体栈：macOS 苹方 / Windows 鸿蒙·MiSans·Noto Sans SC·雅黑UI + Inter 拉丁数字）--- */
+    --font-sans: "Inter Variable", "Inter", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
     --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --font-heading: "Inter Variable", "Inter", "Inter Fallback", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+    --font-heading: "Inter Variable", "Inter", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
     /* --- 1. 色彩（oklch 色板）--- */
     /* 中性色带极轻的冷色倾向（hue 286，与 --user-* 同色相），避免纯白纯灰。 */
     --color-neutral-0: oklch(1 0 0);

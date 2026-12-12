@@ -117,7 +117,19 @@ function ConversationHistory({ userId, onNavigate }: { userId: string; onNavigat
                                 }}
                             >
                                 <span className="workspace-history-thumb" role="img" aria-label={t(`create.mode.${item.mode}`)}>
-                                    <Icon aria-hidden />
+                                    {item.previewStorageKey || item.previewUrl ? (
+                                        <CachedResourceImage
+                                            storageKey={item.previewStorageKey || undefined}
+                                            src={item.previewUrl ? resolveBackendApiUrl(item.previewUrl) : ""}
+                                            variant="thumbnail"
+                                            alt=""
+                                            loading="lazy"
+                                            decoding="async"
+                                            fallback={<Icon aria-hidden />}
+                                        />
+                                    ) : (
+                                        <Icon aria-hidden />
+                                    )}
                                 </span>
                                 <span className="workspace-history-title">{item.title || t("nav.sidebar.newConversation")}</span>
                             </Link>

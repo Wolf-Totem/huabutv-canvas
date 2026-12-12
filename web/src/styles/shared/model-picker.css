@@ -25,15 +25,15 @@
     }
 
     .dark .creation-model-picker.canvas-composer-model-picker {
-        border: 1px solid rgba(255, 255, 255, 0.075);
-        background: rgba(38, 41, 48, 0.64);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+        border: 1px solid var(--jm-border);
+        background: var(--jm-surface-elevated);
+        box-shadow: none;
     }
 
     .dark .creation-model-picker.canvas-composer-model-picker:hover,
     .dark .creation-model-picker.canvas-composer-model-picker[aria-expanded="true"] {
-        border-color: rgba(255, 255, 255, 0.13);
-        background: rgba(48, 52, 61, 0.82);
+        border-color: var(--jm-border-strong);
+        background: var(--jm-surface-hover);
     }
 
     .creation-model-picker .canvas-model-picker-trigger-icon {
@@ -129,40 +129,40 @@
 
     .creation-model-picker.canvas-composer-model-picker {
         display: inline-flex;
-        height: 48px;
+        height: 36px;
         min-width: 0;
         align-items: center;
         justify-content: center;
         gap: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 12px;
-        background: #202329;
-        color: #f1f3f5;
-        padding: 0 16px;
-        font-size: 14px;
-        font-weight: 600;
+        border: 1px solid var(--jm-border);
+        border-radius: 999px;
+        background: var(--jm-surface-elevated);
+        color: var(--user-ink);
+        padding: 0 12px;
+        font-size: 13px;
+        font-weight: 500;
         white-space: nowrap;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+        box-shadow: none;
         transition: none;
     }
 
     html:not(.dark) .creation-model-picker.canvas-composer-model-picker {
-        border-color: rgba(32, 37, 45, 0.12);
-        background: #f0f2f5;
-        color: #20242a;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+        border-color: var(--jm-border);
+        background: var(--jm-surface-elevated);
+        color: var(--user-ink);
+        box-shadow: none;
     }
 
     .creation-model-picker.canvas-composer-model-picker:hover,
     .creation-model-picker.canvas-composer-model-picker[aria-expanded="true"] {
-        border-color: rgba(255, 255, 255, 0.25);
-        background: #292d34;
+        border-color: var(--jm-border-strong);
+        background: var(--jm-surface-hover);
     }
 
     html:not(.dark) .creation-model-picker.canvas-composer-model-picker:hover,
     html:not(.dark) .creation-model-picker.canvas-composer-model-picker[aria-expanded="true"] {
-        background: #e7eaee;
-        border-color: rgba(32, 37, 45, 0.22);
+        background: var(--jm-surface-hover);
+        border-color: var(--jm-border-strong);
     }
 
     .creation-model-picker.canvas-composer-model-picker {

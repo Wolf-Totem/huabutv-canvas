@@ -38,6 +38,7 @@ export type WorkspaceNavItem = {
     to?: string;
     shortcut?: string;
     badge?: string | number;
+    badgeTone?: "hot" | "new" | "beta";
     action?: "search" | "logout";
     children?: WorkspaceNavItem[];
 };
@@ -58,41 +59,21 @@ const COLLAPSED_TITLE_KEYS: Record<string, string> = {
     tasks: "nav.collapsed.tasks",
 };
 
-// 每个导航入口的彩色图标语义色调（对标即梦 AI 彩色图标视觉识别体系）。
-type NavIconTone = "cyan" | "emerald" | "violet" | "blue" | "coral" | "amber" | "rose" | "sky" | "lime" | "teal" | "indigo" | "orange";
-
-const NAV_ICON_TONES: Record<string, NavIconTone> = {
-    home: "cyan",
-    "toolbox-image": "emerald",
-    "toolbox-video": "violet",
-    canvas: "blue",
-    projects: "coral",
-    assets: "amber",
-    ecommerce: "rose",
-    skills: "sky",
-    plugins: "lime",
-    mcp: "teal",
-    tasks: "indigo",
-    teams: "orange",
-    "team-members": "blue",
-    "team-wallet": "amber",
-};
-
 function toolItem(slug: NavigationToolSlug, to: string, t: TFunction): WorkspaceNavItem {
     const tool = navigationTools.find((item) => item.slug === slug);
     return { id: slug, title: tool ? t(tool.labelKey) : slug, icon: tool?.icon, to };
 }
 
 function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boolean): { groups: WorkspaceNavGroup[]; footer: WorkspaceNavItem[] } {
-    // 对标即梦 AI 左侧导航：以清晰横杆划分「核心创作」与「生态扩展工具」两组，配合彩色图标与高亮清晰字体。
+    // 1:1 对标即梦 AI 左侧栏：极细横杆分区 + 纯白精致线性图标 + 柔和 Hot/New/Beta 小胶囊 + 高亮清晰无衬线字体。
     const groups: WorkspaceNavGroup[] = [
         {
             items: [
-                { ...toolItem("create", "/", t), id: "home", title: t("nav.sidebar.home"), collapsedTitle: "探索" },
+                { ...toolItem("create", "/", t), id: "home", title: t("nav.sidebar.home"), collapsedTitle: "创作" },
                 ...(features.imageWorkbenchEnabled ? [{ id: "toolbox-image", title: t("nav.sidebar.toolboxImage"), collapsedTitle: "图片", icon: ImagePlay, to: "/toolbox/image" }] : []),
                 ...(features.videoWorkbenchEnabled ? [{ id: "toolbox-video", title: t("nav.sidebar.toolboxVideo"), collapsedTitle: "视频", icon: Video, to: "/toolbox/video" }] : []),
-                { ...toolItem("canvas", "/canvas", t), title: t("nav.sidebar.canvas"), collapsedTitle: "画布" },
-                ...(features.shortDramaEnabled ? [{ ...toolItem("projects", "/projects", t), title: t("nav.sidebar.projects"), collapsedTitle: "短剧", badge: "新" }] : []),
+                { ...toolItem("canvas", "/canvas", t), title: t("nav.sidebar.canvas"), collapsedTitle: "画布", badge: "Hot", badgeTone: "hot" as const },
+                ...(features.shortDramaEnabled ? [{ ...toolItem("projects", "/projects", t), title: t("nav.sidebar.projects"), collapsedTitle: "短剧", badge: "New", badgeTone: "new" as const }] : []),
                 { ...toolItem("assets", "/assets", t), title: t("nav.sidebar.assets"), collapsedTitle: "资产" },
             ],
         },
@@ -102,7 +83,7 @@ function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boo
                 ...(features.ecommerceEnabled ? [{ id: "ecommerce", title: t("nav.sidebar.ecommerce"), collapsedTitle: "电商", icon: Store, to: "/ecommerce" }] : []),
                 ...(canUseSkills ? [{ ...toolItem("skills", "/skills", t), title: t("nav.sidebar.skills"), collapsedTitle: "技能" }] : []),
                 ...(features.pluginCenterEnabled ? [{ ...toolItem("plugins", "/plugins", t), title: t("nav.sidebar.plugins"), collapsedTitle: "插件" }] : []),
-                { id: "mcp", title: "三方智能体mcp", collapsedTitle: "MCP", icon: Plug, to: "/mcp" },
+                { id: "mcp", title: "智能体 MCP", collapsedTitle: "MCP", icon: Plug, to: "/mcp", badge: "Beta", badgeTone: "beta" as const },
                 ...(features.taskCenterEnabled ? [{ id: "tasks", title: t("nav.sidebar.history"), collapsedTitle: "历史", icon: Clock3, to: "/tasks" }] : []),
                 ...(features.teamsEnabled ? [{ id: "teams", title: "公司与团队", collapsedTitle: "团队", icon: UsersRound, to: "/teams" }] : []),
             ],
@@ -236,16 +217,15 @@ function NavItem({
     }, [isActive, hasChildren]);
 
     const Icon = item.icon;
-    const iconTone = NAV_ICON_TONES[item.id] ?? "cyan";
     const rowStyle = !collapsed && level ? ({ paddingLeft: `${level * 12 + 8}px` } as CSSProperties) : undefined;
 
     const collapsedTitle = item.collapsedTitle ?? (COLLAPSED_TITLE_KEYS[item.id] ? t(COLLAPSED_TITLE_KEYS[item.id]) : item.title.slice(0, 2));
     const rowContent = (
         <>
-            <span className="app-workspace-nav-main flex min-w-0 items-center gap-2.5">
+            <span className="app-workspace-nav-main flex min-w-0 items-center gap-3">
                 {Icon ? (
-                    <span className="app-workspace-nav-icon jm-nav-icon-badge" data-tone={iconTone} aria-hidden>
-                        <Icon className="size-4 shrink-0" strokeWidth={1.9} />
+                    <span className="app-workspace-nav-icon jm-nav-icon" aria-hidden>
+                        <Icon className="size-[18px] shrink-0" strokeWidth={1.8} />
                     </span>
                 ) : (
                     <span className="size-1.5 shrink-0 rounded-full bg-current opacity-60" aria-hidden />
@@ -254,16 +234,20 @@ function NavItem({
             </span>
             <span className="app-workspace-nav-meta flex shrink-0 items-center gap-2">
                 {item.shortcut ? <Kbd className="hidden group-hover:inline-flex">{item.shortcut}</Kbd> : null}
-                {item.badge !== undefined ? <span className="jm-nav-new-pill">{item.badge}</span> : null}
+                {item.badge !== undefined ? (
+                    <span className="jm-nav-pill" data-tone={item.badgeTone ?? "new"}>
+                        {item.badge}
+                    </span>
+                ) : null}
                 {hasChildren ? <ChevronRight className={cn("size-3.5 shrink-0 text-[var(--user-ink-muted)] transition-transform duration-200", isOpen && "rotate-90")} strokeWidth={2} /> : null}
             </span>
         </>
     );
 
     const rowClassName = cn(
-        "app-workspace-nav-link jm-nav-link group relative isolate flex min-h-10 w-full items-center justify-between gap-2 rounded-[11px] px-2.5 py-2 text-[13.5px] transition-[background-color,color] duration-150 select-none",
+        "app-workspace-nav-link jm-nav-link group relative isolate flex min-h-10 w-full items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-sm transition-[background-color,color] duration-150 select-none",
         collapsed && "is-collapsed",
-        isActive ? "is-active font-semibold" : "font-medium",
+        isActive ? "is-active font-medium" : "font-normal",
     );
     const activePill = isActive ? <motion.span layoutId="workspace-nav-active-pill" className="app-workspace-nav-active-pill" aria-hidden transition={reducedMotion ? { duration: 0 } : aceternityMotion.spring.dock} /> : null;
 
@@ -374,19 +358,18 @@ function NavGroup({
                 <ShadcnPopover open={toolsPopoverOpen} onOpenChange={setToolsPopoverOpen}>
                     <ShadcnPopoverTrigger asChild>
                         <button type="button" className={cn("jm-rail-item", hasActive && "is-active")} aria-label={group.heading} title={group.heading}>
-                            <span className="jm-nav-icon-badge" data-tone="sky" aria-hidden="true">
-                                <Grid2x2 className="size-4 shrink-0" strokeWidth={1.9} />
+                            <span className="jm-nav-icon" aria-hidden="true">
+                                <Grid2x2 className="size-[18px] shrink-0" strokeWidth={1.8} />
                             </span>
                             <span>更多</span>
                         </button>
                     </ShadcnPopoverTrigger>
                     <ShadcnPopoverContent side="right" align="start" sideOffset={12} className="w-60 p-2">
-                        <div className="mb-1.5 px-2.5 text-xs font-semibold text-[var(--user-ink)]">{group.heading}</div>
-                        <div className="flex flex-col gap-1">
+                        <div className="mb-1.5 px-2.5 text-xs font-medium text-[var(--user-ink-muted)]">{group.heading}</div>
+                        <div className="flex flex-col gap-0.5">
                             {group.items.map((item) => {
                                 const ItemIcon = item.icon;
                                 const active = activeId === item.id;
-                                const tone = NAV_ICON_TONES[item.id] ?? "cyan";
                                 return item.to ? (
                                     <Link
                                         key={item.id}
@@ -399,11 +382,16 @@ function NavGroup({
                                         onPointerEnter={() => preloadWorkspaceRoute(item.to!)}
                                     >
                                         {ItemIcon ? (
-                                            <span className="jm-nav-icon-badge" data-tone={tone} aria-hidden="true">
-                                                <ItemIcon className="size-4 shrink-0" strokeWidth={1.9} />
+                                            <span className="jm-nav-icon" aria-hidden="true">
+                                                <ItemIcon className="size-[18px] shrink-0" strokeWidth={1.8} />
                                             </span>
                                         ) : null}
                                         <span className="truncate">{item.title}</span>
+                                        {item.badge !== undefined ? (
+                                            <span className="jm-nav-pill ml-auto" data-tone={item.badgeTone ?? "new"}>
+                                                {item.badge}
+                                            </span>
+                                        ) : null}
                                     </Link>
                                 ) : null;
                             })}

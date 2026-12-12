@@ -1,6 +1,6 @@
 import { useState } from "react";
 import "./image-size-picker.css";
-import { Input, Button } from "antd";
+import { ShadcnButton, ShadcnInput } from "@/components/ui/shadcn";
 import type { ImageCapabilityConfig } from "@/lib/model-capabilities";
 import { imageResolutionTiers, imagePresetForRatio, imagePresetValue, imageQualityForSelection, imageQualityForTier, imageResolutionUsesQuality, imageSizePresets, imageTierAvailable, imageDeclaredSizePresets } from "@/lib/image-size-presets";
 import { buildImageResolutionOptions, type ImageResolutionOption, type ImageResolutionTier } from "@/lib/image-resolution-tiers";
@@ -226,7 +226,7 @@ export function ImageSizePicker({
                         >
                             <span className="image-size-ratio-icon" style={{ width: 24 * Math.min(1, preset.width / preset.height), height: 24 * Math.min(1, preset.height / preset.width) }} />
                             <span>{preset.ratio}</span>
-                            {hint ? <small className="image-size-ratio-hint">{hint.label}</small> : null}
+                            {hint ? <span className="image-size-ratio-hint">{hint.label}</span> : null}
                         </button>
                     );
                 })}
@@ -240,8 +240,21 @@ export function ImageSizePicker({
                 <details className="image-size-custom">
                     <summary>自定义比例或尺寸</summary>
                     <div className="image-size-custom-input">
-                        <Input aria-label="自定义比例或尺寸" placeholder="16:9 或 1824x1024" value={custom} onChange={(event) => setCustom(event.target.value)} onPressEnter={applyCustom} />
-                        <Button onClick={applyCustom}>应用</Button>
+                        <ShadcnInput
+                            aria-label="自定义比例或尺寸"
+                            placeholder="16:9 或 1824x1024"
+                            value={custom}
+                            onChange={(event) => setCustom(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter") {
+                                    event.preventDefault();
+                                    applyCustom();
+                                }
+                            }}
+                        />
+                        <ShadcnButton size="sm" variant="default" onClick={applyCustom}>
+                            应用
+                        </ShadcnButton>
                     </div>
                 </details>
             ) : null}

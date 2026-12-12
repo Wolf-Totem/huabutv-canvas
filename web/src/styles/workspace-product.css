@@ -2074,149 +2074,77 @@
         transform var(--product-state) var(--product-ease);
 }
 .app-user-workspace .app-workspace-nav-icon svg {
-    color: currentColor !important;
-    opacity: 1 !important;
+    color: currentColor;
+    opacity: 1;
     transform-origin: center;
     transition: transform var(--product-state) var(--product-ease);
-}
-.app-user-workspace .app-workspace-nav-link.is-active {
-    background: transparent !important;
 }
 .app-user-workspace .app-workspace-nav-link.is-active .app-workspace-nav-icon {
     background: transparent;
     box-shadow: none;
 }
 
-/* 现代创意工作台侧栏排版与图标规范（保留墨韵等传统主题独立风格）。 */
+/* 现代创意工作台侧栏排版与基础间距（字族、配色、选中态统一交由 jimeng-design-system.css 管控，不再使用 !important 互抢）。 */
 :root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-sidebar-nav {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Inter", "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
 }
 :root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-sidebar-brand-row:not(.is-collapsed) {
-    min-height: 48px !important;
-    padding: 10px 10px 4px !important;
-    gap: 4px !important;
+    min-height: 48px;
+    padding: 10px 10px 4px;
+    gap: 4px;
 }
 :root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-sidebar-brand-row:not(.is-collapsed) .app-workspace-sidebar-brand-button {
-    min-height: 34px !important;
-    padding: 0 8px 0 6px !important;
-    border-radius: 10px !important;
-    gap: 8px !important;
-    font-size: 13.5px !important;
-    font-weight: 550 !important;
-    letter-spacing: -0.01em;
-    color: var(--user-ink) !important;
+    min-height: 36px;
+    padding: 0 8px 0 6px;
+    border-radius: 10px;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--user-ink);
 }
 :root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-sidebar-brand-row .space-directory-icon {
-    width: 24px !important;
-    height: 24px !important;
-    border-radius: 7px !important;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--user-accent, #2563eb) 16%, transparent), color-mix(in srgb, #8b5cf6 14%, transparent)) !important;
-    color: var(--user-accent, #2563eb) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--user-accent, #2563eb) 14%, transparent);
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: #8b5cf6;
+    color: #ffffff;
 }
 :root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-sidebar-brand-row .space-directory-icon svg {
-    width: 13.5px !important;
-    height: 13.5px !important;
+    width: 14px;
+    height: 14px;
 }
 :root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-brand-toggle {
-    width: 28px !important;
-    height: 28px !important;
-    border-radius: 8px !important;
-    color: color-mix(in srgb, var(--user-ink) 45%, transparent) !important;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    color: var(--user-ink-soft);
 }
 :root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-brand-toggle:hover {
-    background: color-mix(in srgb, var(--user-ink) 6%, transparent) !important;
-    color: var(--user-ink) !important;
+    background: var(--jm-surface-hover);
+    color: var(--user-ink);
 }
 :root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-sidebar-scroll-area:not(.is-collapsed) {
-    padding: 6px 10px 12px !important;
-    gap: 14px !important;
+    padding: 6px 10px 12px;
+    gap: 12px;
 }
 :root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-sidebar-sections,
 :root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-sidebar-navigation {
-    gap: 10px !important;
+    gap: 4px;
 }
 :root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-sidebar-navigation > .app-workspace-nav-group + .app-workspace-nav-group {
-    padding-top: 4px !important;
-    border-top: 0 !important;
-}
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-group-toggle {
-    min-height: 24px !important;
-    padding: 2px 10px !important;
-    color: color-mix(in srgb, var(--user-ink) 40%, transparent) !important;
-    font-size: 11px !important;
-    font-weight: 500 !important;
-    letter-spacing: 0.03em !important;
-}
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-group-toggle svg {
-    width: 12px;
-    height: 12px;
-    opacity: 0.3;
-    transition:
-        opacity var(--product-state) var(--product-ease),
-        transform var(--product-state) var(--product-ease);
-}
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-group-toggle:hover svg {
-    opacity: 0.72;
-}
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-link:not(.is-collapsed) {
-    min-height: 34px !important;
-    padding: 0 10px !important;
-    border-radius: 10px !important;
-    font-size: 13.5px !important;
-    font-weight: 450 !important;
-    letter-spacing: -0.01em !important;
-    color: color-mix(in srgb, var(--user-ink) 74%, transparent) !important;
-}
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-link:not(.is-collapsed) .app-workspace-nav-main {
-    gap: 9px !important;
-}
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-link:not(.is-collapsed) .app-workspace-nav-icon svg,
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-link:not(.is-collapsed) .app-workspace-nav-main > svg {
-    width: 16px !important;
-    height: 16px !important;
-}
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-link .app-workspace-nav-icon {
-    color: color-mix(in srgb, var(--user-ink) 50%, transparent);
-}
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-link:hover:not(.is-active) {
-    background: color-mix(in srgb, var(--user-ink) 4.5%, transparent) !important;
-    color: var(--user-ink) !important;
-}
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-link:hover:not(.is-active) .app-workspace-nav-icon {
-    color: var(--user-ink);
-}
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-link.is-active,
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-link.is-active .app-workspace-nav-title {
-    color: #1d4ed8 !important;
-    font-weight: 560 !important;
-}
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-link.is-active .app-workspace-nav-icon {
-    color: #1d4ed8 !important;
-}
-:root:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-active-pill {
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(124, 58, 237, 0.085) 100%) !important;
-    box-shadow: none !important;
-}
-html.dark:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-link.is-active,
-html.dark:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-link.is-active .app-workspace-nav-title,
-html.dark:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-link.is-active .app-workspace-nav-icon {
-    color: #eef2ff !important;
-}
-html.dark:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav-active-pill {
-    background: linear-gradient(135deg, rgba(96, 165, 250, 0.2) 0%, rgba(167, 139, 250, 0.15) 100%) !important;
-    box-shadow: none !important;
+    padding-top: 0;
+    border-top: 0;
 }
 :root:not([data-skin="longying-ink"]) .app-user-workspace .workspace-history-item {
-    min-height: 30px;
-    font-size: 12.5px;
-    font-weight: 430;
+    min-height: 34px;
+    font-size: 13px;
+    font-weight: 400;
     border-radius: 8px;
 }
 :root:not([data-skin="longying-ink"]) .app-user-workspace .workspace-history-heading h2 {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
 }
 .app-user-workspace .app-workspace-nav-group > div > div .app-workspace-nav-link {
@@ -2802,56 +2730,25 @@ html.dark:not([data-skin="longying-ink"]) .app-user-workspace .app-workspace-nav
     }
 }
 
-/* Studio Aurora shared shell and workspace materials. */
-:root:not([data-skin="longying-ink"]) .creation-aurora-backdrop.is-studio {
-    height: min(420px, 56vh);
-}
-:root:not([data-skin="longying-ink"]) .creation-aurora-backdrop.is-studio .creation-aurora-orb.is-1 {
-    background: radial-gradient(circle, rgba(59, 130, 246, 0.22), rgba(37, 99, 235, 0.08) 60%, transparent 78%);
-}
-:root:not([data-skin="longying-ink"]) .creation-aurora-backdrop.is-studio .creation-aurora-orb.is-2 {
-    background: radial-gradient(circle, rgba(139, 92, 246, 0.2), rgba(109, 40, 217, 0.07) 60%, transparent 78%);
-}
-:root:not([data-skin="longying-ink"]) .creation-aurora-backdrop.is-studio .creation-aurora-orb.is-3 {
-    background: radial-gradient(circle, rgba(34, 211, 238, 0.14), rgba(14, 165, 233, 0.05) 60%, transparent 78%);
-}
-:root:not([data-skin="longying-ink"]) .creation-aurora-backdrop.is-studio .creation-aurora-orb.is-4 {
-    background: radial-gradient(circle, rgba(236, 72, 153, 0.12), rgba(190, 24, 93, 0.04) 60%, transparent 78%);
-}
-html.dark:not([data-skin="longying-ink"]) .creation-aurora-backdrop.is-studio .creation-aurora-orb.is-1 {
-    background: radial-gradient(circle, rgba(96, 165, 250, 0.22), rgba(37, 99, 235, 0.07) 60%, transparent 78%);
-}
-html.dark:not([data-skin="longying-ink"]) .creation-aurora-backdrop.is-studio .creation-aurora-orb.is-2 {
-    background: radial-gradient(circle, rgba(167, 139, 250, 0.2), rgba(109, 40, 217, 0.06) 60%, transparent 78%);
-}
-html.dark:not([data-skin="longying-ink"]) .creation-aurora-backdrop.is-studio .creation-aurora-orb.is-3 {
-    background: radial-gradient(circle, rgba(34, 211, 238, 0.14), transparent 74%);
-}
-html.dark:not([data-skin="longying-ink"]) .creation-aurora-backdrop.is-studio .creation-aurora-orb.is-4 {
-    background: radial-gradient(circle, rgba(236, 72, 153, 0.12), transparent 74%);
+/* 统一哑光工作室顶栏与容器表面（已移除旧版四球极光光斑与低对比蓝字充值覆写）。 */
+:root:not([data-skin="longying-ink"]) .creation-aurora-backdrop {
+    display: none;
 }
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial :is(.app-user-content, .app-workspace-grid, .app-user-workspace.settings-page, .workspace-route-content, .ecs-shell, .wb-shell, .plugins-page) {
-    background: transparent !important;
+    background: var(--user-page-bg);
 }
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial .app-workspace-topbar {
-    background: color-mix(in srgb, var(--user-page-bg) 72%, transparent) !important;
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
-    border-bottom: 1px solid color-mix(in srgb, var(--user-border) 68%, transparent) !important;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent);
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial :is(.app-workspace-topbar-wallet, .app-workspace-topbar-topup) {
-    border: 1px solid color-mix(in srgb, var(--user-border) 66%, transparent) !important;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent) !important;
-    backdrop-filter: blur(16px) saturate(135%);
-    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    background: var(--user-page-bg);
+    border-bottom: 1px solid var(--user-border);
 }
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial .app-workspace-topbar-wallet {
-    background: color-mix(in srgb, var(--user-surface) 72%, transparent) !important;
+    background: var(--user-surface);
+    border: 1px solid var(--user-border);
 }
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial .app-workspace-topbar-topup {
-    background: color-mix(in srgb, #6366f1 12%, var(--user-surface)) !important;
-    color: color-mix(in srgb, #1d4ed8 84%, var(--user-ink)) !important;
+    background: var(--user-surface-hover);
+    color: var(--user-ink);
+    border: 1px solid var(--user-border-strong);
 }
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial .app-projects-header-meta {
     border: 1px solid color-mix(in srgb, var(--user-border) 68%, transparent);
@@ -3035,72 +2932,17 @@ html.dark:not([data-skin="longying-ink"]) .skills-rail-item[aria-pressed="true"]
     }
 }
 
-/* Shared aurora backdrop geometry. Creation page keeps its own taller opacity tuning. */
+/* 已统一收口为哑光即梦工作区外壳，不再使用模糊极光背景或半透明跳变覆写。 */
 .creation-aurora-backdrop {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 0;
-    height: min(420px, 56vh);
-    overflow: hidden;
-    pointer-events: none;
+    display: none;
 }
-.creation-aurora-orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(92px);
-    opacity: 0.9;
-}
-.creation-aurora-orb.is-1 {
-    top: -132px;
-    left: calc(50% - 460px);
-    width: 560px;
-    height: 420px;
-    background: radial-gradient(circle, color-mix(in srgb, #4f8cff 24%, transparent), transparent 72%);
-}
-.creation-aurora-orb.is-2 {
-    top: -108px;
-    left: calc(50% - 40px);
-    width: 520px;
-    height: 400px;
-    background: radial-gradient(circle, color-mix(in srgb, #9b7cff 22%, transparent), transparent 72%);
-}
-.creation-aurora-orb.is-3 {
-    top: 28px;
-    left: calc(50% - 560px);
-    width: 460px;
-    height: 360px;
-    background: radial-gradient(circle, color-mix(in srgb, #42c6d8 15%, transparent), transparent 74%);
-}
-.creation-aurora-orb.is-4 {
-    top: 30px;
-    right: 10%;
-    width: 420px;
-    height: 340px;
-    background: radial-gradient(circle, color-mix(in srgb, #d36ca8 12%, transparent), transparent 74%);
-}
-html.dark:not([data-skin="longying-ink"]) .creation-aurora-orb {
-    opacity: 0.72;
-}
-.creation-aurora-frost {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--user-page-bg) 12%, transparent) 0%, color-mix(in srgb, var(--user-page-bg) 44%, transparent) 48%, var(--user-page-bg) 96%);
-    backdrop-filter: blur(48px) saturate(145%);
-    -webkit-backdrop-filter: blur(48px) saturate(145%);
-}
-
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial .app-workspace-sidebar {
-    border-right: 0;
-    background: color-mix(in srgb, var(--user-page-bg) 78%, transparent);
-    backdrop-filter: blur(28px) saturate(135%);
-    -webkit-backdrop-filter: blur(28px) saturate(135%);
+    border-right: 1px solid var(--user-border);
+    background: var(--jm-rail-bg);
 }
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial .app-workspace-topbar {
-    background: color-mix(in srgb, var(--user-page-bg) 66%, transparent) !important;
-    border-bottom: 1px solid color-mix(in srgb, var(--user-border) 58%, transparent) !important;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent);
-    backdrop-filter: blur(22px) saturate(135%);
-    -webkit-backdrop-filter: blur(22px) saturate(135%);
+    background: var(--user-page-bg);
+    border-bottom: 1px solid var(--user-border);
 }
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial .studio-band {
     border-radius: var(--user-radius-card);

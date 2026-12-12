@@ -30,7 +30,7 @@
             /* 与 globals.css 的 .dark --background 一致；暗色主题下切页或首屏不透出白底。 */
             html.dark,
             html.dark body {
-                background: #0f0f11;
+                background: #0d0d0f;
             }
             #boot-recovery {
                 position: fixed;
@@ -105,7 +105,7 @@
         <script>
             try {
                 var s = JSON.parse(localStorage.getItem("yingce:theme_store") || "{}");
-                var t = s.state && s.state.theme === "dark" ? "dark" : "light";
+                var t = s.state && s.state.theme === "light" ? "light" : "dark";
                 document.documentElement.classList.toggle("dark", t === "dark");
                 document.documentElement.style.colorScheme = t;
                 var bn = localStorage.getItem("yingce:brand_name");

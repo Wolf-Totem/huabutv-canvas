@@ -1,4 +1,4 @@
-import { Clapperboard, Image as ImageIcon, RotateCcw } from "lucide-react";
+import { ArrowUp, ChevronDown, Clapperboard, FolderOpen, Image as ImageIcon, Layers, LoaderCircle, Plus, RotateCcw, SlidersHorizontal, Sparkles, Wand2, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -6,8 +6,7 @@ import { CanvasResourceMentionTextarea } from "@/components/canvas/canvas-resour
 import { ImageSizePicker } from "@/components/image-size-picker";
 import { WorkspacePage } from "@/components/layout/workspace-page";
 import { ModelPicker } from "@/components/model-picker";
-import { SegmentedControl } from "@/components/ui/base/segmented-control/segmented-control";
-import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnSimpleTooltip, useShadcnFeedback } from "@/components/ui/shadcn";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnPopover, ShadcnPopoverContent, ShadcnPopoverTrigger, ShadcnSimpleTooltip, useShadcnFeedback } from "@/components/ui/shadcn";
 import { normalizeCanvasNodeMentionTokens, type CanvasResourceReference } from "@/lib/canvas/canvas-resource-references";
 import { audioUploadTitleFromFileName } from "@/lib/audio-upload-title";
 import { createClientUUID } from "@/lib/client-id";
@@ -43,7 +42,7 @@ import {
     type WorkbenchOutput,
     type WorkbenchTaskGroup,
 } from "./workbench-batches";
-import { ChoiceChips, ComposerFooter, ComposerSection, CountStepper, PromptSection, ReferenceSection, SceneSection, SwitchRow, videoRatioOptions, type WorkbenchReference } from "./workbench-composer";
+import { ChoiceChips, CountStepper, ReferenceThumb, SwitchRow, videoRatioOptions, type WorkbenchReference } from "./workbench-composer";
 import { WorkbenchGallery, type GalleryActions, type GalleryBatch, type GalleryFilter, type GalleryTile } from "./workbench-gallery";
 import { missingWorkbenchInput, workbenchPromptRequired, workbenchVideoOperation } from "./workbench-input";
 import { isModelIdLike, WORKBENCH_INSPIRATIONS, WORKBENCH_SPEC_TIPS, workbenchQuickTools, workbenchRatioUsage } from "./workbench-presets";
@@ -213,7 +212,8 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
     const [viewer, setViewer] = useState<{ batchKey: string; outputKey: string } | null>(null);
     const [filter, setFilter] = useState<GalleryFilter>("all");
     const [query, setQuery] = useState("");
-    const [mobileTab, setMobileTab] = useState<"compose" | "gallery">("compose");
+    const [inspirationGroupKey, setInspirationGroupKey] = useState<string>("");
+    const [dockDragOver, setDockDragOver] = useState(false);
     const [estimateState, setEstimateState] = useState<{ key?: string; credits: number | null; estimated: boolean; tone: "quote" | "local" | "usage" | "loading" | "unavailable" }>({ credits: null, estimated: false, tone: "unavailable" });
 
     const capability = kind;
@@ -712,7 +712,6 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
         params.delete("preset");
         setSearchParams(params, { replace: true });
         switchToolPrompt(next);
-        setMobileTab("compose");
     };
 
     useEffect(() => {
@@ -1103,7 +1102,6 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
         setLocalBatches((current) => [local, ...current]);
         setFilter("all");
         setQuery("");
-        setMobileTab("gallery");
         await runBatchSubmission(
             local.id,
             batchPlan.map((_, index) => index),
@@ -1230,8 +1228,7 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
         else params.delete("preset");
         setSearchParams(params, { replace: true });
         setViewer(null);
-        setMobileTab("compose");
-        message.success("参数已载入创作面板，确认后点击生成");
+        message.success("参数已载入创作框，确认后点击生成");
     };
 
     const downloadOutputs = async (items: Array<{ output: WorkbenchOutput; ordinal: number }>, baseName: string) => {
@@ -1262,9 +1259,8 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
         if (!output.resourceId) return;
         const accepted = await addResourceReferences([{ resourceId: output.resourceId, kind: "image", name: "生成结果" }]);
         if (accepted.length) {
-            message.success("已加入商品素材，可继续调整描述再生成");
+            message.success("已加入参考素材，可继续调整描述再生成");
             setViewer(null);
-            setMobileTab("compose");
         }
     };
 
@@ -1394,7 +1390,12 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
           ).map((value) => ({ value: String(value), label: `${value} 秒` }))
         : [];
     const bothKinds = features.imageWorkbenchEnabled && features.videoWorkbenchEnabled;
-    const galleryCount = galleryBatches.reduce((sum, batch) => sum + batch.outputs.length, 0);
+    const inspirations = WORKBENCH_INSPIRATIONS[kind];
+    const activeInspirationGroup = inspirations.find((item) => item.key === inspirationGroupKey) || inspirations[0];
+    const specSummary =
+        kind === "image" ? `${ratio === "auto" ? "自动比例" : ratio}${imageResolution && imageResolution !== "auto" ? ` · ${imageResolution.toUpperCase()}` : ""}` : `${ratio === "adaptive" ? "自适应" : ratio} · ${videoQuality}p · ${seconds}s`;
+    const canUploadMore = tool?.inputContract?.slots.length ? true : unslottedLimit > 0 && references.length < unslottedLimit;
+    const submitActionLabel = requestedCount > 1 ? `生成 ${requestedCount} ${unit}` : kind === "image" ? "生成图片" : "生成视频";
 
     const specControls =
         kind === "image" && imageProfile ? (
@@ -1463,149 +1464,10 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
 
     return (
         <WorkspacePage fluid scroll={false} className="wb-page">
-            <div className="wb-shell" data-kind={kind} data-mobile-tab={mobileTab}>
-                <div className="wb-mobile-tabs">
-                    <SegmentedControl<"compose" | "gallery">
-                        block
-                        ariaLabel="切换创作面板与作品"
-                        value={mobileTab}
-                        onChange={setMobileTab}
-                        options={[
-                            { value: "compose", label: "创作" },
-                            { value: "gallery", label: galleryCount ? `作品 ${galleryCount}` : "作品" },
-                        ]}
-                    />
-                </div>
-                <aside className="wb-composer" aria-label={`${kindLabel}创作面板`} onPasteCapture={handlePaste}>
-                    <header className="wb-composer-head">
-                        <h1 className="sr-only">{kindLabel}生成</h1>
-                        {bothKinds ? (
-                            <nav className="wb-kind-switch" aria-label="切换生成类型">
-                                <button type="button" aria-pressed={kind === "image"} className={kind === "image" ? "is-active" : ""} onClick={() => kind !== "image" && navigate("/toolbox/image")}>
-                                    <ImageIcon />
-                                    商品图片
-                                </button>
-                                <button type="button" aria-pressed={kind === "video"} className={kind === "video" ? "is-active" : ""} onClick={() => kind !== "video" && navigate("/toolbox/video")}>
-                                    <Clapperboard />
-                                    商品视频
-                                </button>
-                            </nav>
-                        ) : (
-                            <strong className="wb-composer-title">{kind === "image" ? "商品图片" : "商品视频"}</strong>
-                        )}
-                        <ShadcnSimpleTooltip title="清空场景、素材、描述和参数（作品不受影响）">
-                            <button type="button" className="wb-icon-button" data-icon-only aria-label="重置创作面板" onClick={resetComposer}>
-                                <RotateCcw />
-                            </button>
-                        </ShadcnSimpleTooltip>
-                    </header>
-                    <div className="wb-composer-scroll">
-                        <SceneSection kind={kind} tool={tool} quickTools={quickTools} loading={directoryLoading} error={directoryError} onOpenLibrary={() => setLibraryOpen(true)} onChoose={chooseTool} onRetry={() => loadDirectory()} />
-                        <ReferenceSection
-                            kind={kind}
-                            tool={tool}
-                            references={references}
-                            unslottedLimit={unslottedLimit}
-                            onPick={(slotKey) => {
-                                setUploadSlotKey(slotKey);
-                                window.setTimeout(() => fileRef.current?.click(), 0);
-                            }}
-                            onDropFiles={(files, slotKey) => void addFiles(files, slotKey)}
-                            onOpenLibrary={(slotKey) => setAssetPicker({ slotKey })}
-                            onRemove={removeReference}
-                            onRoleChange={(reference, role) => setReferences((current) => withUniqueFrameRole(current, reference.id, role))}
-                            onClear={clearReferences}
-                        />
-                        <PromptSection
-                            kind={kind}
-                            tool={tool}
-                            preset={preset}
-                            prompt={prompt}
-                            maxChars={promptMaxChars}
-                            inspirations={WORKBENCH_INSPIRATIONS[kind]}
-                            onChoosePreset={choosePreset}
-                            onTogglePhrase={(phrase) => setPrompt((current) => togglePromptPhrase(current, phrase))}
-                            onClear={() => {
-                                setPrompt("");
-                                setPreset(null);
-                            }}
-                            editor={
-                                <CanvasResourceMentionTextarea
-                                    aria-label="画面描述，可输入 @ 引用素材"
-                                    className="wb-prompt-input"
-                                    containerClassName="wb-prompt-editor"
-                                    value={prompt}
-                                    references={promptReferences}
-                                    onChange={setPrompt}
-                                    onSubmit={() => void submit()}
-                                    sendOnEnter={false}
-                                    style={{ color: "var(--wb-ink)" }}
-                                    placeholder={kind === "image" ? "例如：白色陶瓷马克杯放在浅色原木桌面上，清晨自然窗光，背景简洁，商品居中，保留杯身印花与把手细节" : "例如：镜头从商品正面缓慢推近，柔和光线从左向右扫过瓶身，结尾停在完整包装上 1 秒"}
-                                    maxLength={promptMaxChars}
-                                />
-                            }
-                        />
-                        <ComposerSection title="模型与规格" hint="可选参数随模型变化">
-                            {models.length ? (
-                                <ModelPicker
-                                    config={config}
-                                    value={selectedModel}
-                                    capability={capability}
-                                    requirements={pickerRequirements}
-                                    variant="creation"
-                                    fullWidth
-                                    className="creation-model-picker wb-model-picker"
-                                    showSelectedPrice={false}
-                                    showOptionPrices
-                                    onChange={(value) => {
-                                        updateConfig(kind === "image" ? "imageModel" : "videoModel", value);
-                                        updateConfig("model", value);
-                                    }}
-                                    placeholder={`选择${kindLabel}模型`}
-                                />
-                            ) : (
-                                <div className="wb-inline-error">
-                                    <span>暂无可用的{kindLabel}模型</span>
-                                    <a href="/settings?section=models" target="_blank" rel="noreferrer">
-                                        去模型设置
-                                    </a>
-                                </div>
-                            )}
-                            {selectedModel ? (
-                                <>
-                                    <MediaSettingsNotice
-                                        config={composerConfig}
-                                        capability={kind}
-                                        onChange={(field, value) => {
-                                            if (field === "size") {
-                                                setRatio(value);
-                                                kind === "image" ? rememberImageSettings({ ratio: value }) : rememberVideoSettings({ ratio: value });
-                                            } else if (field === "quality") {
-                                                setQuality(value);
-                                                rememberImageSettings({ quality: value });
-                                            } else if (field === "imageResolution") {
-                                                setImageResolution(value);
-                                                rememberImageSettings({ imageResolution: value });
-                                            } else if (field === "videoSeconds") {
-                                                setSeconds(value);
-                                                rememberVideoSettings({ seconds: value });
-                                            } else if (field === "vquality") {
-                                                setVideoQuality(value);
-                                                rememberVideoSettings({ videoQuality: value });
-                                            } else updateConfig(field as keyof typeof config, value);
-                                        }}
-                                    />
-                                    {specControls}
-                                </>
-                            ) : null}
-                            {selectedModel ? <p className="wb-muted-note">{WORKBENCH_SPEC_TIPS[kind]}</p> : null}
-                        </ComposerSection>
-                        <ComposerSection title="生成数量" hint={limitHint ? `${countHint} · ${limitHint}` : countHint}>
-                            <CountStepper kind={kind} value={requestedCount} max={batchLimit} onChange={changeCount} />
-                        </ComposerSection>
-                    </div>
-                    <ComposerFooter kind={kind} count={requestedCount} taskCount={plan.length} estimate={estimateLabel} busy={busy} disabledReason={disabledReason} onSubmit={() => void submit()} />
-                </aside>
+            <div className="wb-shell is-jm-studio" data-kind={kind}>
+                <h1 className="sr-only">{kindLabel}生成工作台</h1>
+
+                {/* 全屏主作品瀑布流画廊（对标即梦 AI：作品占满主视口） */}
                 <WorkbenchGallery
                     kind={kind}
                     batches={galleryBatches}
@@ -1623,12 +1485,283 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
                         setDetailErrors(new Set());
                         void loadTasks();
                     }}
-                    onOpenLibrary={() => {
-                        setMobileTab("compose");
-                        setLibraryOpen(true);
-                    }}
+                    onOpenLibrary={() => setLibraryOpen(true)}
                     onChooseTool={chooseTool}
                 />
+
+                {/* 底部居中即梦风悬浮创作栏 */}
+                <section
+                    className="wb-jm-dock"
+                    aria-label={`${kindLabel}创作框`}
+                    onPasteCapture={handlePaste}
+                    onDragOver={(event) => {
+                        if (!Array.from(event.dataTransfer?.types || []).includes("Files")) return;
+                        event.preventDefault();
+                        setDockDragOver(true);
+                    }}
+                    onDragLeave={(event) => {
+                        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDockDragOver(false);
+                    }}
+                    onDrop={(event) => {
+                        setDockDragOver(false);
+                        if (!event.dataTransfer?.files?.length) return;
+                        event.preventDefault();
+                        void addFiles(event.dataTransfer.files);
+                    }}
+                >
+                    <div className={`wb-jm-dock-box${dockDragOver ? " ring-2 ring-[var(--jm-ring)]" : ""}`}>
+                        {/* 顶行：图片/视频模式切换 + 创意模板选择 + 素材库快捷入口 + 重置 */}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                {bothKinds ? (
+                                    <nav className="inline-flex items-center gap-0.5 rounded-full border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] p-0.5" aria-label="切换生成类型">
+                                        <button
+                                            type="button"
+                                            aria-pressed={kind === "image"}
+                                            className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors cursor-pointer ${kind === "image" ? "bg-[var(--jm-btn-primary-bg)] text-[var(--jm-btn-primary-fg)]" : "text-[var(--user-ink-muted)] hover:text-[var(--user-ink)]"}`}
+                                            onClick={() => kind !== "image" && navigate("/toolbox/image")}
+                                        >
+                                            <ImageIcon className="size-3.5" aria-hidden="true" />
+                                            图片生成
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-pressed={kind === "video"}
+                                            className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors cursor-pointer ${kind === "video" ? "bg-[var(--jm-btn-primary-bg)] text-[var(--jm-btn-primary-fg)]" : "text-[var(--user-ink-muted)] hover:text-[var(--user-ink)]"}`}
+                                            onClick={() => kind !== "video" && navigate("/toolbox/video")}
+                                        >
+                                            <Clapperboard className="size-3.5" aria-hidden="true" />
+                                            视频生成
+                                        </button>
+                                    </nav>
+                                ) : (
+                                    <strong className="px-1 text-xs font-medium text-[var(--user-ink)]">{kind === "image" ? "图片生成" : "视频生成"}</strong>
+                                )}
+
+                                <button type="button" className={`wb-jm-pill-btn${tool ? " is-active" : ""}`} onClick={() => setLibraryOpen(true)} title="选择创意模板或自由创作">
+                                    <Wand2 className="size-3.5" aria-hidden="true" />
+                                    <span className="max-w-36 truncate">{tool ? tool.name : "自由创作"}</span>
+                                    <ChevronDown className="size-3.5 opacity-70" aria-hidden="true" />
+                                </button>
+
+                                {tool ? (
+                                    <button type="button" className="wb-icon-button" aria-label="退出当前模板，切回自由创作" title="切回自由创作" onClick={() => chooseTool(null)}>
+                                        <X className="size-3.5" aria-hidden="true" />
+                                    </button>
+                                ) : null}
+
+                                {tool?.presets.length
+                                    ? tool.presets.slice(0, 3).map((item) => (
+                                          <button key={item.id} type="button" className={`wb-jm-pill-btn${preset?.id === item.id ? " is-active" : ""}`} onClick={() => choosePreset(item)}>
+                                              {item.name}
+                                          </button>
+                                      ))
+                                    : null}
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                                <button type="button" className="wb-jm-pill-btn" onClick={() => setAssetPicker({})}>
+                                    <FolderOpen className="size-3.5" aria-hidden="true" />
+                                    <span>从资产库选</span>
+                                </button>
+                                <ShadcnSimpleTooltip title="清空模板、参考素材、描述和参数（不影响已生成作品）">
+                                    <button type="button" className="wb-icon-button" data-icon-only aria-label="重置创作框" onClick={resetComposer}>
+                                        <RotateCcw className="size-4" aria-hidden="true" />
+                                    </button>
+                                </ShadcnSimpleTooltip>
+                            </div>
+                        </div>
+
+                        {/* 已上传参考素材横排缩略图（支持移除与视频首尾帧角色切换） */}
+                        {references.length ? (
+                            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                {references.map((reference) => (
+                                    <ReferenceThumb key={reference.id} reference={reference} kind={kind} onRemove={() => removeReference(reference)} onRoleChange={(role) => setReferences((current) => withUniqueFrameRole(current, reference.id, role))} />
+                                ))}
+                                <button type="button" className="text-xs text-[var(--user-ink-muted)] hover:text-[var(--user-ink)] px-2 py-1 rounded-md cursor-pointer" onClick={clearReferences}>
+                                    清空素材
+                                </button>
+                            </div>
+                        ) : null}
+
+                        {/* 主体区：即梦式左侧 [+] 参考图上传方格 + 右侧沉浸式提示词输入 */}
+                        <div className="wb-jm-dock-main">
+                            {canUploadMore ? (
+                                <button
+                                    type="button"
+                                    className="wb-jm-drop-tile"
+                                    aria-label={kind === "image" ? "上传参考图片" : "上传首尾帧或参考素材"}
+                                    title={kind === "image" ? "点击或拖拽上传参考图片" : "点击或拖拽上传首帧、尾帧或参考素材"}
+                                    onClick={() => {
+                                        setUploadSlotKey(tool?.inputContract?.slots[0]?.key);
+                                        window.setTimeout(() => fileRef.current?.click(), 0);
+                                    }}
+                                >
+                                    <Plus className="size-5" aria-hidden="true" />
+                                    <span>{kind === "image" ? "参考图" : "首尾帧"}</span>
+                                </button>
+                            ) : null}
+
+                            <div className="min-w-0 flex-1">
+                                <CanvasResourceMentionTextarea
+                                    aria-label="画面描述，可输入 @ 引用素材"
+                                    className="wb-prompt-input min-h-[64px] max-h-[140px] w-full text-sm leading-relaxed"
+                                    containerClassName="wb-prompt-editor border-0 bg-transparent p-0"
+                                    value={prompt}
+                                    references={promptReferences}
+                                    onChange={setPrompt}
+                                    onSubmit={() => void submit()}
+                                    sendOnEnter={false}
+                                    style={{ color: "var(--user-ink)" }}
+                                    placeholder={kind === "image" ? "描述你想要的画面主体、场景、光影与风格，输入 @ 可引用参考素材（支持粘贴或拖入图片）" : "描述镜头运动、画面变化与氛围，上传首尾帧可精准控制转场，输入 @ 可引用参考素材"}
+                                    maxLength={promptMaxChars}
+                                />
+                            </div>
+                        </div>
+
+                        {/* 底行：即梦式单行参数胶囊栏（模型 / 规格与画幅 / 张数 / 灵感词 / 积分预估 / 提交按钮） */}
+                        <div className="wb-jm-toolbar">
+                            <div className="wb-jm-toolbar-left">
+                                {models.length ? (
+                                    <ModelPicker
+                                        config={config}
+                                        value={selectedModel}
+                                        capability={capability}
+                                        requirements={pickerRequirements}
+                                        variant="creation"
+                                        className="creation-model-picker wb-model-picker !h-8 !rounded-full !px-3 !text-xs"
+                                        showSelectedPrice={false}
+                                        showOptionPrices
+                                        onChange={(value) => {
+                                            updateConfig(kind === "image" ? "imageModel" : "videoModel", value);
+                                            updateConfig("model", value);
+                                        }}
+                                        placeholder={`选择${kindLabel}模型`}
+                                    />
+                                ) : (
+                                    <a href="/settings?section=models" target="_blank" rel="noreferrer" className="wb-jm-pill-btn text-amber-400">
+                                        暂无可用{kindLabel}模型 · 去配置
+                                    </a>
+                                )}
+
+                                {selectedModel ? (
+                                    <ShadcnPopover>
+                                        <ShadcnPopoverTrigger asChild>
+                                            <button type="button" className="wb-jm-pill-btn" aria-label="画幅与分辨率设置">
+                                                <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+                                                <span>{specSummary}</span>
+                                                <ChevronDown className="size-3.5 opacity-70" aria-hidden="true" />
+                                            </button>
+                                        </ShadcnPopoverTrigger>
+                                        <ShadcnPopoverContent side="top" align="start" sideOffset={10} className="w-[360px] max-w-[calc(100vw-24px)] space-y-3 p-4">
+                                            <div className="flex items-center justify-between">
+                                                <strong className="text-sm font-medium text-[var(--user-ink)]">画幅与参数规格</strong>
+                                                <span className="text-xs text-[var(--user-ink-muted)]">随当前模型变化</span>
+                                            </div>
+                                            <MediaSettingsNotice
+                                                config={composerConfig}
+                                                capability={kind}
+                                                onChange={(field, value) => {
+                                                    if (field === "size") {
+                                                        setRatio(value);
+                                                        kind === "image" ? rememberImageSettings({ ratio: value }) : rememberVideoSettings({ ratio: value });
+                                                    } else if (field === "quality") {
+                                                        setQuality(value);
+                                                        rememberImageSettings({ quality: value });
+                                                    } else if (field === "imageResolution") {
+                                                        setImageResolution(value);
+                                                        rememberImageSettings({ imageResolution: value });
+                                                    } else if (field === "videoSeconds") {
+                                                        setSeconds(value);
+                                                        rememberVideoSettings({ seconds: value });
+                                                    } else if (field === "vquality") {
+                                                        setVideoQuality(value);
+                                                        rememberVideoSettings({ videoQuality: value });
+                                                    } else updateConfig(field as keyof typeof config, value);
+                                                }}
+                                            />
+                                            {specControls}
+                                            <p className="text-xs leading-relaxed text-[var(--user-ink-soft)]">{WORKBENCH_SPEC_TIPS[kind]}</p>
+                                        </ShadcnPopoverContent>
+                                    </ShadcnPopover>
+                                ) : null}
+
+                                <ShadcnPopover>
+                                    <ShadcnPopoverTrigger asChild>
+                                        <button type="button" className="wb-jm-pill-btn" aria-label="生成数量">
+                                            <Layers className="size-3.5" aria-hidden="true" />
+                                            <span>
+                                                {requestedCount} {unit}
+                                            </span>
+                                            <ChevronDown className="size-3.5 opacity-70" aria-hidden="true" />
+                                        </button>
+                                    </ShadcnPopoverTrigger>
+                                    <ShadcnPopoverContent side="top" align="start" sideOffset={10} className="w-72 space-y-2.5 p-3.5">
+                                        <div className="flex items-center justify-between">
+                                            <strong className="text-sm font-medium text-[var(--user-ink)]">生成数量</strong>
+                                            <span className="text-xs text-[var(--user-ink-muted)]">{limitHint || countHint}</span>
+                                        </div>
+                                        <CountStepper kind={kind} value={requestedCount} max={batchLimit} onChange={changeCount} />
+                                    </ShadcnPopoverContent>
+                                </ShadcnPopover>
+
+                                <ShadcnPopover>
+                                    <ShadcnPopoverTrigger asChild>
+                                        <button type="button" className="wb-jm-pill-btn" aria-label="插入灵感提示词">
+                                            <Sparkles className="size-3.5" aria-hidden="true" />
+                                            <span>灵感词</span>
+                                        </button>
+                                    </ShadcnPopoverTrigger>
+                                    <ShadcnPopoverContent side="top" align="start" sideOffset={10} className="w-[340px] max-w-[calc(100vw-24px)] space-y-2.5 p-3.5">
+                                        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="灵感词分类">
+                                            {inspirations.map((group) => (
+                                                <button
+                                                    key={group.key}
+                                                    type="button"
+                                                    role="tab"
+                                                    aria-selected={group.key === activeInspirationGroup?.key}
+                                                    className={`wb-jm-pill-btn !h-7 !px-2.5${group.key === activeInspirationGroup?.key ? " is-active" : ""}`}
+                                                    onClick={() => setInspirationGroupKey(group.key)}
+                                                >
+                                                    {group.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {activeInspirationGroup?.phrases.map((phrase) => (
+                                                <button
+                                                    key={phrase}
+                                                    type="button"
+                                                    className="inline-flex items-center rounded-lg border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] px-2.5 py-1 text-xs text-[var(--user-ink)] hover:bg-[var(--jm-surface-hover)] cursor-pointer"
+                                                    onClick={() => setPrompt((current) => togglePromptPhrase(current, phrase))}
+                                                >
+                                                    + {phrase}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </ShadcnPopoverContent>
+                                </ShadcnPopover>
+                            </div>
+
+                            <div className="wb-jm-toolbar-right">
+                                {disabledReason ? (
+                                    <span id="wb-submit-hint" className="text-xs text-[var(--user-ink-soft)]">
+                                        {disabledReason}
+                                    </span>
+                                ) : estimateLabel ? (
+                                    <span className="text-xs font-medium text-[var(--user-ink-muted)] tabular-nums" aria-live="polite">
+                                        {estimateLabel}
+                                    </span>
+                                ) : null}
+
+                                <button type="button" className="wb-jm-submit-btn" disabled={busy || Boolean(disabledReason)} aria-describedby={disabledReason ? "wb-submit-hint" : undefined} onClick={() => void submit()}>
+                                    {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <ArrowUp className="size-4" aria-hidden="true" />}
+                                    <span>{submitActionLabel}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
             </div>
 
             <input

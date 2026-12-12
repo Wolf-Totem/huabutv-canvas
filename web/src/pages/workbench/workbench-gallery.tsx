@@ -143,19 +143,8 @@ function OutputTile({ batch, tile, kind, actions }: { batch: GalleryBatch; tile:
             <img src={output.thumbUrl || output.url} alt={batch.prompt.slice(0, 40) || "生成结果"} loading="lazy" onLoad={(event) => reportSize(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)} onError={() => setFailed(true)} />
         );
     return (
-        <div
+        <article
             className={cn("wb-tile is-output", output.kind === "video" && "is-video")}
-            role="button"
-            tabIndex={0}
-            aria-label={output.kind === "video" ? "预览视频" : "预览图片"}
-            onClick={() => actions.openOutput(batch, output)}
-            onKeyDown={(event) => {
-                if (event.target !== event.currentTarget) return;
-                if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    actions.openOutput(batch, output);
-                }
-            }}
             onMouseEnter={() => {
                 const video = videoRef.current;
                 if (!video || prefersReducedMotion()) return;
@@ -176,19 +165,20 @@ function OutputTile({ batch, tile, kind, actions }: { batch: GalleryBatch; tile:
             ) : (
                 preview
             )}
+            <button type="button" className="wb-tile-open" aria-label={output.kind === "video" ? "预览视频" : "预览图片"} onClick={() => actions.openOutput(batch, output)} />
             {output.kind === "video" ? (
                 <span className="wb-tile-play" aria-hidden>
                     <Play />
                 </span>
             ) : null}
             <span className="wb-tile-scrim" aria-hidden />
-            <span className="wb-tile-actions">
+            <div className="wb-tile-actions">
                 <TileAction label="下载" icon={<Download />} onClick={() => actions.download(output, batch)} />
                 {kind === "image" && actions.useAsReference && output.resourceId ? <TileAction label="用作参考图" icon={<ImagePlus />} onClick={() => actions.useAsReference?.(output)} /> : null}
                 {kind === "image" && actions.makeVideo && output.resourceId ? <TileAction label="做成视频" icon={<Clapperboard />} onClick={() => actions.makeVideo?.(output)} /> : null}
                 <TileAction label="查看大图" icon={<Maximize2 />} onClick={() => actions.openOutput(batch, output)} primary />
-            </span>
-        </div>
+            </div>
+        </article>
     );
 }
 
@@ -465,11 +455,11 @@ export function WorkbenchGallery({
                         <WorkspaceState
                             compact
                             icon="assets"
-                            title={kind === "image" ? "上传商品图，一次生成整套商品图" : "用一张商品图，批量生成商品视频"}
-                            description={kind === "image" ? "选好出品场景，上传商品原图，设置数量后生成。主图、场景图、模特图按批次保存在这里。" : "选好镜头场景，上传商品首帧，一次可并行生成多条。生成的视频按批次保存在这里。"}
+                            title={kind === "image" ? "描述你的视觉灵感，立即生成高清图片" : "上传首尾帧或描述镜头，开始视频创作"}
+                            description={kind === "image" ? "在下方悬浮创作框输入画面描述，支持上传参考图、调节比例与分辨率，批量作品将按时间展示在这里。" : "在下方创作框上传参考图或设置首尾帧，选定模型、时长与画幅后即可生成视频并在此预览。"}
                             action={
                                 <ShadcnButton variant="primary" onClick={onOpenLibrary}>
-                                    选择出品场景
+                                    浏览创意模板
                                 </ShadcnButton>
                             }
                         />

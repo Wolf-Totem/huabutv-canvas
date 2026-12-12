@@ -14,9 +14,9 @@
     gap: 12px;
     padding: 16px 24px 28px;
     margin-bottom: 18px;
-    border-radius: 20px;
+    border-radius: 16px;
     border: 1px solid var(--jm-border);
-    background: radial-gradient(65% 80% at 50% -10%, rgba(6, 214, 232, 0.14), transparent 72%), var(--jm-surface);
+    background: var(--jm-surface);
 }
 
 .huabu-mcp-pill {

@@ -10,26 +10,26 @@ import { workbenchCategoryLabel } from "./workbench-catalog";
 export type RatioUsage = { label: string; title: string };
 
 const IMAGE_RATIO_USAGE: Record<string, RatioUsage> = {
-    "1:1": { label: "主图", title: "淘宝 / 天猫 / 京东 / 拼多多 / 亚马逊商品主图" },
-    "3:4": { label: "服饰主图", title: "天猫服饰主图、小红书笔记封面" },
-    "4:3": { label: "横版", title: "横版商品图、详情页配图" },
-    "9:16": { label: "竖屏", title: "抖音 / 快手 / 视频号竖屏、开屏与直播间海报" },
-    "16:9": { label: "横幅", title: "详情页首屏、店铺 Banner" },
-    "2:3": { label: "海报", title: "竖版海报、详情长图分屏" },
-    "3:2": { label: "横版", title: "横版海报与图文配图" },
-    "4:5": { label: "信息流", title: "社媒信息流竖图" },
-    "5:4": { label: "横版", title: "横版商品图" },
-    "21:9": { label: "通栏", title: "店铺通栏横幅" },
+    "1:1": { label: "方图", title: "头像、封面与正方形构图" },
+    "3:4": { label: "人像竖图", title: "人物特写、小红书图文与竖版插画" },
+    "4:3": { label: "经典横幅", title: "经典胶片画幅与叙事构图" },
+    "9:16": { label: "竖屏全屏", title: "手机壁纸、竖屏分镜与短视频封面" },
+    "16:9": { label: "电影横屏", title: "影视分镜、电脑壁纸与横屏封面" },
+    "2:3": { label: "竖版海报", title: "电影海报与竖版角色立绘" },
+    "3:2": { label: "横版摄影", title: "全画幅相机标准摄影比例" },
+    "4:5": { label: "社媒竖图", title: "社交平台信息流竖版构图" },
+    "5:4": { label: "经典画幅", title: "中画幅摄影与视觉陈列" },
+    "21:9": { label: "宽银幕", title: "电影宽银幕横幅与全景大场景" },
 };
 
 const VIDEO_RATIO_USAGE: Record<string, RatioUsage> = {
-    "9:16": { label: "竖屏短视频", title: "抖音 / 快手 / 视频号投放与直播切片" },
-    "1:1": { label: "主图视频", title: "淘宝 / 京东商品主图视频" },
-    "3:4": { label: "种草竖版", title: "小红书视频笔记、服饰主图视频" },
-    "4:3": { label: "横版", title: "横版商品展示" },
-    "16:9": { label: "详情横屏", title: "详情页视频、店铺首页横屏" },
-    "21:9": { label: "宽银幕", title: "品牌片头与店铺通栏" },
-    adaptive: { label: "跟随素材", title: "按参考素材的画幅生成" },
+    "9:16": { label: "竖屏短剧", title: "手机竖屏短剧、动态海报与短视频" },
+    "1:1": { label: "方屏视频", title: "正方形循环动画与社交动态" },
+    "3:4": { label: "竖版镜头", title: "竖版人物镜头与种草短片" },
+    "4:3": { label: "复古横屏", title: "经典影视 4:3 复古比例" },
+    "16:9": { label: "标准宽屏", title: "影视成片、横屏短片与演示视频" },
+    "21:9": { label: "电影宽银幕", title: "电影片头与大银幕宽画幅镜头" },
+    adaptive: { label: "跟随参考", title: "按参考素材的原始画幅生成" },
 };
 
 function normalizedRatio(value: string) {
@@ -42,24 +42,24 @@ export function workbenchRatioUsage(kind: WorkbenchKind, ratio: string): RatioUs
 }
 
 export const WORKBENCH_SPEC_TIPS: Record<WorkbenchKind, string> = {
-    image: "主图常用 1:1、2K 以上；服饰类用 3:4，投放素材用 9:16。",
-    video: "主图视频常用 1:1 或 3:4、5–10 秒；短视频投放用 9:16，开场 3 秒内露出商品。",
+    image: "竖屏人像/海报常用 3:4 或 9:16；影视分镜与桌面构图推荐 16:9、2K 以上。",
+    video: "电影感横屏推荐 16:9、720p/1080p；竖屏短剧推荐 9:16，上传首尾帧可精准控制转场。",
 };
 
 export type InspirationGroup = { key: string; label: string; phrases: string[] };
 
 export const WORKBENCH_INSPIRATIONS: Record<WorkbenchKind, InspirationGroup[]> = {
     image: [
-        { key: "background", label: "背景", phrases: ["纯白无缝背景", "浅灰影棚背景", "大理石台面", "原木桌面", "绿植与自然光", "简约居家场景", "户外阳光", "节日氛围布景"] },
-        { key: "light", label: "光线", phrases: ["柔和棚拍光", "自然窗光", "侧逆光勾勒轮廓", "高调明亮", "低调质感光", "真实接触阴影"] },
-        { key: "composition", label: "构图", phrases: ["商品居中完整呈现", "45° 俯拍", "平视正面", "微距细节特写", "一侧留白便于排版", "多件组合陈列"] },
-        { key: "style", label: "风格", phrases: ["极简高级感", "清新日系", "奢华质感", "科技未来感", "国潮配色", "温暖生活感"] },
+        { key: "scene", label: "场景", phrases: ["雨夜霓虹都市街道", "清晨森林雾气光柱", "赛博朋克天台", "极简建筑光影空间", "古风庭院飞雪", "海岸落日余晖"] },
+        { key: "light", label: "光线", phrases: ["电影级侧逆光", "丁达尔体积光", "柔和自然窗光", "高对比明暗布光", "暖金黄金时刻", "清冷月光轮廓"] },
+        { key: "composition", label: "构图", phrases: ["居中特写景别", "三分法电影构图", "低角度仰拍张力", "大景深环境叙事", "微距质感细节", "对称建筑透视"] },
+        { key: "style", label: "风格", phrases: ["35mm 柯达胶片感", "写实电影质感", "新海诚二次元光影", "暗黑赛博美学", "东方水墨国风", "皮克斯 3D 渲染"] },
     ],
     video: [
-        { key: "camera", label: "运镜", phrases: ["镜头缓慢推近", "环绕商品展示", "平稳横移", "俯拍缓慢下降", "固定机位", "低角度跟拍"] },
-        { key: "rhythm", label: "节奏", phrases: ["节奏舒缓", "轻快明亮", "开场 3 秒内露出商品", "结尾定格 1 秒"] },
-        { key: "light", label: "光影", phrases: ["柔和棚拍光", "光线缓慢扫过商品表面", "自然窗光", "侧逆光勾边"] },
-        { key: "mood", label: "氛围", phrases: ["高级质感", "清新自然", "温暖居家", "科技感", "节日喜庆"] },
+        { key: "camera", label: "运镜", phrases: ["镜头缓慢推进特写", "360° 环绕主体运镜", "平稳横向摇镜", "航拍缓慢拉升", "固定机位氛围凝视", "低角度手持跟拍"] },
+        { key: "rhythm", label: "动态", phrases: ["微风拂动发丝与衣角", "镜头丝滑一镜到底", "慢动作电影升格", "结尾稳稳定格 1 秒"] },
+        { key: "light", label: "光影", phrases: ["柔和电影布光", "流光缓慢扫过画面", "霓虹雨夜倒影", "侧逆光勾勒人物轮廓"] },
+        { key: "mood", label: "氛围", phrases: ["史诗电影质感", "治愈清新日系", "悬疑暗调氛围", "科幻未来感", "温暖怀旧胶片"] },
     ],
 };
 

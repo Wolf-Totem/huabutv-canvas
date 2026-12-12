@@ -16,7 +16,7 @@
     --unified-input-surface-hover: color-mix(in srgb, var(--foreground) 10%, transparent);
     --unified-input-surface-focus: color-mix(in srgb, var(--foreground) 12%, transparent);
     --unified-input-focus: color-mix(in srgb, var(--ring) 34%, transparent);
-    --unified-input-placeholder: color-mix(in srgb, var(--foreground) 42%, transparent);
+    --unified-input-placeholder: color-mix(in srgb, var(--foreground) 58%, transparent);
     --unified-input-addon: color-mix(in srgb, var(--foreground) 4%, transparent);
 }
 

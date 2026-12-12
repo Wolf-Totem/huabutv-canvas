@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { useLocation } from "react-router";
 
 import { getActiveUserScope } from "@/lib/user-scope";
+import { creationAttachmentKind, creationAttachmentPreview } from "@/pages/create/creation-assets";
 import type { CreationConversation, CreationMode } from "@/pages/create/creation-types";
 import { loadCreationConversations } from "@/services/creation-conversation-store";
 import { readCreationConversationNavigation, readCreationConversationSnapshot, subscribeCreationConversationSnapshot, writeCreationConversationSnapshot } from "@/services/creation-conversation-snapshot";
@@ -40,14 +41,32 @@ export function useCreationSidebarHistory(userId: string) {
                 .filter((conversation) => conversation.messages.length > 0)
                 .map((conversation) => {
                     let mode: CreationMode = "text";
+                    let previewStorageKey = "";
+                    let previewUrl = "";
                     for (let index = conversation.messages.length - 1; index >= 0; index--) {
-                        const candidate = conversation.messages[index].mode;
-                        if (candidate === "video" || candidate === "image" || candidate === "text") {
-                            mode = candidate;
-                            break;
+                        const msg = conversation.messages[index];
+                        if (mode === "text" && (msg.mode === "video" || msg.mode === "image")) {
+                            mode = msg.mode;
+                        }
+                        if (!previewStorageKey && !previewUrl) {
+                            if (msg.mode === "image") {
+                                const key = msg.resultStorageKeys?.find((item) => Boolean(item));
+                                const url = msg.resultUrls?.find((item) => Boolean(item));
+                                if (key || url) {
+                                    previewStorageKey = key || "";
+                                    previewUrl = url || "";
+                                }
+                            }
+                            if (!previewStorageKey && !previewUrl && msg.attachments?.length) {
+                                const imgAtt = msg.attachments.find((att) => creationAttachmentKind(att) === "image");
+                                if (imgAtt) {
+                                    previewStorageKey = ("storageKey" in imgAtt && imgAtt.storageKey) || "";
+                                    previewUrl = creationAttachmentPreview(imgAtt).url || "";
+                                }
+                            }
                         }
                     }
-                    return { id: conversation.id, title: conversation.title, updatedAt: conversation.updatedAt, mode };
+                    return { id: conversation.id, title: conversation.title, updatedAt: conversation.updatedAt, mode, previewStorageKey, previewUrl };
                 })
                 .sort((left, right) => (Date.parse(right.updatedAt) || 0) - (Date.parse(left.updatedAt) || 0) || left.id.localeCompare(right.id)),
         [conversations],

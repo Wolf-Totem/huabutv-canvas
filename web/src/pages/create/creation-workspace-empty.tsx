@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ProjectPreview } from "@/components/canvas/canvas-project-card";
 import { RelativeTime } from "@/components/ui/product/relative-time";
-import { ShadcnBadge, ShadcnButton, ShadcnPopover, ShadcnPopoverContent, ShadcnPopoverTrigger } from "@/components/ui/shadcn";
+import { ShadcnButton, ShadcnPopover, ShadcnPopoverContent, ShadcnPopoverTrigger } from "@/components/ui/shadcn";
 import { curatedInspirations, inspirationSourceOf, inspirationSources } from "@/lib/inspirations/catalog";
 import { useSkillLibraryAccess } from "@/lib/skill-access";
 import { workspacePath } from "@/lib/workspace-routes";
@@ -185,15 +185,16 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
     }, [agentName, features.ecommerceEnabled, features.shortDramaEnabled]);
 
     const [slideIndex, setSlideIndex] = useState(0);
+    const [carouselPaused, setCarouselPaused] = useState(false);
     const activeSlide = slides[slideIndex % slides.length] || slides[0];
 
     useEffect(() => {
-        if (reducedMotion || slides.length <= 1) return;
+        if (reducedMotion || carouselPaused || slides.length <= 1) return;
         const timer = window.setInterval(() => {
             setSlideIndex((current) => (current + 1) % slides.length);
         }, 5600);
         return () => window.clearInterval(timer);
-    }, [reducedMotion, slides.length]);
+    }, [carouselPaused, reducedMotion, slides.length]);
 
     const latestCanvas = recentProjects[0];
     const [recentPopoverOpen, setRecentPopoverOpen] = useState(false);
@@ -297,7 +298,7 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
                 {canUseSkills ? (
                     <Link
                         to={workspacePath("/skills")}
-                        className="inline-flex items-center gap-1 rounded-full border border-[var(--jm-accent-border)] bg-[var(--jm-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--jm-accent)] transition hover:brightness-110"
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--jm-border-strong)] bg-[var(--jm-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--user-ink)] transition hover:bg-[var(--jm-surface-hover)]"
                     >
                         <span>全部创作技能</span>
                         <ArrowRight className="size-3" />
@@ -307,36 +308,47 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
 
             {/* 全屏宽幅即梦式创作工坊横条：左侧主推大图 + 右侧 2×4 全幅工具矩阵 */}
             <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
-                {/* 左侧：即梦式大视觉主推轮播卡 */}
+                {/* 左侧：即梦式大视觉主推轮播卡（悬停/聚焦自动暂停，大触控区指示点） */}
                 {activeSlide ? (
-                    <div className="jm-featured-hero-card group relative flex flex-col justify-between p-5 lg:col-span-3">
+                    <div
+                        className="jm-featured-hero-card group relative flex flex-col justify-between p-5 lg:col-span-3"
+                        onMouseEnter={() => setCarouselPaused(true)}
+                        onMouseLeave={() => setCarouselPaused(false)}
+                        onFocus={() => setCarouselPaused(true)}
+                        onBlur={() => setCarouselPaused(false)}
+                    >
                         <img className="pointer-events-none absolute inset-0 size-full object-cover opacity-65 transition-transform duration-500 group-hover:scale-105" src={activeSlide.cover} alt="" aria-hidden="true" />
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080a0f] via-[#0b0d13]/60 to-transparent" aria-hidden="true" />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090a0d] via-[#0d0e12]/70 to-[#0d0e12]/35" aria-hidden="true" />
                         <div className="relative z-10 flex items-center justify-between gap-2">
-                            <ShadcnBadge variant="cyan">
-                                <Sparkles className="size-3" />
+                            <span className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-black/65 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
+                                <Sparkles className="size-3.5" aria-hidden="true" />
                                 {activeSlide.tag}
-                            </ShadcnBadge>
+                            </span>
                             {slides.length > 1 ? (
-                                <div className="flex items-center gap-1.5" role="tablist" aria-label="特色工坊切换">
-                                    {slides.map((slide, index) => (
-                                        <button
-                                            key={slide.id}
-                                            type="button"
-                                            role="tab"
-                                            aria-selected={index === slideIndex % slides.length}
-                                            aria-label={slide.tag}
-                                            className={`h-1.5 rounded-full transition-all cursor-pointer ${index === slideIndex % slides.length ? "w-5 bg-[#06d6e8]" : "w-1.5 bg-white/35 hover:bg-white/60"}`}
-                                            onClick={() => setSlideIndex(index)}
-                                        />
-                                    ))}
+                                <div className="flex items-center" role="tablist" aria-label="特色工坊切换">
+                                    {slides.map((slide, index) => {
+                                        const selected = index === slideIndex % slides.length;
+                                        return (
+                                            <button
+                                                key={slide.id}
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={selected}
+                                                aria-label={slide.tag}
+                                                className="inline-flex h-7 min-w-7 items-center justify-center cursor-pointer"
+                                                onClick={() => setSlideIndex(index)}
+                                            >
+                                                <span className={`block h-1.5 rounded-full transition-all ${selected ? "w-5 bg-white" : "w-1.5 bg-white/40 hover:bg-white/75"}`} />
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             ) : null}
                         </div>
                         <div className="relative z-10 mt-6 flex items-end justify-between gap-3">
                             <div className="min-w-0 space-y-1">
-                                <h3 className="text-lg font-semibold tracking-tight text-white">{activeSlide.title}</h3>
-                                <p className="line-clamp-2 text-xs text-white/80">{activeSlide.desc}</p>
+                                <h2 className="text-lg font-semibold tracking-tight text-white">{activeSlide.title}</h2>
+                                <p className="line-clamp-2 text-xs text-white/85">{activeSlide.desc}</p>
                             </div>
                             <ShadcnButton variant="primary" size="pill" className="shrink-0" onClick={() => navigate(workspacePath(activeSlide.to))}>
                                 <span>体验</span>
@@ -346,15 +358,15 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
                     </div>
                 ) : null}
 
-                {/* 右侧：全幅 2 行多列创作工具快捷卡 */}
+                {/* 右侧：全幅 2 行多列创作工具快捷卡（哑光统一材质 + 12px 清晰副文） */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:col-span-9 xl:grid-cols-4">
                     <button type="button" className="jm-tool-grid-card text-left" disabled={!sessionHydrated || !canvasHydrated || creating} onClick={() => void createCanvas()} onPointerEnter={preload} onFocus={preload}>
-                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#06d6e8]/25 to-[#3b82f6]/25 text-[#22e5f5] border border-[#06d6e8]/35">
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--jm-border-strong)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink)]">
                             <Plus className="size-5" aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1">
-                            <strong className="block truncate text-sm font-semibold text-[var(--user-ink)]">{creating ? t("create.recent.creating") : "新建自由画布"}</strong>
-                            <small className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">{t("create.recent.fromBlank")}</small>
+                            <strong className="block truncate text-sm font-medium text-[var(--user-ink)]">{creating ? t("create.recent.creating") : "新建自由画布"}</strong>
+                            <span className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">{t("create.recent.fromBlank")}</span>
                         </span>
                     </button>
 
@@ -366,10 +378,10 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
                                         <ProjectPreview project={{ id: latestCanvas.id, nodes: latestCanvas.previewNodes }} preferLatestImage />
                                     </span>
                                     <span className="min-w-0 flex-1">
-                                        <strong className="block truncate text-sm font-semibold text-[var(--user-ink)]">{latestCanvas.title || t("create.recent.untitledCanvas")}</strong>
-                                        <small className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">
+                                        <strong className="block truncate text-sm font-medium text-[var(--user-ink)]">{latestCanvas.title || t("create.recent.untitledCanvas")}</strong>
+                                        <span className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">
                                             {t("create.recent.nodeCount", { count: latestCanvas.nodeCount })} · <RelativeTime value={latestCanvas.updatedAt} />
-                                        </small>
+                                        </span>
                                     </span>
                                 </Link>
                             </ShadcnPopoverTrigger>
@@ -381,12 +393,12 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
                         </ShadcnPopover>
                     ) : (
                         <button type="button" className="jm-tool-grid-card text-left" onClick={() => (userId ? navigate(workspacePath("/canvas")) : onRequireLogin?.())} onPointerEnter={preload}>
-                            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-400 border border-blue-400/25">
+                            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink)]">
                                 <FolderOpen className="size-5" aria-hidden="true" />
                             </span>
                             <span className="min-w-0 flex-1">
-                                <strong className="block truncate text-sm font-semibold text-[var(--user-ink)]">{t("create.recent.title")}</strong>
-                                <small className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">{userId ? "查看画布库" : "登录后同步云端画布"}</small>
+                                <strong className="block truncate text-sm font-medium text-[var(--user-ink)]">{t("create.recent.title")}</strong>
+                                <span className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">{userId ? "查看画布库" : "登录后同步云端画布"}</span>
                             </span>
                         </button>
                     )}
@@ -397,32 +409,36 @@ export function CreationEmptySuggest({ onStartPrompt, onOpenLibrary, onRequireLo
                                 <img src={tile.cover} alt="" loading="lazy" className="size-full object-cover" />
                             </span>
                             <span className="min-w-0 flex-1">
-                                <strong className="flex items-center gap-1.5 truncate text-sm font-semibold text-[var(--user-ink)]">
+                                <strong className="flex items-center gap-1.5 truncate text-sm font-medium text-[var(--user-ink)]">
                                     <span className="truncate">{tile.title}</span>
-                                    {tile.id === "projects" ? <ShadcnBadge variant="cyan">新</ShadcnBadge> : null}
+                                    {tile.id === "projects" ? (
+                                        <span className="jm-nav-pill" data-tone="new">
+                                            New
+                                        </span>
+                                    ) : null}
                                 </strong>
-                                <small className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">{tile.subtitle}</small>
+                                <span className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">{tile.subtitle}</span>
                             </span>
                         </Link>
                     ))}
 
                     <Link to={workspacePath("/mcp")} className="jm-tool-grid-card">
-                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-400 border border-teal-400/25">
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink)]">
                             <Plug className="size-5" aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1">
-                            <strong className="block truncate text-sm font-semibold text-[var(--user-ink)]">三方智能体 MCP</strong>
-                            <small className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">外部 AI 接入生图/短剧</small>
+                            <strong className="block truncate text-sm font-medium text-[var(--user-ink)]">智能体 MCP</strong>
+                            <span className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">外部 AI 接入生图/短剧</span>
                         </span>
                     </Link>
 
                     <Link to={workspacePath("/plugins")} className="jm-tool-grid-card">
-                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-lime-500/15 text-lime-400 border border-lime-400/25">
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink)]">
                             <Blocks className="size-5" aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1">
-                            <strong className="block truncate text-sm font-semibold text-[var(--user-ink)]">插件与扩展</strong>
-                            <small className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">工作流插件与协议生态</small>
+                            <strong className="block truncate text-sm font-medium text-[var(--user-ink)]">插件与扩展</strong>
+                            <span className="mt-0.5 block truncate text-xs text-[var(--user-ink-muted)]">工作流插件与协议生态</span>
                         </span>
                     </Link>
                 </div>

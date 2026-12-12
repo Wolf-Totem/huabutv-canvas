@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Check, ChevronDown, ChevronLeft, Coins } from "lucide-react";
-import { Popover } from "antd";
-import { usePopoverAnchorAlign } from "@/hooks/use-popover-anchor-align";
+import { ShadcnPopover, ShadcnPopoverContent, ShadcnPopoverTrigger } from "@/components/ui/shadcn";
 
 import { imageQualityLabel } from "@/lib/image-quality";
 import { canvasThemes, type CanvasTheme } from "@/lib/canvas-theme";
@@ -80,7 +79,6 @@ export function ModelPicker({
     const rawTheme = useActiveTheme();
     const theme = (canvasThemes[rawTheme as keyof typeof canvasThemes] ?? canvasThemes.dark) as CanvasTheme;
     const [open, setOpen] = useState(false);
-    const popoverRef = usePopoverAnchorAlign(open);
     const [availableHeight, setAvailableHeight] = useState(0);
     const [activeGroupKey, setActiveGroupKey] = useState<string | null>(null);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -428,75 +426,69 @@ export function ModelPicker({
 
     return (
         <div className={cn(fullWidth ? "w-full min-w-0" : "w-fit max-w-full")} onMouseDown={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
-            <Popover
-                ref={popoverRef}
-                open={open}
-                onOpenChange={setPickerOpen}
-                trigger="click"
-                placement="bottomLeft"
-                align={{ overflow: { adjustY: true, shiftX: true } }}
-                arrow={false}
-                motion={{ motionName: "" }}
-                destroyOnHidden
-                content={open ? renderMenu() : <></>}
-                classNames={{
-                    root: cn("canvas-model-picker-popover", "creation-model-picker-popover", popoverClassName),
-                    container: cn("canvas-composer-popover-surface", "creation-model-picker-surface"),
-                    content: "canvas-composer-popover-content",
-                }}
-                // 弹窗与发起它的输入框同一表面：画布入口取节点面板色，工作台入口回退到 --user-surface-raised（model-picker.css）。
-                styles={{
-                    container: (!inSpatialWorkspace
-                        ? {}
-                        : {
-                              "--model-picker-surface": theme.node.panel,
-                              "--model-picker-ink": theme.node.text,
-                              "--model-picker-edge": theme.toolbar.border,
-                          }) as CSSProperties,
-                }}
-            >
-                <button
-                    ref={triggerRef}
-                    type="button"
-                    className={cn("canvas-composer-model-picker", fullWidth ? "w-full" : "min-w-36 max-w-full", className)}
-                    aria-haspopup="listbox"
-                    aria-expanded={open}
-                    aria-label={placeholder}
-                    title={current ? pickerModelOptionLabel(config, current, showConfiguredModelName) : placeholder}
-                    onKeyDown={handleTriggerKeyDown}
-                >
-                    <span className="canvas-model-picker-label flex min-w-0 items-center gap-2">
-                        <span className="canvas-model-picker-trigger-icon">
-                            <ModelIcon config={config} model={current} />
-                        </span>
-                        <span className="canvas-model-picker-trigger-text min-w-0 flex-1 truncate">
-                            {current ? (
-                                adaptiveTrigger && currentLabelParts ? (
-                                    <>
-                                        <span className="canvas-model-picker-trigger-primary">{selectedVideoDraft ? videoDraftOptionLabel(currentLabelParts.primary) : currentLabelParts.primary}</span>
-                                        {currentLabelParts.secondary ? <span className="canvas-model-picker-trigger-secondary">{` · ${currentLabelParts.secondary}`}</span> : null}
-                                    </>
-                                ) : creationVariant ? (
-                                    selectedVideoDraft ? (
-                                        videoDraftOptionLabel(pickerModelDisplayName(config, current, showConfiguredModelName))
+            <ShadcnPopover open={open} onOpenChange={setPickerOpen}>
+                <ShadcnPopoverTrigger asChild>
+                    <button
+                        ref={triggerRef}
+                        type="button"
+                        className={cn("canvas-composer-model-picker", fullWidth ? "w-full" : "min-w-36 max-w-full", className)}
+                        aria-haspopup="listbox"
+                        aria-expanded={open}
+                        aria-label={placeholder}
+                        title={current ? pickerModelOptionLabel(config, current, showConfiguredModelName) : placeholder}
+                        onKeyDown={handleTriggerKeyDown}
+                    >
+                        <span className="canvas-model-picker-label flex min-w-0 items-center gap-2">
+                            <span className="canvas-model-picker-trigger-icon">
+                                <ModelIcon config={config} model={current} />
+                            </span>
+                            <span className="canvas-model-picker-trigger-text min-w-0 flex-1 truncate">
+                                {current ? (
+                                    adaptiveTrigger && currentLabelParts ? (
+                                        <>
+                                            <span className="canvas-model-picker-trigger-primary">{selectedVideoDraft ? videoDraftOptionLabel(currentLabelParts.primary) : currentLabelParts.primary}</span>
+                                            {currentLabelParts.secondary ? <span className="canvas-model-picker-trigger-secondary">{` · ${currentLabelParts.secondary}`}</span> : null}
+                                        </>
+                                    ) : creationVariant ? (
+                                        selectedVideoDraft ? (
+                                            videoDraftOptionLabel(pickerModelDisplayName(config, current, showConfiguredModelName))
+                                        ) : (
+                                            pickerModelDisplayName(config, current, showConfiguredModelName)
+                                        )
+                                    ) : selectedVideoDraft ? (
+                                        videoDraftOptionLabel(pickerModelOptionLabel(config, current, showConfiguredModelName))
                                     ) : (
-                                        pickerModelDisplayName(config, current, showConfiguredModelName)
+                                        pickerModelOptionLabel(config, current, showConfiguredModelName)
                                     )
-                                ) : selectedVideoDraft ? (
-                                    videoDraftOptionLabel(pickerModelOptionLabel(config, current, showConfiguredModelName))
                                 ) : (
-                                    pickerModelOptionLabel(config, current, showConfiguredModelName)
-                                )
-                            ) : (
-                                placeholder
-                            )}
+                                    placeholder
+                                )}
+                            </span>
+                            {isCurrentCustomChannel ? <span className="shrink-0 rounded px-2 py-0.5 text-[var(--fs-label)] font-medium leading-none bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25">个人</span> : null}
+                            {showSelectedPrice && creditsEnabled ? <ModelPrice price={currentPrice} quote={routeQuote} compact /> : null}
                         </span>
-                        {isCurrentCustomChannel ? <span className="shrink-0 rounded px-2 py-0.5 text-[var(--fs-label)] font-medium leading-none bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25">个人</span> : null}
-                        {showSelectedPrice && creditsEnabled ? <ModelPrice price={currentPrice} quote={routeQuote} compact /> : null}
-                    </span>
-                    <ChevronDown className={cn("canvas-model-picker-chevron", open && "is-open")} aria-hidden="true" />
-                </button>
-            </Popover>
+                        <ChevronDown className={cn("canvas-model-picker-chevron", open && "is-open")} aria-hidden="true" />
+                    </button>
+                </ShadcnPopoverTrigger>
+                {open ? (
+                    <ShadcnPopoverContent
+                        align="start"
+                        sideOffset={8}
+                        className={cn("canvas-model-picker-popover creation-model-picker-popover canvas-composer-popover-surface creation-model-picker-surface w-auto max-w-[calc(100vw-24px)] p-0", popoverClassName)}
+                        style={
+                            (!inSpatialWorkspace
+                                ? {}
+                                : {
+                                      "--model-picker-surface": theme.node.panel,
+                                      "--model-picker-ink": theme.node.text,
+                                      "--model-picker-edge": theme.toolbar.border,
+                                  }) as CSSProperties
+                        }
+                    >
+                        {renderMenu()}
+                    </ShadcnPopoverContent>
+                ) : null}
+            </ShadcnPopover>
         </div>
     );
 }
@@ -819,7 +811,6 @@ export function ModelRecentHealthTrack({ availability, inPopover = false }: { av
 
 function ModelAvailabilityBadge({ availability, available, showAvailability }: { availability?: PublicChannelModelAvailability; available: boolean; showAvailability: boolean }) {
     const [open, setOpen] = useState(false);
-    const popoverRef = usePopoverAnchorAlign(open);
     if (!showAvailability) return null;
     const recentResults = availability?.recentResults ?? [];
     const successCount = recentResults.filter(Boolean).length;
@@ -863,22 +854,37 @@ function ModelAvailabilityBadge({ availability, available, showAvailability }: {
             <div className="model-picker-availability-popover-foot">绿点=成功 · 红点=失败 · 灰点=空槽</div>
         </div>
     ) : null;
-    return (
-        <Popover ref={popoverRef} open={open} onOpenChange={setOpen} content={content} trigger={["hover", "focus"]} placement="topRight" arrow={false}>
-            <span
-                className={`model-picker-availability is-${availability?.dataState || "unavailable"}`}
-                role="img"
-                tabIndex={0}
-                aria-label={summary}
-                title={summary}
-                onClick={(event) => event.stopPropagation()}
-                onMouseDown={(event) => event.stopPropagation()}
-                onPointerDown={(event) => event.stopPropagation()}
-            >
+    if (!content) {
+        return (
+            <span className={`model-picker-availability is-${availability?.dataState || "unavailable"}`} role="img" aria-label={summary} title={summary}>
                 <ModelRecentHealthTrack availability={availability} />
                 <span className="model-picker-availability-label">{hasRuns ? `${successCount}/${recentResults.length}` : label}</span>
             </span>
-        </Popover>
+        );
+    }
+    return (
+        <ShadcnPopover open={open} onOpenChange={setOpen}>
+            <ShadcnPopoverTrigger asChild>
+                <span
+                    className={`model-picker-availability is-${availability?.dataState || "unavailable"}`}
+                    role="img"
+                    tabIndex={0}
+                    aria-label={summary}
+                    title={summary}
+                    onClick={(event) => event.stopPropagation()}
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onPointerEnter={() => setOpen(true)}
+                    onPointerLeave={() => setOpen(false)}
+                >
+                    <ModelRecentHealthTrack availability={availability} />
+                    <span className="model-picker-availability-label">{hasRuns ? `${successCount}/${recentResults.length}` : label}</span>
+                </span>
+            </ShadcnPopoverTrigger>
+            <ShadcnPopoverContent side="top" align="end" sideOffset={8} className="w-auto p-3">
+                {content}
+            </ShadcnPopoverContent>
+        </ShadcnPopover>
     );
 }
 function modelMenuMeta(model: string, capability?: ModelCapability): { description: string; time?: string } {

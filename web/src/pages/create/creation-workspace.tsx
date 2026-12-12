@@ -450,7 +450,14 @@ export function CreationComposer(props: ComposerProps) {
                 </div>
             ) : null}
             <div className="creation-chat-writing-surface">
-                <div className="creation-chat-editor">
+                <div className={props.variant === "empty" && referencesSupported && !props.attachments.length ? "creation-chat-editor is-jm-with-drop" : "creation-chat-editor"}>
+                    {props.variant === "empty" && referencesSupported && !props.attachments.length ? (
+                        <Tooltip title={addReferenceLabel}>
+                            <button type="button" className="jm-inline-drop-tile" onClick={props.onOpenLibrary} disabled={interactionBusy || !canAddMoreReferences} aria-label={addReferenceLabel}>
+                                <Plus className="size-5" aria-hidden="true" />
+                            </button>
+                        </Tooltip>
+                    ) : null}
                     <div className="creation-chat-editor-input" style={props.variant === "empty" ? { height: promptHeight } : undefined}>
                         <CanvasResourceMentionTextarea
                             ref={props.composerFocusRef}
@@ -646,7 +653,7 @@ export function CreationComposer(props: ComposerProps) {
                     style={
                         {
                             position: "relative",
-                            color: "var(--user-ink)",
+                            color: "var(--jm-btn-primary-fg)",
                         } as CSSProperties
                     }
                     onClick={interactionBusy ? undefined : props.onSubmit}

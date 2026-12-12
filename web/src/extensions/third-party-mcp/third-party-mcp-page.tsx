@@ -1,11 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Button, Input, InputNumber } from "antd";
 import { BookOpen, Check, Clapperboard, Copy, Image as ImageIcon, KeyRound, Layers, Pencil, RefreshCw, ShieldCheck, Sparkles, Trash2, Zap } from "lucide-react";
 
 import { WorkspacePage } from "@/components/layout/workspace-page";
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
-import { AppModal } from "@/components/ui/product/app-modal";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnInput, useShadcnFeedback } from "@/components/ui/shadcn";
 import { getAppearanceBrandName, useAppearanceStore } from "@/stores/use-appearance-store";
 import { useUserStore } from "@/stores/use-user-store";
 
@@ -32,7 +31,7 @@ function formatShortTime(raw?: string): string {
 }
 
 export default function ThirdPartyMcpPage() {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const queryClient = useQueryClient();
     const tutorialRef = useRef<HTMLElement | null>(null);
     const user = useUserStore((state) => state.user);
@@ -48,6 +47,7 @@ export default function ThirdPartyMcpPage() {
     const [latestToken, setLatestToken] = useState<string>("");
     const [copiedKey, setCopiedKey] = useState<string>("");
     const [editingToken, setEditingToken] = useState<MCPTokenRecord | null>(null);
+    const [revokingToken, setRevokingToken] = useState<MCPTokenRecord | null>(null);
     const [editName, setEditName] = useState<string>("");
     const [editDailyCredits, setEditDailyCredits] = useState<number>(200);
     const [editRpmLimit, setEditRpmLimit] = useState<number>(10);
@@ -108,6 +108,7 @@ export default function ThirdPartyMcpPage() {
     const revokeMutation = useMutation({
         mutationFn: (tokenId: string) => revokeMCPPortalToken(tokenId),
         onSuccess: () => {
+            setRevokingToken(null);
             message.success("密钥已吊销，外部客户端立即失效");
             void queryClient.invalidateQueries({ queryKey: MCP_PORTAL_QUERY_KEY });
         },
@@ -172,28 +173,31 @@ export default function ThirdPartyMcpPage() {
                         <span className="huabu-mcp-pill-dot" aria-hidden />
                         Remote MCP + OAuth 2.1 · 支持画布生图生视频与短剧制作
                     </span>
-                    <h1 className="huabu-mcp-hero-title">三方智能体mcp，让你的 Agent 开始创作</h1>
+                    <h1 className="huabu-mcp-hero-title">第三方智能体 MCP，让你的 Agent 开始创作</h1>
                     <p className="huabu-mcp-hero-desc">
                         通过标准远程 MCP 与 OAuth 2.1 协议，让 Trae、WorkBuddy、Qoder、Cherry Studio、Codex、Claude Code、Cursor、Antigravity 与 OpenClaw 直接调用你的「{resolvedBrand}」账号生图、生视频、读写资产库并协作制作短剧。
                     </p>
                     <div className="huabu-mcp-endpoint-bar">
                         <span className="huabu-mcp-endpoint-label">MCP 服务地址</span>
                         <span className="huabu-mcp-endpoint-url">{mcpUrl}</span>
-                        <Button size="small" icon={copiedKey === "endpoint" ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} onClick={() => void copyText(mcpUrl, "endpoint", "已复制 MCP 服务地址")}>
-                            {copiedKey === "endpoint" ? "已复制" : "复制地址"}
-                        </Button>
-                        <Button size="small" icon={<BookOpen className="size-3.5" />} onClick={() => tutorialRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-                            使用教程
-                        </Button>
+                        <ShadcnButton size="sm" variant="default" onClick={() => void copyText(mcpUrl, "endpoint", "已复制 MCP 服务地址")}>
+                            {copiedKey === "endpoint" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                            <span>{copiedKey === "endpoint" ? "已复制" : "复制地址"}</span>
+                        </ShadcnButton>
+                        <ShadcnButton size="sm" variant="outline" onClick={() => tutorialRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+                            <BookOpen className="size-3.5" aria-hidden="true" />
+                            <span>使用教程</span>
+                        </ShadcnButton>
                     </div>
                 </header>
 
                 {overviewQuery.isError ? (
                     <div className="huabu-mcp-error-bar" role="alert">
-                        <span>{overviewQuery.error instanceof Error ? overviewQuery.error.message : "读取三方智能体mcp 状态失败，请检查独立 MCP 服务是否已启动。"}</span>
-                        <Button size="small" icon={<RefreshCw className="size-3.5" />} onClick={() => void overviewQuery.refetch()}>
-                            重试
-                        </Button>
+                        <span>{overviewQuery.error instanceof Error ? overviewQuery.error.message : "暂时无法读取第三方智能体 MCP 状态，请稍后重试。"}</span>
+                        <ShadcnButton size="sm" variant="outline" onClick={() => void overviewQuery.refetch()}>
+                            <RefreshCw className="size-3.5" aria-hidden="true" />
+                            <span>重试</span>
+                        </ShadcnButton>
                     </div>
                 ) : null}
 
@@ -226,15 +230,10 @@ export default function ThirdPartyMcpPage() {
                             </h2>
                             <p className="huabu-mcp-step-hint">{activeClient.hint}</p>
                             <div className="huabu-mcp-code-wrap">
-                                <Button
-                                    size="small"
-                                    type="primary"
-                                    className="huabu-mcp-code-copy"
-                                    icon={copiedKey === "config" ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                                    onClick={() => void copyText(configText, "config", `已复制 ${activeClient.label} 配置`)}
-                                >
-                                    {copiedKey === "config" ? "已复制" : "一键复制"}
-                                </Button>
+                                <ShadcnButton size="sm" variant="primary" className="huabu-mcp-code-copy" onClick={() => void copyText(configText, "config", `已复制 ${activeClient.label} 配置`)}>
+                                    {copiedKey === "config" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                                    <span>{copiedKey === "config" ? "已复制" : "一键复制"}</span>
+                                </ShadcnButton>
                                 <pre className="huabu-mcp-code">{configText}</pre>
                             </div>
                         </div>
@@ -278,27 +277,29 @@ export default function ThirdPartyMcpPage() {
                                 <h2 className="huabu-mcp-section-title !mb-1">密钥与防烧钱限额管理</h2>
                                 <p className="huabu-mcp-step-hint">为每个外部工具单独生成密钥，可分别限制「每日最多花多少积分」与「每分钟最多调几次」，超过自动拦停。</p>
                             </div>
-                            <Button size="small" icon={<RefreshCw className="size-3.5" />} loading={overviewQuery.isFetching} onClick={() => void overviewQuery.refetch()}>
-                                刷新状态
-                            </Button>
+                            <ShadcnButton size="sm" variant="default" loading={overviewQuery.isFetching} onClick={() => void overviewQuery.refetch()}>
+                                {!overviewQuery.isFetching ? <RefreshCw className="size-3.5" aria-hidden="true" /> : null}
+                                <span>刷新状态</span>
+                            </ShadcnButton>
                         </div>
 
                         <div className="huabu-mcp-key-form">
                             <div className="huabu-mcp-field">
                                 <label htmlFor="huabu-mcp-key-name">密钥名称（区分哪个工具在用）</label>
-                                <Input id="huabu-mcp-key-name" value={keyName} onChange={(e) => setKeyName(e.target.value)} placeholder={`例如：我的 ${activeClient.label}`} maxLength={60} />
+                                <ShadcnInput id="huabu-mcp-key-name" value={keyName} onChange={(e) => setKeyName(e.target.value)} placeholder={`例如：我的 ${activeClient.label}`} maxLength={60} />
                             </div>
                             <div className="huabu-mcp-field">
                                 <label htmlFor="huabu-mcp-daily-cap">每日积分上限（0=不限）</label>
-                                <InputNumber id="huabu-mcp-daily-cap" min={0} max={1_000_000} value={dailyCredits} onChange={(val) => setDailyCredits(typeof val === "number" ? val : 0)} style={{ width: "100%" }} />
+                                <ShadcnInput id="huabu-mcp-daily-cap" type="number" min={0} max={1_000_000} value={dailyCredits} onChange={(e) => setDailyCredits(Math.max(0, Math.min(1_000_000, Number(e.target.value) || 0)))} />
                             </div>
                             <div className="huabu-mcp-field">
                                 <label htmlFor="huabu-mcp-rpm-cap">频率上限（次/分钟）</label>
-                                <InputNumber id="huabu-mcp-rpm-cap" min={1} max={120} value={rpmLimit} onChange={(val) => setRpmLimit(typeof val === "number" ? val : 10)} style={{ width: "100%" }} />
+                                <ShadcnInput id="huabu-mcp-rpm-cap" type="number" min={1} max={120} value={rpmLimit} onChange={(e) => setRpmLimit(Math.max(1, Math.min(120, Number(e.target.value) || 10)))} />
                             </div>
-                            <Button type="primary" icon={<KeyRound className="size-3.5" />} loading={createMutation.isPending} onClick={() => createMutation.mutate()}>
-                                生成专属密钥
-                            </Button>
+                            <ShadcnButton variant="primary" size="md" loading={createMutation.isPending} onClick={() => createMutation.mutate()}>
+                                {!createMutation.isPending ? <KeyRound className="size-3.5" aria-hidden="true" /> : null}
+                                <span>生成专属密钥</span>
+                            </ShadcnButton>
                         </div>
 
                         {latestToken ? (
@@ -308,12 +309,13 @@ export default function ThirdPartyMcpPage() {
                                     <code>{latestToken}</code>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-2">
-                                    <Button size="small" type="primary" icon={copiedKey === "token" ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} onClick={() => void copyText(latestToken, "token", "已复制专属密钥")}>
-                                        复制密钥
-                                    </Button>
-                                    <Button size="small" onClick={() => setLatestToken("")}>
+                                    <ShadcnButton size="sm" variant="primary" onClick={() => void copyText(latestToken, "token", "已复制专属密钥")}>
+                                        {copiedKey === "token" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                                        <span>复制密钥</span>
+                                    </ShadcnButton>
+                                    <ShadcnButton size="sm" variant="outline" onClick={() => setLatestToken("")}>
                                         隐藏
-                                    </Button>
+                                    </ShadcnButton>
                                 </div>
                             </div>
                         ) : null}
@@ -357,19 +359,20 @@ export default function ThirdPartyMcpPage() {
                                                             <span className="text-[var(--text-tertiary)]">—</span>
                                                         ) : (
                                                             <div className="huabu-mcp-row-actions">
-                                                                <Button size="small" type="text" icon={<Pencil className="size-3.5" />} onClick={() => openEditModal(tok)}>
-                                                                    编辑
-                                                                </Button>
-                                                                <Button
-                                                                    size="small"
-                                                                    danger
-                                                                    type="text"
-                                                                    icon={<Trash2 className="size-3.5" />}
+                                                                <ShadcnButton size="xs" variant="ghost" onClick={() => openEditModal(tok)}>
+                                                                    <Pencil className="size-3.5" aria-hidden="true" />
+                                                                    <span>编辑</span>
+                                                                </ShadcnButton>
+                                                                <ShadcnButton
+                                                                    size="xs"
+                                                                    variant="ghost"
+                                                                    className="text-red-400 hover:text-red-300"
                                                                     loading={revokeMutation.isPending && revokeMutation.variables === tok.id}
-                                                                    onClick={() => revokeMutation.mutate(tok.id)}
+                                                                    onClick={() => setRevokingToken(tok)}
                                                                 >
-                                                                    吊销
-                                                                </Button>
+                                                                    <Trash2 className="size-3.5" aria-hidden="true" />
+                                                                    <span>吊销</span>
+                                                                </ShadcnButton>
                                                             </div>
                                                         )}
                                                     </td>
@@ -422,14 +425,10 @@ export default function ThirdPartyMcpPage() {
                                         <div className="text-xs font-medium text-[var(--text-primary)]">连通测试话术（免费查询，不扣积分）：</div>
                                         <div className="mt-1 text-xs text-[var(--text-secondary)]">{quickTestPrompt}</div>
                                     </div>
-                                    <Button
-                                        size="small"
-                                        type="primary"
-                                        icon={copiedKey === "quick-test" ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                                        onClick={() => void copyText(quickTestPrompt, "quick-test", "已复制测试话术，直接发给外部 AI 即可")}
-                                    >
-                                        {copiedKey === "quick-test" ? "已复制" : "复制测试话术"}
-                                    </Button>
+                                    <ShadcnButton size="sm" variant="primary" onClick={() => void copyText(quickTestPrompt, "quick-test", "已复制测试话术，直接发给外部 AI 即可")}>
+                                        {copiedKey === "quick-test" ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                                        <span>{copiedKey === "quick-test" ? "已复制" : "复制测试话术"}</span>
+                                    </ShadcnButton>
                                 </div>
                             </>
                         ) : tutorialTab === "tools" ? (
@@ -481,7 +480,7 @@ export default function ThirdPartyMcpPage() {
                 </section>
 
                 <section className="huabu-mcp-section" aria-label="能力说明">
-                    <h2 className="huabu-mcp-section-title is-centered">看看三方智能体mcp 能做什么</h2>
+                    <h2 className="huabu-mcp-section-title is-centered">看看第三方智能体 MCP 能做什么</h2>
                     <div className="huabu-mcp-highlights">
                         {MCP_CAPABILITY_HIGHLIGHTS.map((item) => {
                             const Icon = HIGHLIGHT_ICONS[item.id] || Zap;
@@ -514,9 +513,10 @@ export default function ThirdPartyMcpPage() {
                                         <p>{text}</p>
                                     </div>
                                     <div className="huabu-mcp-prompt-actions">
-                                        <Button size="small" icon={copiedKey === tpl.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} onClick={() => void copyText(text, tpl.id, `已复制「${tpl.title}」提示词`)}>
-                                            {copiedKey === tpl.id ? "已复制" : "一键复制"}
-                                        </Button>
+                                        <ShadcnButton size="sm" variant="default" onClick={() => void copyText(text, tpl.id, `已复制「${tpl.title}」提示词`)}>
+                                            {copiedKey === tpl.id ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                                            <span>{copiedKey === tpl.id ? "已复制" : "一键复制"}</span>
+                                        </ShadcnButton>
                                     </div>
                                 </article>
                             );
@@ -564,44 +564,86 @@ export default function ThirdPartyMcpPage() {
                     </div>
                 </section>
 
-                <AppModal
+                <ShadcnDialog
                     open={Boolean(editingToken)}
-                    title="编辑密钥设置"
-                    okText="保存修改"
-                    cancelText="取消"
-                    confirmLoading={updateMutation.isPending}
-                    onOk={handleSaveEdit}
-                    onCancel={() => {
-                        if (!updateMutation.isPending) setEditingToken(null);
+                    onOpenChange={(nextOpen) => {
+                        if (!nextOpen && !updateMutation.isPending) setEditingToken(null);
                     }}
-                    width={460}
                 >
-                    {editingToken ? (
-                        <div className="huabu-mcp-edit-modal-body">
-                            <div className="huabu-mcp-edit-meta">
-                                <span>
-                                    密钥前缀：<code>{formatMCPTokenPrefix(editingToken.tokenPrefix)}</code>
-                                </span>
-                                <span>类型：{editingToken.kind === "oauth" ? "OAuth 授权" : "专属密钥"}</span>
-                            </div>
-                            <div className="huabu-mcp-field">
-                                <label htmlFor="huabu-mcp-edit-name">密钥名称（方便区分哪个工具在用）</label>
-                                <Input id="huabu-mcp-edit-name" value={editName} onChange={(e) => setEditName(e.target.value)} onPressEnter={handleSaveEdit} placeholder="例如：我的 Trae" maxLength={60} />
-                            </div>
-                            <div className="huabu-mcp-edit-grid">
-                                <div className="huabu-mcp-field">
-                                    <label htmlFor="huabu-mcp-edit-daily">每日积分上限（0=不限）</label>
-                                    <InputNumber id="huabu-mcp-edit-daily" min={0} max={1_000_000} value={editDailyCredits} onChange={(val) => setEditDailyCredits(typeof val === "number" ? val : 0)} style={{ width: "100%" }} />
+                    <ShadcnDialogContent className="max-w-md">
+                        <ShadcnDialogTitle className="text-base font-semibold">编辑密钥设置</ShadcnDialogTitle>
+                        {editingToken ? (
+                            <div className="huabu-mcp-edit-modal-body mt-4">
+                                <div className="huabu-mcp-edit-meta">
+                                    <span>
+                                        密钥前缀：<code>{formatMCPTokenPrefix(editingToken.tokenPrefix)}</code>
+                                    </span>
+                                    <span>类型：{editingToken.kind === "oauth" ? "OAuth 授权" : "专属密钥"}</span>
                                 </div>
                                 <div className="huabu-mcp-field">
-                                    <label htmlFor="huabu-mcp-edit-rpm">频率上限（次/分钟）</label>
-                                    <InputNumber id="huabu-mcp-edit-rpm" min={1} max={120} value={editRpmLimit} onChange={(val) => setEditRpmLimit(typeof val === "number" ? val : 10)} style={{ width: "100%" }} />
+                                    <label htmlFor="huabu-mcp-edit-name">密钥名称（方便区分哪个工具在用）</label>
+                                    <ShadcnInput
+                                        id="huabu-mcp-edit-name"
+                                        value={editName}
+                                        onChange={(e) => setEditName(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter") handleSaveEdit();
+                                        }}
+                                        placeholder="例如：我的 Trae"
+                                        maxLength={60}
+                                    />
+                                </div>
+                                <div className="huabu-mcp-edit-grid">
+                                    <div className="huabu-mcp-field">
+                                        <label htmlFor="huabu-mcp-edit-daily">每日积分上限（0=不限）</label>
+                                        <ShadcnInput id="huabu-mcp-edit-daily" type="number" min={0} max={1_000_000} value={editDailyCredits} onChange={(e) => setEditDailyCredits(Math.max(0, Math.min(1_000_000, Number(e.target.value) || 0)))} />
+                                    </div>
+                                    <div className="huabu-mcp-field">
+                                        <label htmlFor="huabu-mcp-edit-rpm">频率上限（次/分钟）</label>
+                                        <ShadcnInput id="huabu-mcp-edit-rpm" type="number" min={1} max={120} value={editRpmLimit} onChange={(e) => setEditRpmLimit(Math.max(1, Math.min(120, Number(e.target.value) || 10)))} />
+                                    </div>
+                                </div>
+                                <p className="huabu-mcp-edit-tip">保存后立即生效，原密钥内容不变，无需去 Trae、WorkBuddy、Cursor 等工具里重新粘贴配置。</p>
+                                <div className="mt-4 flex items-center justify-end gap-2">
+                                    <ShadcnButton variant="outline" size="sm" disabled={updateMutation.isPending} onClick={() => setEditingToken(null)}>
+                                        取消
+                                    </ShadcnButton>
+                                    <ShadcnButton variant="primary" size="sm" loading={updateMutation.isPending} onClick={handleSaveEdit}>
+                                        保存修改
+                                    </ShadcnButton>
                                 </div>
                             </div>
-                            <p className="huabu-mcp-edit-tip">保存后立即生效，原密钥内容不变，无需去 Trae、WorkBuddy、Cursor 等工具里重新粘贴配置。</p>
-                        </div>
-                    ) : null}
-                </AppModal>
+                        ) : null}
+                    </ShadcnDialogContent>
+                </ShadcnDialog>
+
+                {/* 防误操作二次确认：吊销密钥不可恢复 */}
+                <ShadcnDialog
+                    open={Boolean(revokingToken)}
+                    onOpenChange={(nextOpen) => {
+                        if (!nextOpen && !revokeMutation.isPending) setRevokingToken(null);
+                    }}
+                >
+                    <ShadcnDialogContent className="max-w-md">
+                        <ShadcnDialogTitle className="text-base font-semibold">确认吊销该 MCP 密钥？</ShadcnDialogTitle>
+                        {revokingToken ? (
+                            <div className="mt-3 space-y-4">
+                                <p className="text-sm leading-relaxed text-[var(--user-ink-muted)]">
+                                    确定吊销「<strong className="text-[var(--user-ink)]">{revokingToken.name}</strong>」（前缀 <code className="font-mono text-xs">{formatMCPTokenPrefix(revokingToken.tokenPrefix)}</code>）吗？吊销后已绑定的外部 AI
+                                    客户端将立即断开连接，且无法恢复。
+                                </p>
+                                <div className="flex items-center justify-end gap-2">
+                                    <ShadcnButton variant="outline" size="sm" disabled={revokeMutation.isPending} onClick={() => setRevokingToken(null)}>
+                                        取消
+                                    </ShadcnButton>
+                                    <ShadcnButton variant="destructive" size="sm" loading={revokeMutation.isPending} onClick={() => revokeMutation.mutate(revokingToken.id)}>
+                                        确认吊销
+                                    </ShadcnButton>
+                                </div>
+                            </div>
+                        ) : null}
+                    </ShadcnDialogContent>
+                </ShadcnDialog>
             </div>
         </WorkspacePage>
     );

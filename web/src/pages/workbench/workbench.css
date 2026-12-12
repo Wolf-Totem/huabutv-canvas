@@ -92,7 +92,7 @@
     height: 16px;
     stroke-width: 1.75;
 }
-.wb-text-action.ant-btn {
+.wb-text-action {
     gap: var(--space-1);
     padding-inline: var(--space-2);
     color: var(--wb-ink-2);
@@ -1093,12 +1093,12 @@
     display: inline-flex;
     flex: 0 0 auto;
 }
-.wb-submit.ant-btn {
+.wb-submit {
     flex: 0 0 auto;
     min-width: 148px;
     white-space: nowrap;
 }
-.wb-submit.ant-btn > svg {
+.wb-submit > svg {
     width: var(--button-icon-size);
     height: var(--button-icon-size);
     stroke-width: var(--button-icon-stroke);
@@ -1404,8 +1404,28 @@
     font-size: var(--fs-label);
     font-variant-numeric: tabular-nums;
 }
-.wb-tile-state .ant-btn {
+.wb-tile-state button {
     margin-top: 4px;
+}
+.wb-tile-open {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.wb-tile-open:focus-visible {
+    outline: 2px solid var(--jm-ring);
+    outline-offset: -2px;
+}
+@media (hover: none), (pointer: coarse) {
+    .wb-tile-actions,
+    .wb-batch-actions,
+    .wb-ref-remove {
+        opacity: 1;
+    }
 }
 .wb-tile-error {
     display: -webkit-box;
@@ -1961,7 +1981,7 @@
     padding: var(--space-4) var(--space-5) var(--space-5);
     border-top: 1px solid var(--wb-line);
 }
-.wb-viewer-actions > .ant-btn {
+.wb-viewer-actions > button {
     width: 100%;
 }
 .wb-viewer-secondary {
@@ -1969,10 +1989,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
 }
-.wb-viewer-secondary > .ant-btn {
+.wb-viewer-secondary > button {
     min-width: 0;
 }
-.wb-viewer-secondary > .ant-btn:last-child:nth-child(odd) {
+.wb-viewer-secondary > button:last-child:nth-child(odd) {
     grid-column: 1 / -1;
 }
 
