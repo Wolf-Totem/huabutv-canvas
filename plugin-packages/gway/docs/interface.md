@@ -1,12 +1,12 @@
 # 请求与响应
 
 - `gway-chat` 使用 Chat Completions（`/v1/chat/completions`），传入消息历史，读取回答、推理内容和 usage。流式对话由宿主的 Chat Completions SSE 处理器读取，Agent 工具调用使用同一协议。
-- 创无界 Responses 协议（`gway-responses`）使用 OpenAI Responses 接口（`POST /v1/responses`），默认服务地址 `https://api.chuangwujie.com`，将非 system 消息映射为 `input`（`input_text`/`input_image`）、系统指令映射为 `instructions`，并支持 `reasoning`、`tools`、`previous_response_id`、Agent 工具调用与多模态输入。[创无界 Responses 介绍](https://docs.chuangwujie.com/openai/responses-intro)
-- 创无界图片协议（`gway-image`）每个任务生成一张图片。文生图向 `/v1/images/generations` 提交 JSON，图生图向 `/v1/images/edits` 提交 JSON，按参考顺序填入 `images[].image_url`。两者的请求体均包含 `async: true`、`response_format: "url"` 和 `n: 1`。参考图使用公网 HTTPS 地址，传入单独的蒙版会收到明确提示。获取任务 ID 后在原创建路径追加 `/{id}` 查询，从 `data[].url` 读取图片。[图片参数说明](https://docs.chuangwujie.com/image-api/endpoints/validation-rules)
-- 创无界视频协议（`gway-video`）通过 `POST /v1/videos` 创建生成任务。画布的时长转为正整数 `seconds`，画幅转为 `aspect_ratio`，清晰度转为小写 `resolution`。图片、视频、音频按各自的素材顺序放入 `references[]`，每项包含 `type`、`role`、`source`。普通参考的角色为 `reference`，支持首尾帧的模型可使用 `first_frame`、`last_frame`。仅在模型支持时使用续写和显式的 seed、fps、generate_audio、watermark 选项。[视频参数说明](https://docs.chuangwujie.com/video-api/integration/validation-rules)
-- 视频生成按原任务 ID 查询 `GET /v1/videos/{id}`，完成时优先读取 `video_url` 并保留签名参数。完成状态暂缺结果地址时继续轮询，失败时读取 `error.message`。旧渠道已有的专用视频编辑操作（如局部重绘）沿用 `/v1/video/edits` 的独立映射，只适用于明确提供该接口的渠道。[查询任务与获取视频](https://docs.chuangwujie.com/video-api/integration/query-results)
+- 创无界 Responses 协议（`gway-responses`）使用 OpenAI Responses 接口（`POST /v1/responses`），默认服务地址 `https://api.6606.ai`，将非 system 消息映射为 `input`（`input_text`/`input_image`）、系统指令映射为 `instructions`，并支持 `reasoning`、`tools`、`previous_response_id`、Agent 工具调用与多模态输入。[创无界 Responses 介绍](https://docs.6606.ai/openai/responses-intro)
+- 创无界图片协议（`gway-image`）每个任务生成一张图片。文生图向 `/v1/images/generations` 提交 JSON，图生图向 `/v1/images/edits` 提交 JSON，按参考顺序填入 `images[].image_url`。两者的请求体均包含 `async: true`、`response_format: "url"` 和 `n: 1`。参考图使用公网 HTTPS 地址，传入单独的蒙版会收到明确提示。获取任务 ID 后在原创建路径追加 `/{id}` 查询，从 `data[].url` 读取图片。[图片参数说明](https://docs.6606.ai/image-api/endpoints/validation-rules)
+- 创无界视频协议（`gway-video`）通过 `POST /v1/videos` 创建生成任务。画布的时长转为正整数 `seconds`，画幅转为 `aspect_ratio`，清晰度转为小写 `resolution`。图片、视频、音频按各自的素材顺序放入 `references[]`，每项包含 `type`、`role`、`source`。普通参考的角色为 `reference`，支持首尾帧的模型可使用 `first_frame`、`last_frame`。仅在模型支持时使用续写和显式的 seed、fps、generate_audio、watermark 选项。[视频参数说明](https://docs.6606.ai/video-api/integration/validation-rules)
+- 视频生成按原任务 ID 查询 `GET /v1/videos/{id}`，完成时优先读取 `video_url` 并保留签名参数。完成状态暂缺结果地址时继续轮询，失败时读取 `error.message`。旧渠道已有的专用视频编辑操作（如局部重绘）沿用 `/v1/video/edits` 的独立映射，只适用于明确提供该接口的渠道。[查询任务与获取视频](https://docs.6606.ai/video-api/integration/query-results)
 
-直连创无界时，创建与查询使用同一服务地址 `https://api.chuangwujie.com` 和同一 API Key。[创无界 Responses](https://docs.chuangwujie.com/openai/responses-intro) · [创无界图片快速开始](https://docs.chuangwujie.com/image-api/endpoints/quickstart) · [创无界视频快速开始](https://docs.chuangwujie.com/video-api/integration/quickstart)。
+直连创无界时，创建与查询使用同一服务地址 `https://api.6606.ai` 和同一 API Key。[创无界 Responses](https://docs.6606.ai/openai/responses-intro) · [创无界图片快速开始](https://docs.6606.ai/image-api/endpoints/quickstart) · [创无界视频快速开始](https://docs.6606.ai/video-api/integration/quickstart)。
 
 <!-- YINGCE_MANIFEST_CONTRACT_START -->
 ## Manifest 完整接口定义
@@ -17,10 +17,10 @@
 {
   "apiVersion": "yingce.plugin/v2",
   "id": "gway",
-  "name": "新极途",
+  "name": "6606 创无界",
   "version": "1.2.0",
-  "author": "画布 APP",
-  "description": "提供新极途文本协议、创无界 Responses LLM 协议、创无界图片协议和创无界视频协议。",
+  "author": "6606.ai",
+  "description": "提供 6606 创无界文本（Chat / Responses）、图片与视频全模态官方接口协议。",
   "documentation": "<当前插件的完整 documentation，由 README.md 与 docs/interface.md 拼接而成；为避免 JSON 递归，此处不重复展开正文。>",
   "permissions": [
     "generation.run",
@@ -40,7 +40,7 @@
     "providers": [
       {
         "id": "gway-chat",
-        "label": "新极途 · 文本",
+        "label": "6606 创无界 · 文本",
         "capabilities": [
           "text"
         ],
@@ -51,7 +51,7 @@
           "creation",
           "agent"
         ],
-        "baseUrl": "https://ai.gway.dev",
+        "baseUrl": "https://api.6606.ai",
         "requiresPublicMediaUrls": false,
         "auth": {
           "type": "bearer",
@@ -277,7 +277,7 @@
       },
       {
         "id": "gway-responses",
-        "label": "创无界 · Responses",
+        "label": "6606 创无界 · Responses",
         "capabilities": [
           "text"
         ],
@@ -288,7 +288,7 @@
           "creation",
           "agent"
         ],
-        "baseUrl": "https://api.chuangwujie.com",
+        "baseUrl": "https://api.6606.ai",
         "requiresPublicMediaUrls": false,
         "auth": {
           "type": "bearer",
@@ -599,7 +599,7 @@
       },
       {
         "id": "gway-image",
-        "label": "创无界图片协议",
+        "label": "6606 创无界 · 图片",
         "capabilities": [
           "image"
         ],
@@ -610,7 +610,7 @@
           "creation",
           "agent"
         ],
-        "baseUrl": "https://api.chuangwujie.com",
+        "baseUrl": "https://api.6606.ai",
         "requiresPublicMediaUrls": true,
         "auth": {
           "type": "bearer",
@@ -945,7 +945,7 @@
       },
       {
         "id": "gway-video",
-        "label": "创无界视频协议",
+        "label": "6606 创无界 · 视频",
         "capabilities": [
           "video"
         ],
@@ -956,7 +956,7 @@
           "creation",
           "agent"
         ],
-        "baseUrl": "https://api.chuangwujie.com",
+        "baseUrl": "https://api.6606.ai",
         "requiresPublicMediaUrls": true,
         "auth": {
           "type": "bearer",

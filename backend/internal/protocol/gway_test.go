@@ -23,10 +23,10 @@ func TestGwayProviderCatalog(t *testing.T) {
 		got[p.ID] = entry{p.Label, p.BaseURL}
 	}
 	want := map[string]entry{
-		"gway-chat":      {"新极途 · 文本", "https://ai.gway.dev"},
-		"gway-responses": {"创无界 · Responses", "https://api.chuangwujie.com"},
-		"gway-image":     {"创无界图片协议", "https://api.chuangwujie.com"},
-		"gway-video":     {"创无界视频协议", "https://api.chuangwujie.com"},
+		"gway-chat":      {"6606 创无界 · 文本", "https://api.6606.ai"},
+		"gway-responses": {"6606 创无界 · Responses", "https://api.6606.ai"},
+		"gway-image":     {"6606 创无界 · 图片", "https://api.6606.ai"},
+		"gway-video":     {"6606 创无界 · 视频", "https://api.6606.ai"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("provider catalog = %#v, want %#v", got, want)

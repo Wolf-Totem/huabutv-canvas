@@ -63,8 +63,8 @@ func TestOfficialTextMultimodalCompatibleProfiles(t *testing.T) {
 			})
 		}
 	}
-	if count != 26 {
-		t.Fatalf("compatible text profiles covered = %d, want 26 (Azure covered separately)", count)
+	if count != 7 {
+		t.Fatalf("compatible text profiles covered = %d, want 7", count)
 	}
 	if customCount != 1 {
 		t.Fatalf("custom gway text profiles covered = %d, want 1", customCount)
@@ -72,20 +72,6 @@ func TestOfficialTextMultimodalCompatibleProfiles(t *testing.T) {
 }
 
 func TestOfficialTextMultimodalNativeOptions(t *testing.T) {
-	t.Run("azure-image-detail", func(t *testing.T) {
-		a := officialPackageAdapter(t, "azure-openai.yingce-plugin", "azure-openai")
-		r := GenerationRequest{Capability: CapabilityText, Model: "vision", Messages: []Message{{Role: "user", Content: []any{map[string]any{"type": "image_url", "image_url": map[string]any{"url": "https://example.test/p.png", "detail": "low"}}}}}}
-		s, err := a.BuildCreate(context.Background(), RequestContext{Request: r})
-		if err != nil {
-			t.Fatal(err)
-		}
-		b := manifestTestBody(t, s)
-		messages := b["messages"].([]any)
-		parts := messages[0].(map[string]any)["content"].([]any)
-		if parts[0].(map[string]any)["image_url"].(map[string]any)["detail"] != "low" {
-			t.Fatalf("image detail lost: %#v", b)
-		}
-	})
 	t.Run("claude-cache-and-opaque", func(t *testing.T) {
 		a := officialPackageAdapter(t, "anthropic-messages.yingce-plugin", "claude-api")
 		blocks := []any{map[string]any{"type": "text", "text": "context", "cache_control": map[string]any{"type": "ephemeral"}}, map[string]any{"type": "image", "source": map[string]any{"type": "base64", "media_type": "image/png", "data": "QUJD"}, "cache_control": map[string]any{"type": "ephemeral"}}, map[string]any{"type": "tool_result", "tool_use_id": "call-1", "content": "opaque"}}

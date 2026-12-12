@@ -11,7 +11,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"unicode/utf8"
 
 	"huabutv/backend/internal/model"
 	"huabutv/backend/internal/production"
@@ -68,27 +67,10 @@ func TestProviderDramaReferenceOfficialPayloads(t *testing.T) {
 		{protocol: "volcengine-ark-seedance-25", model: "doubao-seedance-2-5-260628"},
 		{protocol: "newapi-channel-1", first: true},
 		{protocol: "xai-video", model: "grok-imagine-video"},
-		{protocol: "agnes-video", model: "agnes-video-2.5"},
-		{protocol: "km-kemei-video"},
-		{protocol: "dashscope-minimax-video", model: "MiniMax/MiniMax-H3", resolution: "768P"},
 		{protocol: "minimax-video", model: "MiniMax-H3"},
-		{protocol: "metaso-h3", model: "MiniMax-H3"},
 		{protocol: "volcengine-jimeng-video"},
-		{protocol: "wenew-h3-video", model: "h3_video", resolution: "768p"},
 		{protocol: "dashscope-wan3-video", model: "wan3.0-video-prime"},
 		{protocol: "dashscope-wan-video"},
-		{protocol: "rolldek-wan-video"},
-		{protocol: "lxmone-wan-videos"},
-		{protocol: "lxmone-wan-channel-s"},
-		{protocol: "lxmone-seedance-videos"},
-		{protocol: "lxmone-h3-max-videos"},
-		{protocol: "lxmone-sd-videos"},
-		{protocol: "lxmone-grok-videos"},
-		{protocol: "lxmone-h3-workflow"},
-		{protocol: "seedance-videos-compatible"},
-		{protocol: "manchuang-seedance", model: "seedance2.0-mini（极速特价）", seconds: "15"},
-		{protocol: "maxforai-videos", prefix: "@image"},
-		{protocol: "maxforai-video-generations", prefix: "@image"},
 	} {
 		t.Run(test.protocol, func(t *testing.T) {
 			images := []providerMedia{{ID: "hero", URL: "https://media.example/hero.png"}, {ID: "scene", URL: "https://media.example/scene.png"}}
@@ -167,7 +149,6 @@ func TestProviderDramaReferenceReportedWireRequests(t *testing.T) {
 		protocol, model, prefix string
 		count                   int
 	}{
-		{"autodl-comfyui", "minimax_h3_zm_u30", "@图片", 5},
 		{"newapi", "seedance-2-5-flash-request-line-n", "参考图", 9},
 	} {
 		t.Run(test.protocol, func(t *testing.T) {
@@ -292,26 +273,6 @@ func TestProviderDramaReferenceDuplicateURLsRequireEveryBoundImage(t *testing.T)
 	}
 }
 
-func TestProviderDramaReferenceMini1UsesUploadedIDsAndProviderTokens(t *testing.T) {
-	input := dramaReferenceProviderInput("seedance-mini1", []providerMedia{{ID: "hero", URL: "https://media.example/hero.png"}}, dramaReferenceBinding{"参考图2", "hero"})
-	input.Prompt = "参考图2：人物\n@参考图2起身。"
-	request := protocolRequestFromInput(input)
-	request.Images[0].Metadata[protocol.MediaUploadIDKey] = "https://upload.example/hero-id.png"
-	spec := buildDramaReferenceSpec(t, input, request)
-	if err := compileDramaReferenceRequest(input, request, &spec, input.Config.InterfaceType); err != nil {
-		t.Fatal(err)
-	}
-	body := spec.Body.(map[string]any)
-	if body["prompt"] != "@Image1：人物\n@Image1起身。" || body["reference_images"].([]any)[0] != "https://upload.example/hero-id.png" {
-		t.Fatalf("uploaded ID/token mapping = %+v", body)
-	}
-	input.VideoCapability = &VideoCapabilityConfig{References: VideoReferenceConfig{PromptMaxChars: utf8.RuneCountInString(input.Prompt)}}
-	spec = buildDramaReferenceSpec(t, input, request)
-	if err := compileDramaReferenceRequest(input, request, &spec, input.Config.InterfaceType); err == nil || !strings.Contains(err.Error(), "最多") {
-		t.Fatalf("provider token expansion must obey prompt limit: %v", err)
-	}
-}
-
 func TestProviderDramaReferenceLegacySeedanceCountsActualFrameArray(t *testing.T) {
 	for _, first := range []bool{false, true} {
 		input := dramaReferenceProviderInput("legacy", []providerMedia{{ID: "hero", URL: "https://media.example/hero.png"}}, dramaReferenceBinding{"参考图2", "hero"})
@@ -350,7 +311,7 @@ func TestProviderDramaReferenceMissingOrUnknownLayoutRejectsBeforeCreate(t *test
 	if _, err := runVideoTaskForTest(context.Background(), input); err == nil || !strings.Contains(err.Error(), "最多发送 1 张") {
 		t.Fatalf("standard single-image mode must reject extra images: %v", err)
 	}
-	input.Config.InterfaceType = "seedance-mini1"
+	input.Config.InterfaceType = "newapi-channel-2"
 	input.ReferenceImages = input.ReferenceImages[:1]
 	if _, err := runVideoTaskForTest(context.Background(), input); err == nil || !strings.Contains(err.Error(), "参考图2 没有") {
 		t.Fatalf("missing input must fail before media upload: %v", err)
@@ -426,56 +387,6 @@ func TestProviderDramaReferenceHTTPPayloadUsesCompiledPrompt(t *testing.T) {
 	}
 	if input.Prompt != "参考图1：人物\n参考图2：场景\n\n@参考图1走入参考图 2。" {
 		t.Fatal("provider compilation mutated stored editing prompt")
-	}
-}
-
-func TestProviderDramaReferenceWANUploadPreservesExplicitMediaToken(t *testing.T) {
-	t.Setenv("CANVAS_ALLOWED_PRIVATE_UPSTREAM_HOSTS", "127.0.0.1")
-	var captured map[string]any
-	uploads := []string{}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		switch r.Method + " " + r.URL.Path {
-		case "POST /api/portal/media":
-			if err := r.ParseMultipartForm(1 << 20); err != nil {
-				t.Error(err)
-				w.WriteHeader(http.StatusBadRequest)
-				return
-			}
-			defer r.MultipartForm.RemoveAll()
-			kind := r.FormValue("kind")
-			uploads = append(uploads, kind)
-			_, _ = fmt.Fprintf(w, `{"id":%q}`, "uploaded-"+kind)
-		case "POST /api/portal/jobs":
-			if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
-				t.Error(err)
-			}
-			_, _ = w.Write([]byte(`{"id":"wan-job","wait":{"phase":"queued","label":"候车"}}`))
-		default:
-			t.Errorf("unexpected WAN request %s %s", r.Method, r.URL.Path)
-			http.NotFound(w, r)
-		}
-	}))
-	defer server.Close()
-	input := dramaReferenceProviderInput("coolhs-wan3-relay", []providerMedia{{ID: "cast:hero", Name: "参考图2", DataURL: testReferenceImageDataURL}}, dramaReferenceBinding{"参考图2", "cast:hero"})
-	input.Prompt = "参考图2：人物\n@参考图2起身。"
-	input.Config.BaseURL = server.URL
-	input.ReferenceVideos = []providerMedia{{ID: "video", DataURL: "data:video/mp4;base64,dmlkZW8="}}
-	input.ReferenceAudios = []providerMedia{{ID: "audio", DataURL: "data:audio/mpeg;base64,YXVkaW8="}}
-	_, err := runVideoTaskForTest(context.Background(), input)
-	if pending, ok := err.(providerStatePendingError); !ok || !pending.Detached || pending.TaskID != "wan-job" {
-		t.Fatalf("WAN should submit once then wait for its original task: %v", err)
-	}
-	if !reflect.DeepEqual(uploads, []string{"image", "video", "audio"}) {
-		t.Fatalf("media upload must not repeat for inputs: %v", uploads)
-	}
-	if captured["prompt"] != "参考图2：人物\n参考图2起身。" {
-		t.Fatalf("explicit media token must survive positional compaction: %+v", captured)
-	}
-	media := captured["media"].([]any)
-	image := media[0].(map[string]any)
-	if image["id"] != "uploaded-image" || image["token"] != "参考图2" || image["role"] != "ref" || len(media) != 3 {
-		t.Fatalf("actual uploaded media binding = %+v", media)
 	}
 }
 
@@ -631,11 +542,6 @@ func TestDramaReferencePreviewUsesWorkflowAndOperationContract(t *testing.T) {
 		previous                           *model.DramaSegment
 		capacity                           int
 	}{
-		{"autodl-comfyui", "minimax_h3_zm_u30", "参考图7入画", "", nil, 9},
-		{"autodl-comfyui", "minimax_h3_z0902", "参考图7入画", "参考图7（asset-7）", nil, 6},
-		{"autodl-comfyui", "minimax_h3_lightx2v_no_pic", "参考图1入画", "minimax_h3_lightx2v_no_pic", nil, 0},
-		{"autodl-comfyui", "unknown-workflow", "参考图1入画", "unknown-workflow", nil, 0},
-		{"autodl-comfyui", "unknown-workflow", "人物入画", "unknown-workflow", nil, 0},
 		{"newapi", "video", "参考图7入画", "", nil, 9},
 		{"newapi", "video", "参考图1入画", "未附图", &model.DramaSegment{}, 0},
 	} {

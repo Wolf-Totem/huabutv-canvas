@@ -10,7 +10,7 @@ import (
 
 // Test installed artifacts across native request/response boundaries.
 func TestNativeTextVendorProfiles(t *testing.T) {
-	for _, id := range []string{"aws-bedrock-converse", "dashscope-qwen-native", "cohere-chat-v2", "minimax-text-native", "azure-openai"} {
+	for _, id := range []string{"dashscope-qwen-native", "minimax-text-native"} {
 		t.Run(id, func(t *testing.T) {
 			a := officialPackageAdapter(t, id+".yingce-plugin", id)
 			r := GenerationRequest{Capability: CapabilityText, Model: "test-model", Instructions: "be concise", Prompt: "inspect", Extra: map[string]any{"max_tokens": 128}, ProviderOptions: map[string]map[string]any{id: {"temperature": 0.25, "top_p": 0.8}}}
@@ -107,48 +107,7 @@ func TestNativeTextVendorProfiles(t *testing.T) {
 	}
 }
 
-func TestNativeTextInvokeModelRequiresExactBody(t *testing.T) {
-	a := officialPackageAdapter(t, "aws-bedrock-invoke-model.yingce-plugin", "aws-bedrock-invoke-model")
-	r := GenerationRequest{Capability: CapabilityText, Model: "opaque", Prompt: "do not inject"}
-	if _, err := a.BuildCreate(context.Background(), RequestContext{Request: r}); err == nil {
-		t.Fatal("InvokeModel accepted missing model-specific body")
-	}
-	for _, key := range []string{"body", "extra_body"} {
-		body := map[string]any{"inputText": "explicit", "textGenerationConfig": map[string]any{"maxTokenCount": float64(32)}}
-		r.ProviderOptions = map[string]map[string]any{"aws-bedrock-invoke-model": {key: body}}
-		spec, err := a.BuildCreate(context.Background(), RequestContext{Request: r})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := manifestTestBody(t, spec); !reflect.DeepEqual(got, body) {
-			t.Fatalf("InvokeModel injected generic fields: %#v", got)
-		}
-	}
-	parsed, err := a.ParseCreate(context.Background(), []byte(`{"results":[{"outputText":"opaque answer"}],"inputTextTokenCount":1}`))
-	if err != nil || parsed.Result == nil || parsed.Result.Text != "opaque answer" {
-		t.Fatalf("InvokeModel response: %#v %v", parsed, err)
-	}
-}
-
-func TestNativeTextConverseMediaAndMiniMaxErrors(t *testing.T) {
-	a := officialPackageAdapter(t, "aws-bedrock-converse.yingce-plugin", "aws-bedrock-converse")
-	for _, media := range []MediaReference{{Kind: "image", DataURL: "data:image/png;base64,QUJD"}, {Kind: "audio", DataURL: "data:audio/wav;base64,QUJD"}, {Kind: "video", DataURL: "data:video/mp4;base64,QUJD"}} {
-		r := GenerationRequest{Capability: CapabilityText, Model: "test", Prompt: "inspect", Inputs: []MediaReference{media}}
-		spec, err := a.BuildCreate(context.Background(), RequestContext{Request: r})
-		if err != nil {
-			t.Fatal(err)
-		}
-		encoded, _ := json.Marshal(spec.Body)
-		if !strings.Contains(string(encoded), `"bytes":"QUJD"`) {
-			t.Fatalf("inline bytes missing: %s", encoded)
-		}
-		media.DataURL = ""
-		media.URL = "https://example.test/file"
-		r.Inputs = []MediaReference{media}
-		if _, err := a.BuildCreate(context.Background(), RequestContext{Request: r}); err == nil {
-			t.Fatal("Converse accepted HTTP media without bytes")
-		}
-	}
+func TestNativeTextMiniMaxErrors(t *testing.T) {
 	m := officialPackageAdapter(t, "minimax-text-native.yingce-plugin", "minimax-text-native")
 	parsed, err := m.ParseCreate(context.Background(), []byte(`{"base_resp":{"status_code":2013,"status_msg":"invalid parameter"}}`))
 	if err == nil && parsed.Status != StatusFailed {

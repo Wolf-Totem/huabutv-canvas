@@ -75,7 +75,7 @@ func TestProviderResultDownloadRedirects(t *testing.T) {
 
 func TestVideoOrderResumesOriginalContentAfterRetryAfter(t *testing.T) {
 	allowLoopbackProviderTest(t)
-	adapter := loadOfficialProtocolAdapterForTest(t, "video-order-v1.yingce-plugin")
+	adapter := loadOfficialProtocolAdapterForTest(t, "openai-videos.yingce-plugin")
 	var pollCalls, downloadCalls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if request.Method != http.MethodGet || request.Header.Get("Authorization") != "Bearer fixture-token" {

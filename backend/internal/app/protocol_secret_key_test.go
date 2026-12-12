@@ -21,7 +21,6 @@ func TestChannelModelContractRequiresSecretKeyFromDeclaredAuth(t *testing.T) {
 		{"volcengine-jimeng-video", "video", true},
 		{"tencent-hunyuan-image", "image", true},
 		{"tencent-hunyuan-video", "video", true},
-		{"aws-bedrock-converse", "text", true},
 		{"deepseek-chat", "text", false},
 	} {
 		req := ChannelModelRequest{ModelKey: "model-a", Capability: test.capability, Protocol: test.protocol}

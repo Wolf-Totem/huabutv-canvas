@@ -89,24 +89,3 @@ func TestOpenAIVideoReferenceModes(t *testing.T) {
 		}
 	}
 }
-
-func TestAutoDLU30UsesOrderedImageAndAudioSlots(t *testing.T) {
-	adapter := officialPackageAdapter(t, "autodl-comfyui.yingce-plugin", "autodl-comfyui")
-	request := GenerationRequest{
-		Model: "minimax_h3_zm_u30", Prompt: "参考图1", Operation: "image_to_video",
-		Images: []MediaReference{{ID: "subject", Role: "reference_image", URL: "subject.png", Order: 2}, {ID: "frame", Role: "first_frame", URL: "frame.png", Order: 1}},
-		Audios: []MediaReference{{URL: "voice.mp3"}},
-	}
-	spec, err := adapter.BuildCreate(context.Background(), RequestContext{Request: request})
-	if err != nil {
-		t.Fatal(err)
-	}
-	body := spec.Body.(map[string]any)
-	if body["ref_image_0"] != "frame.png" || body["ref_image_1"] != "subject.png" || body["ref_audio_0"] != "voice.mp3" {
-		t.Fatalf("U30 image/audio fields: %v", body)
-	}
-	prompt, err := adapter.Metadata().VideoReferences.Bind(request, &spec)
-	if err != nil || prompt.Tokens["subject"] != "@图片2" {
-		t.Fatalf("subject should occupy slot 2: %v, %v", prompt.Tokens, err)
-	}
-}

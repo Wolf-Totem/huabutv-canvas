@@ -17,7 +17,7 @@ import (
 )
 
 func TestVideoResultParserRequiresSameCompletedTask(t *testing.T) {
-	adapter := loadOfficialProtocolAdapterForTest(t, "seedance-videos-compatible.yingce-plugin")
+	adapter := loadOfficialProtocolAdapterForTest(t, "newapi-video-generations-v1.yingce-plugin")
 	poll := protocol.PollContext{TaskID: "original"}
 	for _, test := range []struct {
 		name, response, reparsedID string

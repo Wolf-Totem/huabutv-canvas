@@ -141,41 +141,6 @@ func TestPluginRuntimeRefreshesExistingOfficialPackageDocumentation(t *testing.T
 	t.Fatal("refreshed OpenAI Images plugin is missing")
 }
 
-func TestSeedanceUpgradeRetainsInstalledRelease(t *testing.T) {
-	const id = "seedance-videos-compatible"
-	const deployedDigest = "8d61bc8635c3becf7fdd59e38dd763e2ee160a2287f0bded4494135aeb626e4d"
-	for _, test := range []struct{ fixture, digest, status string }{
-		{"seedance-2.0.1", "1d875310d9ccffdbe7272a452761d3f5e268c3719cdff643298cc24146c5ac91", "disabled"},
-		{"seedance-2.0.1-v1.8.7.2", "a95060565059b023c3d0d413bb746bc777f2056b4cc3b7b2a14e953bdcc8baa3", "enabled"},
-	} {
-		t.Run(test.fixture, func(t *testing.T) {
-			dataDir := t.TempDir()
-			t.Setenv("CANVAS_OFFICIAL_PLUGIN_DIR", filepath.Join("testdata", test.fixture))
-			previous, err := newPluginRuntime(dataDir)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := previous.setEnabled(id, test.status == "enabled"); err != nil {
-				t.Fatal(err)
-			}
-			t.Setenv("CANVAS_OFFICIAL_PLUGIN_DIR", filepath.Join("..", "..", "..", "plugin-packages"))
-			for range 2 {
-				current, err := newPluginRuntime(dataDir)
-				if err != nil {
-					t.Fatal(err)
-				}
-				installed := current.plugins[id]
-				if installed.Status != test.status || installed.Metadata.Version != "2.0.2" || installed.SHA256 != deployedDigest {
-					t.Fatalf("installed %s@%s (%s), status %q", id, installed.Metadata.Version, installed.SHA256, installed.Status)
-				}
-				if _, err := current.verifiedRequestManifest(id, requestPackageVersion{Version: "2.0.1", SHA256: test.digest}, test.status == "enabled"); err != nil {
-					t.Fatalf("resolve original release: %v", err)
-				}
-			}
-		})
-	}
-}
-
 func TestBundledWorkflowPluginsControlAvailability(t *testing.T) {
 	center, err := newPluginRuntime(t.TempDir())
 	if err != nil {
@@ -218,40 +183,6 @@ func TestBundledProviderCatalogExposesUpstreamOperation(t *testing.T) {
 		return
 	}
 	t.Fatal("xAI bundled provider missing from administrator catalog")
-}
-
-func TestMidjourneyProviderCatalogExposesDeclaredParameters(t *testing.T) {
-	center, err := newPluginRuntime(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	catalog := (&Service{pluginRuntime: center}).PluginProviderCatalog(string(protocol.SurfaceAdminSystemChannel), string(protocol.CapabilityImage), false)
-	want := map[string]string{
-		"cangyuan-midjourney-v82": "providerOptions",
-		"kacang-midjourney":       "providerOptions",
-	}
-	for providerID, parameterName := range want {
-		var item *PluginProviderCatalogItem
-		for index := range catalog {
-			if catalog[index].ID == providerID {
-				item = &catalog[index]
-				break
-			}
-		}
-		if item == nil {
-			t.Fatalf("provider %q missing from administrator catalog", providerID)
-		}
-		found := false
-		for _, parameter := range item.Parameters {
-			if parameter.Name == parameterName && parameter.Mapping != "" {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Fatalf("provider %q parameters = %#v", providerID, item.Parameters)
-		}
-	}
 }
 
 func TestPluginRuntimeIsTheProtocolSourceOfTruth(t *testing.T) {
@@ -348,40 +279,6 @@ func TestPluginRuntimeRejectsPersistedUploadedPaymentProvider(t *testing.T) {
 		return
 	}
 	t.Fatal("persisted uploaded payment plugin was not retained as invalid")
-}
-
-func TestAutoDLPluginPackageLoadsAsOfficialRuntime(t *testing.T) {
-	center, err := newPluginRuntime(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	var plugin *PluginView
-	for _, item := range center.list() {
-		if item.Manifest.ID == "autodl-comfyui" {
-			copy := item
-			plugin = &copy
-			break
-		}
-	}
-	if plugin == nil || plugin.Status != "enabled" || plugin.Source != PluginOriginOfficial || plugin.Package != protocol.PluginPackageFormat {
-		t.Fatalf("official AutoDL plugin = %#v", plugin)
-	}
-	if !center.registrySnapshot().IsCapability("autodl-comfyui", protocol.CapabilityVideo) {
-		t.Fatal("AutoDL package provider was not registered")
-	}
-	catalog := (&Service{pluginRuntime: center}).PluginProviderCatalog(string(protocol.SurfaceAdminSystemChannel), string(protocol.CapabilityVideo), false)
-	var autoDL *PluginProviderCatalogItem
-	for index := range catalog {
-		if catalog[index].ID == "autodl-comfyui" {
-			autoDL = &catalog[index]
-		}
-		if catalog[index].ID == "autodl-comfyui-plugin" {
-			t.Fatal("legacy AutoDL provider ID leaked into administrator catalog")
-		}
-	}
-	if autoDL == nil || len(autoDL.Workflows) == 0 {
-		t.Fatalf("AutoDL administrator catalog = %#v", catalog)
-	}
 }
 
 func TestDeclarativeProtocolRuntimeExecutesCreatePollAndDownload(t *testing.T) {

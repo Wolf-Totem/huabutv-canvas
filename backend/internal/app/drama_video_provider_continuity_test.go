@@ -23,7 +23,6 @@ func TestDramaVideoProviderContinuity(t *testing.T) {
 	}{
 		{"kling-v4-official", "kling-4.0-flash", "720p", "first_frame", "", "@Image2"},
 		{"kling-v4-official", "kling-4.0", "720p", "first_frame", "", "@Image2"},
-		{"dashscope-minimax-video", "MiniMax/MiniMax-H3", "768P", "reference_image", "参考图1作为", "参考图2中的"},
 		{"dashscope-wan3-video", "wan3.0-video-prime", "720p", "reference_image", "参考图1作为", "参考图2中的"},
 		{"volcengine-ark-seedance-25", "doubao-seedance-2-5-260628", "720p", "reference_image", "参考图1作为", "参考图2中的"},
 	} {
@@ -112,21 +111,5 @@ func TestDramaVideoProviderContinuity(t *testing.T) {
 				t.Fatalf("Seedance must follow the actual tail image ratio: %v", spec.Body)
 			}
 		})
-	}
-
-	video := dramaVideoFixture()
-	video.Resolutions, video.DefaultResolution = []string{"768p横"}, "768p横"
-	setDramaVideoCapability(t, svc, fake, video)
-	if err := fake.db.Model(&model.ChannelModel{}).Where("id = ?", "drama-video").Updates(map[string]any{"protocol": "autodl-comfyui", "provider_model_key": "minimax_h3_z0902"}).Error; err != nil {
-		t.Fatal(err)
-	}
-	preview, refs, _, err := svc.prepareDramaSegment(settings, draft, segment, previous, cast)
-	if err == nil || !strings.Contains(preview.Warning, "不支持短剧尾帧续接") || len(refs) != 0 {
-		t.Fatalf("AutoDL should stop before dropping the tail: preview=%+v, refs=%v, err=%v", preview, refs, err)
-	}
-	settings.VideoContinuity = DramaContinuityParallel
-	preview, refs, _, err = svc.prepareDramaSegment(settings, draft, segment, previous, cast)
-	if err != nil || preview.Operation != "reference_to_video" || len(refs) != 1 {
-		t.Fatalf("AutoDL parallel path: preview=%+v, refs=%v, err=%v", preview, refs, err)
 	}
 }

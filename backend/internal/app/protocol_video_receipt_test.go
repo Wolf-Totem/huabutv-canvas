@@ -103,7 +103,7 @@ func TestProtocolCreateIDUsesDeclaredMeaningOfRequestID(t *testing.T) {
 		_, _ = w.Write([]byte(`{"code":0,"request_id":"upstream-id"}`))
 	}))
 	defer server.Close()
-	for _, tc := range []struct{ plugin, model, expected string }{{"fal-queue-video", "model", "upstream-id"}, {"kling-v4-official", "kling-4.0", ""}} {
+	for _, tc := range []struct{ plugin, model, expected string }{{"kling-v4-official", "kling-4.0", ""}} {
 		adapter := loadOfficialProtocolAdapterForTest(t, tc.plugin+".yingce-plugin")
 		input := canvasGenerationInput{Mode: "video", Prompt: "全景", Config: providerConfig{BaseURL: server.URL, APIKey: "test", Model: tc.model, InterfaceType: tc.plugin}}
 		request := protocolRequestFromInput(input)

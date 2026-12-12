@@ -29,9 +29,9 @@ func TestProtocolUpstreamCatalog(t *testing.T) {
 		{"volcengine-ark-seedream", "volcengine-ark-image", upstreamOfficial},
 		{"kling-v4-official", "kling-v4-official", upstreamOfficial},
 		{"kimi-chat", "kimi-chat", upstreamOfficial},
-		{"async-audio", "async-audio", upstreamRelay},
-		{"pika-via-fal", "pika-via-fal", upstreamRelay},
-		{"dashscope-minimax-video", "dashscope-minimax-video", upstreamRelay},
+		{"gway", "gway-video", upstreamOfficial},
+		{"sub2api", "sub2api-chat", upstreamOfficial},
+		{"newapi-chat", "newapi-chat", upstreamOfficial},
 	} {
 		if plugins[example.pluginID] != example.want || providers[example.providerID] != example.want || rows[example.providerID] != example.want {
 			t.Errorf("%s: plugin=%q catalog=%q workbench=%q, want %q", example.pluginID, plugins[example.pluginID], providers[example.providerID], rows[example.providerID], example.want)

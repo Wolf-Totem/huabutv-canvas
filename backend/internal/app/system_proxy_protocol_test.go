@@ -12,11 +12,10 @@ func TestSystemProxyDeclaredPostPathsFollowInstalledPlugin(t *testing.T) {
 	s := &Service{}
 	tests := map[model.ChannelInterfaceType][]string{
 		"deepseek-chat":   {"/chat/completions"},
-		"a6api-chat":      {"/chat/completions"},
+		"sub2api-chat":    {"/chat/completions"},
+		"gway-chat":       {"/chat/completions"},
 		"openai-response": {"/responses"},
 		"claude-api":      {"/messages"},
-		// 系统代理不展开模板变量，Azure 的部署路径不会和浏览器的 /chat/completions 相等。
-		"azure-openai": {"/openai/deployments/{model}/chat/completions"},
 	}
 	for protocolID, want := range tests {
 		contract, err := s.ResolveSystemProxyContract(protocolID, "")
@@ -46,10 +45,9 @@ func TestApplySystemProxyAuthFollowsDeclaredAuth(t *testing.T) {
 		absent   string
 	}{
 		{"deepseek-chat", "Authorization", "Bearer api-key-value", ""},
-		{"azure-openai", "api-key", "api-key-value", "Authorization"},
+		{"sub2api-chat", "Authorization", "Bearer api-key-value", ""},
 		{"claude-api", "x-api-key", "api-key-value", "Authorization"},
 		{"gemini-generate-content", "x-goog-api-key", "api-key-value", "Authorization"},
-		{"ollama-chat", "", "", "Authorization"},
 		// GET /models 没有模型协议，继续沿用内置 Bearer。
 		{"", "Authorization", "Bearer api-key-value", ""},
 	}

@@ -10,7 +10,6 @@ import (
 var nativeTextProfiles = []struct{ name, provider string }{
 	{"google-gemini-generate-content", "gemini-generate-content"},
 	{"vertex-gemini", "vertex-gemini"},
-	{"ollama-chat", "ollama-chat"},
 }
 
 func nativeTextRequest(provider string) GenerationRequest {

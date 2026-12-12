@@ -71,7 +71,7 @@ func TestOfficialTextProvidersDeclareTextWireByPath(t *testing.T) {
 			}
 		}
 	}
-	for _, id := range []string{"chat-completion", "deepseek-chat", "kimi-chat", "openrouter-chat", "zhipu-glm-chat", "xai-grok-chat", "mistral-chat", "azure-openai", "a6api-chat"} {
+	for _, id := range []string{"chat-completion", "deepseek-chat", "kimi-chat", "zhipu-glm-chat", "xai-grok-chat", "newapi-chat", "sub2api-chat", "gway-chat"} {
 		if wires[id] != TextWireChatCompletion {
 			t.Errorf("%s text wire = %q, want chat-completion", id, wires[id])
 		}
@@ -85,7 +85,7 @@ func TestOfficialTextProvidersDeclareTextWireByPath(t *testing.T) {
 	if agentWires["deepseek-chat"] != TextWireChatCompletion {
 		t.Errorf("deepseek-chat agent wire = %q", agentWires["deepseek-chat"])
 	}
-	for _, id := range []string{"cohere-chat-v2", "ollama-chat", "minimax-text-native", "gemini-generate-content", "aws-bedrock-converse"} {
+	for _, id := range []string{"minimax-text-native", "gemini-generate-content", "sub2api-gemini"} {
 		if _, ok := wires[id]; !ok {
 			t.Errorf("official text provider %s is missing from the package catalog", id)
 			continue

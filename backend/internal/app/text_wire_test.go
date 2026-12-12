@@ -93,7 +93,7 @@ func TestDeclarativeTextThinkingFollowsDeclaredWire(t *testing.T) {
 			fmt.Fprint(w, `{"choices":[{"message":{"content":"hello"}}]}`)
 			return
 		}
-		fmt.Fprint(w, `{"message":{"content":[{"type":"text","text":"hello"}]}}`)
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"hello"}}],"base_resp":{"status_code":0}}`)
 	}))
 	defer server.Close()
 	ctx := withProtocolRegistry(context.Background(), loadOfficialFallbackRegistry())
@@ -114,9 +114,9 @@ func TestDeclarativeTextThinkingFollowsDeclaredWire(t *testing.T) {
 
 	if _, err := runTextTask(ctx, canvasGenerationInput{
 		Mode: "text", Prompt: "hello", TextOptions: canvasTextOptions{ThinkingLevel: "medium"},
-		Config: providerConfig{BaseURL: server.URL, APIKey: "test-key", Model: "command-a", InterfaceType: "cohere-chat-v2"},
+		Config: providerConfig{BaseURL: server.URL, APIKey: "test-key", Model: "MiniMax-Text-01", InterfaceType: "minimax-text-native"},
 	}); err != nil {
-		t.Fatalf("cohere-chat-v2 error = %v", err)
+		t.Fatalf("minimax-text-native error = %v", err)
 	}
 	if _, exists := body["reasoning_effort"]; exists {
 		t.Fatalf("plugin-defined wire must not receive chat thinking parameters: %#v", body)
