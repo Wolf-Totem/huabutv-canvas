@@ -15,6 +15,7 @@ Object.assign(globalThis, {
     HTMLFormElement: dom.HTMLFormElement,
     Element: dom.Element,
     Node: dom.Node,
+    NodeFilter: dom.NodeFilter,
     SVGElement: dom.SVGElement,
     ShadowRoot: dom.ShadowRoot,
     Event: dom.Event,
