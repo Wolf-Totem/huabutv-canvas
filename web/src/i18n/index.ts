@@ -155,13 +155,29 @@ void i18n.use(initReactI18next).init({
     interpolation: { escapeValue: false },
 });
 
+let localeSwitchSeq = 0;
+
 if (initialLocale !== DEFAULT_LOCALE) {
-    void ensureLocaleLoaded(initialLocale).then(() => i18n.changeLanguage(initialLocale));
+    const seq = ++localeSwitchSeq;
+    void ensureLocaleLoaded(initialLocale).then(() => {
+        if (seq !== localeSwitchSeq || useLocaleStore.getState().locale !== initialLocale) return;
+        void i18n.changeLanguage(initialLocale);
+    });
 }
 
 useLocaleStore.subscribe((state, previous) => {
     if (state.locale !== previous.locale) {
-        void ensureLocaleLoaded(state.locale).then(() => i18n.changeLanguage(state.locale));
+        const target = state.locale;
+        const seq = ++localeSwitchSeq;
+        // 已加载语言（含默认简体中文）同步立即生效，彻底避免异步迟到回调把当前语言盖回旧语言。
+        if (loadedLocales.has(target)) {
+            void i18n.changeLanguage(target);
+            return;
+        }
+        void ensureLocaleLoaded(target).then(() => {
+            if (seq !== localeSwitchSeq || useLocaleStore.getState().locale !== target) return;
+            void i18n.changeLanguage(target);
+        });
     }
 });
 

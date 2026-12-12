@@ -30,6 +30,7 @@ let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 let history: ReturnType<typeof useCreationSidebarHistory>;
 let newCount = 0;
+let homeCount = 0;
 let selected: string[] = [];
 const video: CreationConversation = { id: "video", title: "视频对话", updatedAt: "2026-11-10T01:00:00Z", messages: [{ id: "m1", role: "user", mode: "video", content: "镜头", createdAt: "2026-11-10T00:00:00Z" }] };
 const text: CreationConversation = { ...video, id: "text", title: "文本对话", updatedAt: "2026-11-10T00:00:00Z", messages: [{ ...video.messages[0], mode: "text" }] };
@@ -56,6 +57,10 @@ function Page({ ready, busy }: { ready: boolean; busy: boolean }) {
             setActiveId("new-id");
             return "new-id";
         },
+        onHome: () => {
+            homeCount++;
+            setActiveId("home-empty");
+        },
     });
     return (
         <>
@@ -71,6 +76,7 @@ function Page({ ready, busy }: { ready: boolean; busy: boolean }) {
             >
                 drawer
             </button>
+            <button onClick={() => navigate("/")}>home</button>
         </>
     );
 }
@@ -112,6 +118,7 @@ beforeEach(() => {
     setActiveUserScope("user-a");
     clearCreationConversationSnapshot();
     newCount = 0;
+    homeCount = 0;
     selected = [];
     load = async () => [text, video];
     host = document.createElement("div");
@@ -196,4 +203,12 @@ test("忙碌时拒绝切换，任务结束不自动执行旧请求", async () =>
     await renderPage("/?conversation=video", true, false);
     expect(selected).toEqual([]);
     expect(readCreationConversationNavigation("user-a")?.canSelect).toBe(true);
+});
+
+test("点开对话历史后再点创作首页能稳定回到空白首页", async () => {
+    await renderPage("/?conversation=video", true);
+    expect(host.querySelector("output")?.textContent).toBe("video|?conversation=video");
+    await act(async () => host.querySelectorAll<HTMLButtonElement>("button")[2].click());
+    expect(homeCount).toBe(1);
+    expect(host.querySelector("output")?.textContent).toBe("home-empty|");
 });

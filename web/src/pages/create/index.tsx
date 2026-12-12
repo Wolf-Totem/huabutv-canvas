@@ -179,7 +179,15 @@ export default function CreatePage() {
     const initialConversationSnapshot = userSessionHydrated ? readCreationConversationSnapshot<CreationConversation>(activeConversationScope) : null;
     const [conversations, setConversations] = useState<CreationConversation[]>(() => initialConversationSnapshot || []);
     const conversationsRef = useRef<CreationConversation[]>(initialConversationSnapshot || []);
-    const [activeId, setActiveId] = useState(() => initialConversationSnapshot?.[0]?.id || "");
+    const [activeId, setActiveId] = useState(() => {
+        if (!initialConversationSnapshot?.length) return "";
+        const hasRequestedConversation = typeof window !== "undefined" && Boolean(new URLSearchParams(window.location.search).get("conversation"));
+        if (!hasRequestedConversation) {
+            const empty = initialConversationSnapshot.find((item) => item.messages.length === 0);
+            if (empty) return empty.id;
+        }
+        return initialConversationSnapshot[0].id;
+    });
     const activeIdRef = useRef(activeId);
     const [hydrated, setHydrated] = useState(() => Boolean(initialConversationSnapshot?.length));
     const [conversationStorageReady, setConversationStorageReady] = useState(false);
@@ -451,7 +459,16 @@ export default function CreatePage() {
             conversationsRef.current = next;
             writeCreationConversationSnapshot(scope, next);
             setConversations(next);
-            setActiveId((current) => (next.some((item) => item.id === current) ? current : next[0].id));
+            setActiveId((current) => {
+                const requestedParam = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("conversation") : null;
+                if (requestedParam && next.some((item) => item.id === requestedParam)) return requestedParam;
+                if (next.some((item) => item.id === current)) return current;
+                if (!requestedParam) {
+                    const empty = next.find((item) => item.messages.length === 0);
+                    if (empty) return empty.id;
+                }
+                return next[0].id;
+            });
             setConversationScope(scope);
         };
         const session = new CreationHistorySync({
@@ -1464,6 +1481,33 @@ export default function CreatePage() {
         setHistoryOpen(false);
     };
 
+    const returnToCreationHome = () => {
+        if (busy || openingCanvas || !conversationStorageReady) return;
+        setAgentMode(false);
+        setHistoryOpen(false);
+        followLatestMessageRef.current = true;
+        const current = conversationsRef.current.find((item) => item.id === activeIdRef.current);
+        if (current && current.messages.length === 0) return;
+        const existingEmpty = conversationsRef.current.find((item) => item.messages.length === 0);
+        if (existingEmpty) {
+            activeIdRef.current = existingEmpty.id;
+            setActiveId(existingEmpty.id);
+            setPrompt("");
+            setAttachments([]);
+            setDraftReferences([]);
+            return;
+        }
+        const next = newConversation();
+        const updated = [next, ...conversationsRef.current];
+        conversationsRef.current = updated;
+        activeIdRef.current = next.id;
+        setConversations(updated);
+        setActiveId(next.id);
+        setPrompt("");
+        setAttachments([]);
+        setDraftReferences([]);
+    };
+
     const selectConversationRoute = useCreationConversationRoute({
         scope: activeConversationScope,
         ready: userSessionHydrated && hydrated && conversationStorageReady && conversationScope === activeConversationScope,
@@ -1475,6 +1519,7 @@ export default function CreatePage() {
             if (conversation) selectConversation(conversation);
         },
         onNew: startNewConversation,
+        onHome: returnToCreationHome,
     });
     const startNewConversationFromHistory = () => selectConversationRoute(startNewConversation());
     const selectConversationFromHistory = (conversation: CreationConversation) => {

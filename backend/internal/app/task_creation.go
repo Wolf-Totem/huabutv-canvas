@@ -1,6 +1,8 @@
 package app
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -35,6 +37,19 @@ func (s *Service) CreateTask(userID string, req CreateTaskRequest) (*model.Task,
 	}
 	if s.IsDraining() {
 		return nil, &AppError{Status: 503, Code: 503, Message: "服务正在维护，暂不接受新的生成任务", Retryable: true}
+	}
+	var personalIdemID string
+	if req.admission == nil && req.creationPrepare == nil {
+		if idemKey := strings.TrimSpace(req.IdempotencyKey); idemKey != "" {
+			if len(idemKey) > 160 {
+				return nil, BadAuthRequest("提交幂等键长度不能超过 160 个字符")
+			}
+			sum := sha256.Sum256([]byte("personal-task:" + userID + "\x00" + idemKey))
+			personalIdemID = hex.EncodeToString(sum[:16])
+			if saved, lookupErr := s.repo.TaskForUser(userID, personalIdemID); lookupErr == nil && saved != nil {
+				return taskForOutput(*saved), nil
+			}
+		}
 	}
 	prompt := strings.TrimSpace(req.Prompt)
 	taskType := strings.TrimSpace(req.Type)
@@ -203,6 +218,8 @@ func (s *Service) CreateTask(userID string, req CreateTaskRequest) (*model.Task,
 		task.AgentRunID = req.admission.AgentRunID
 		task.GenerationID = req.admission.GenerationID
 		task.ApprovalID = req.admission.ApprovalID
+	} else if personalIdemID != "" {
+		task.ID = personalIdemID
 	}
 	if routed != nil {
 		task.LogicalModelID = routed.LogicalModel.ID
@@ -272,8 +289,16 @@ func (s *Service) CreateTask(userID string, req CreateTaskRequest) (*model.Task,
 	task.InputJSON = string(inputJSON)
 	if billingOrder != nil {
 		task.BillingOrderID = billingOrder.ID
+		if personalIdemID != "" {
+			billingOrder.IdempotencyKey = "task:" + personalIdemID
+		}
 	}
 	err = s.createTaskWithinStorageQuota(&task, billingOrder, policy)
+	if err != nil && personalIdemID != "" {
+		if saved, lookupErr := s.repo.TaskForUser(userID, personalIdemID); lookupErr == nil && saved != nil {
+			return taskForOutput(*saved), nil
+		}
+	}
 	if errors.Is(err, repository.ErrActiveTaskLimit) {
 		return nil, BadAuthRequest(fmt.Sprintf("同时排队或运行的任务最多 %d 个，请等待已有任务完成", policy.Task.ActiveTaskLimit))
 	}

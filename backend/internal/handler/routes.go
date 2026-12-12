@@ -53,6 +53,9 @@ func registerTaskSubmissionRoutes(r *gin.RouterGroup, svc *service.Service) {
 		}
 		req.TraceID = TraceID(c)
 		req.RequestID = RequestID(c)
+		if strings.TrimSpace(req.IdempotencyKey) == "" {
+			req.IdempotencyKey = strings.TrimSpace(c.GetHeader("X-Idempotency-Key"))
+		}
 		if teamID := c.Param("teamId"); teamID != "" {
 			result, err := svc.TeamWorkspaceTask(user.ID, teamID, req, strings.HasSuffix(c.FullPath(), "/quote"))
 			if err != nil {

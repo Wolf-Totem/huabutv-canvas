@@ -12,6 +12,7 @@ export function useCreationConversationRoute({
     ids,
     onSelect,
     onNew,
+    onHome,
 }: {
     scope: string;
     ready: boolean;
@@ -20,13 +21,14 @@ export function useCreationConversationRoute({
     ids: readonly string[];
     onSelect: (id: string) => void;
     onNew: () => string;
+    onHome?: () => void;
 }) {
     const [params, setParams] = useSearchParams();
     const { key } = useLocation();
     const requested = params.get("conversation");
     const handled = useRef("");
-    const latest = useRef({ ids, onSelect, onNew });
-    latest.current = { ids, onSelect, onNew };
+    const latest = useRef({ ids, onSelect, onNew, onHome });
+    latest.current = { ids, onSelect, onNew, onHome };
     const selectRoute = (id: string) => {
         setParams(
             (current) => {
@@ -45,7 +47,18 @@ export function useCreationConversationRoute({
     useEffect(() => () => clearCreationConversationNavigation(scope), [scope]);
 
     useEffect(() => {
-        if (!ready || !requested) return;
+        if (!ready) return;
+        // 明确回到无 conversation 参数的首页路径（如点左侧「创作」或从其他页面切回 /）：
+        // 恢复到空白创作首页，避免一直卡在上一次点开的对话历史里回不去首页。
+        if (!requested) {
+            const homeIdentity = `${scope}:${key}:home`;
+            if (handled.current === homeIdentity) return;
+            handled.current = homeIdentity;
+            if (canSelect && latest.current.onHome) {
+                latest.current.onHome();
+            }
+            return;
+        }
         const identity = `${scope}:${key}:${requested}`;
         if (handled.current === identity) return;
         handled.current = identity;
