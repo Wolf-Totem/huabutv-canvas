@@ -1,5 +1,5 @@
 import { modelCapabilityConfigFor, referenceMediaLimitError } from "@/lib/model-capabilities";
-import { isSeedanceVideoConfig } from "@/lib/seedance-video";
+import { videoReferenceMinDurationError } from "@/lib/model-family";
 import { CanvasNodeType, type CanvasNodeData, type CanvasNodeMetadata, type CanvasVideoEditOperation } from "@/types/canvas";
 import { logicalModelIDForConfig, resolveModelChannel, selectableModelsByCapability, type AiConfig } from "@/stores/use-config-store";
 import { isCanvasNodeGenerating } from "./canvas-node-task-state";
@@ -50,10 +50,7 @@ export function videoReferenceSegmentError(config: AiConfig, durationMs: number)
     const references = modelCapabilityConfigFor(config, config.model).video?.references;
     const issue = references && !logicalModelIDForConfig(config) && referenceMediaLimitError("video", references, [durationMs]);
     if (issue) return `${issue}，请用「参考片段」选择较短的范围`;
-    if (isSeedanceVideoConfig(config) && durationMs < 2000) {
-        return "Seedance 参考视频单段至少 2 秒，请扩大截取范围";
-    }
-    return "";
+    return videoReferenceMinDurationError(config, durationMs, references);
 }
 
 export function videoRemakeInputIssue(metadata: CanvasNodeMetadata | undefined, imageCount: number, videoDurationsMs: readonly number[], config?: AiConfig): string {
@@ -67,7 +64,8 @@ export function videoRemakeInputIssue(metadata: CanvasNodeMetadata | undefined, 
             const issue = referenceMediaLimitError("video", references, videoDurationsMs);
             if (issue) return videoDurationsMs.length > references.maxVideos ? issue : `${issue}，请用「参考片段」缩短参考视频`;
         }
-        if (isSeedanceVideoConfig(config) && videoDurationsMs.some((duration) => duration > 0 && duration < 2000)) return "Seedance 参考视频单段至少 2 秒，请扩大截取范围";
+        const minDurationIssue = videoReferenceMinDurationError(config, videoDurationsMs, references);
+        if (minDurationIssue) return minDurationIssue;
     }
     return "";
 }

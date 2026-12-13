@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"huabutv/backend/internal/previspath"
 	"huabutv/backend/internal/repository"
 )
 
@@ -662,4 +663,4 @@ func cloudAgentPrevisFocalToFov(focalLength float64) float64 {
 	return 2 * math.Atan(36.0/(2*math.Max(1, focalLength))) * 180 / math.Pi
 }
 
-var cloudAgentPrevisPathSpeeds = map[string]float64{"slow": 0.7, "walk": 1.4, "run": 3.5}
+var cloudAgentPrevisPathSpeeds = previspath.Speeds

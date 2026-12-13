@@ -114,46 +114,89 @@ export const miniMaxAudioFormatOptions = [
 
 export const qwenAudioFormatOptions = openAIAudioFormatOptions.filter((item) => ["mp3", "wav", "opus"].includes(item.value));
 
+export type AudioOptionItem = { value: string; label: string };
+
+export type AudioProtocolProfile = {
+    voiceOptions: AudioOptionItem[];
+    formatOptions: AudioOptionItem[];
+    fixedVoiceLabel?: string;
+    normalizeVoice: (normalized: string) => string;
+};
+
+const defaultAudioProtocolProfile: AudioProtocolProfile = {
+    voiceOptions: openAIAudioVoiceOptions,
+    formatOptions: openAIAudioFormatOptions,
+    normalizeVoice: (normalized) => (openAIAudioVoiceOptions.some((item) => item.value === normalized) ? normalized : normalized || "alloy"),
+};
+
+/**
+ * 音频协议能力声明表：按接口协议集中声明可选音色、音频格式与默认值归一化规则，
+ * 避免业务函数层层嵌套三元分支，后续接入新音频协议只需追加一条声明。
+ */
+export const AUDIO_PROTOCOL_PROFILES: Record<string, AudioProtocolProfile> = {
+    "doubao-streaming-tts": {
+        voiceOptions: doubaoAudioVoiceOptions,
+        formatOptions: doubaoAudioFormatOptions,
+        normalizeVoice: (normalized) => (!normalized || normalized === "alloy" ? "" : normalized),
+    },
+    "minimax-speech": {
+        voiceOptions: miniMaxAudioVoiceOptions,
+        formatOptions: miniMaxAudioFormatOptions,
+        normalizeVoice: (normalized) => (normalized && normalized !== "alloy" ? normalized : "male-qn-qingse"),
+    },
+    "evolink-seed-audio": {
+        voiceOptions: [],
+        formatOptions: doubaoAudioFormatOptions,
+        fixedVoiceLabel: "参考音频 / 提示词",
+        normalizeVoice: () => "",
+    },
+    "evolink-qwen-audio-tts": {
+        voiceOptions: qwenAudioVoiceOptions,
+        formatOptions: qwenAudioFormatOptions,
+        normalizeVoice: (normalized) => {
+            if (!normalized || openAIAudioVoiceOptions.some((item) => item.value === normalized) || miniMaxAudioVoiceOptions.some((item) => item.value === normalized) || doubaoAudioVoiceOptions.some((item) => item.value === normalized)) {
+                return qwenDefaultAudioVoice;
+            }
+            return normalized;
+        },
+    },
+};
+
+function resolveAudioInterfaceType(config: AiConfig): string {
+    return resolveModelRequestConfig(config, config.model || config.audioModel).interfaceType || "";
+}
+
+export function audioProtocolProfileForConfig(config: AiConfig): AudioProtocolProfile {
+    return AUDIO_PROTOCOL_PROFILES[resolveAudioInterfaceType(config)] ?? defaultAudioProtocolProfile;
+}
+
 export function isDoubaoAudioConfig(config: AiConfig) {
-    return resolveModelRequestConfig(config, config.model || config.audioModel).interfaceType === "doubao-streaming-tts";
+    return resolveAudioInterfaceType(config) === "doubao-streaming-tts";
 }
 
 export function isMiniMaxSpeechConfig(config: AiConfig) {
-    return resolveModelRequestConfig(config, config.model || config.audioModel).interfaceType === "minimax-speech";
+    return resolveAudioInterfaceType(config) === "minimax-speech";
 }
 
 export function isEvoLinkSeedAudioConfig(config: AiConfig) {
-    return resolveModelRequestConfig(config, config.model || config.audioModel).interfaceType === "evolink-seed-audio";
+    return resolveAudioInterfaceType(config) === "evolink-seed-audio";
 }
 
 export function isEvoLinkQwenAudioConfig(config: AiConfig) {
-    return resolveModelRequestConfig(config, config.model || config.audioModel).interfaceType === "evolink-qwen-audio-tts";
+    return resolveAudioInterfaceType(config) === "evolink-qwen-audio-tts";
 }
 
 export function audioVoiceOptionsForConfig(config: AiConfig) {
-    return isEvoLinkSeedAudioConfig(config) ? [] : isEvoLinkQwenAudioConfig(config) ? qwenAudioVoiceOptions : isDoubaoAudioConfig(config) ? doubaoAudioVoiceOptions : isMiniMaxSpeechConfig(config) ? miniMaxAudioVoiceOptions : openAIAudioVoiceOptions;
+    return audioProtocolProfileForConfig(config).voiceOptions;
 }
 
 export function audioFormatOptionsForConfig(config: AiConfig) {
-    return isEvoLinkQwenAudioConfig(config) ? qwenAudioFormatOptions : isDoubaoAudioConfig(config) || isEvoLinkSeedAudioConfig(config) ? doubaoAudioFormatOptions : isMiniMaxSpeechConfig(config) ? miniMaxAudioFormatOptions : openAIAudioFormatOptions;
+    return audioProtocolProfileForConfig(config).formatOptions;
 }
 
 export function normalizeAudioVoiceForConfig(config: AiConfig, value: string) {
-    if (isEvoLinkSeedAudioConfig(config)) return "";
-    const options = audioVoiceOptionsForConfig(config);
-    const normalized = String(value || "").trim();
-    if (isDoubaoAudioConfig(config)) {
-        if (!normalized || normalized === "alloy") return "";
-        return normalized;
-    }
-    if (isMiniMaxSpeechConfig(config)) return normalized && normalized !== "alloy" ? normalized : "male-qn-qingse";
-    if (isEvoLinkQwenAudioConfig(config)) {
-        if (!normalized || openAIAudioVoiceOptions.some((item) => item.value === normalized) || miniMaxAudioVoiceOptions.some((item) => item.value === normalized) || doubaoAudioVoiceOptions.some((item) => item.value === normalized))
-            return qwenDefaultAudioVoice;
-        return normalized;
-    }
-    if (options.some((item) => item.value === normalized)) return normalized;
-    return normalized || "alloy";
+    const profile = audioProtocolProfileForConfig(config);
+    return profile.normalizeVoice(String(value || "").trim());
 }
 
 export function normalizeAudioFormatForConfig(config: AiConfig, value: string) {
@@ -162,10 +205,10 @@ export function normalizeAudioFormatForConfig(config: AiConfig, value: string) {
 }
 
 export function audioVoiceLabelForConfig(config: AiConfig, value: string) {
-    if (isEvoLinkSeedAudioConfig(config)) return "参考音频 / 提示词";
-    const normalized = normalizeAudioVoiceForConfig(config, value);
-    const options = audioVoiceOptionsForConfig(config);
-    return options.find((item) => item.value === normalized)?.label || normalized;
+    const profile = audioProtocolProfileForConfig(config);
+    if (profile.fixedVoiceLabel) return profile.fixedVoiceLabel;
+    const normalized = profile.normalizeVoice(String(value || "").trim());
+    return profile.voiceOptions.find((item) => item.value === normalized)?.label || normalized;
 }
 
 export const musicStylePresets = [

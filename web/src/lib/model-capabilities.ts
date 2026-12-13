@@ -114,6 +114,7 @@ export type VideoCapabilityConfig = {
         maxImageBytes: number;
         maxVideos: number;
         maxVideoBytes: number;
+        minVideoDurationSeconds?: number;
         maxTotalVideoDurationSeconds?: number;
         maxAudios: number;
         maxAudioBytes: number;

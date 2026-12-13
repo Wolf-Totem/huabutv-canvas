@@ -4,317 +4,39 @@ import (
 	"fmt"
 	"math"
 	"strings"
+
+	"huabutv/backend/internal/previspath"
 )
 
-// 路径动画：途经点（Y 为离地高度，地面 0 米）+ 速率 + 每段速度倍率 + 停留 + 运动规律 + 折线 / 平滑曲线，展开成 transform 关键帧。
-// 规则与 web/src/lib/canvas/previs/previs-motion-path.ts 完全一致，两边改动需同步；
-// cloud_agent_previs_path_test.go 与 web/test/previs-motion-path.test.ts 用同一组数值互相校对。
-// 演员位置 Y 锁 0，路径高度写进关键帧 lift（人偶悬空移动）；摄影机与道具直接写位置高度。
+// 路径动画纯几何与关键帧展开算法已下沉至 internal/previspath；
+// 本文件负责场景 JSON 解析、Agent patch 应用与 HTTP 400 校验错误包装。
 
 const (
-	cloudAgentPrevisPathMaxPoints   = 64
-	cloudAgentPrevisPathMaxSamples  = 200
-	cloudAgentPrevisPathSampleRate  = 10
-	cloudAgentPrevisMaxSketchPaths  = 32
-	cloudAgentPrevisSketchLabelMax  = 16
-	cloudAgentPrevisPathMaxDuration = 60
+	cloudAgentPrevisPathMaxPoints   = previspath.MaxPoints
+	cloudAgentPrevisPathMaxSamples  = previspath.MaxSamples
+	cloudAgentPrevisPathSampleRate  = previspath.SampleRate
+	cloudAgentPrevisMaxSketchPaths  = previspath.MaxSketchPaths
+	cloudAgentPrevisSketchLabelMax  = previspath.SketchLabelMax
+	cloudAgentPrevisPathMaxDuration = previspath.MaxDuration
 )
 
-var cloudAgentPrevisPathEasings = []string{"linear", "ease_in", "ease_out", "smooth"}
+var cloudAgentPrevisPathEasings = previspath.Easings
 
-type cloudAgentPrevisPathSpec struct {
-	Points          [][]float64
-	Speed           string
-	MetersPerSecond float64
-	Duration        float64
-	StartDelay      float64
-	Orient          bool
-	Easing          string
-	Curve           bool
-	Speeds          []float64
-	Holds           []float64
-}
-
-func cloudAgentPrevisClamp(value, low, high float64) float64 {
-	return math.Min(high, math.Max(low, value))
-}
-
-func cloudAgentPrevisPathEase(easing string, value float64) float64 {
-	w := cloudAgentPrevisClamp(value, 0, 1)
-	switch easing {
-	case "ease_in":
-		return w * w
-	case "ease_out":
-		return 1 - (1-w)*(1-w)
-	case "smooth":
-		return w * w * (3 - 2*w)
-	}
-	return w
-}
-
-func (spec cloudAgentPrevisPathSpec) speed() float64 {
-	if spec.MetersPerSecond > 0 && !math.IsInf(spec.MetersPerSecond, 0) {
-		return cloudAgentPrevisClamp(spec.MetersPerSecond, 0.05, 100)
-	}
-	if value, ok := cloudAgentPrevisPathSpeeds[spec.Speed]; ok {
-		return value
-	}
-	return cloudAgentPrevisPathSpeeds["walk"]
-}
-
-type cloudAgentPrevisPathGeometry struct {
-	vertices       [][]float64
-	waypointVertex []int
-	edgeSegment    []int
-}
-
-// cloudAgentPrevisPathGeometryOf：折线直接用途经点；平滑曲线用均匀 Catmull-Rom，每段细分 clamp(floor(200/段数), 1, 8)。
-func cloudAgentPrevisPathGeometryOf(points [][]float64, curve bool) cloudAgentPrevisPathGeometry {
-	count := len(points)
-	copyPoint := func(point []float64) []float64 { return []float64{point[0], point[1], point[2]} }
-	if !curve || count < 3 {
-		geometry := cloudAgentPrevisPathGeometry{}
-		for index, point := range points {
-			geometry.vertices = append(geometry.vertices, copyPoint(point))
-			geometry.waypointVertex = append(geometry.waypointVertex, index)
-			if index > 0 {
-				geometry.edgeSegment = append(geometry.edgeSegment, index-1)
-			}
-		}
-		return geometry
-	}
-	subdivisions := int(cloudAgentPrevisClamp(math.Floor(float64(cloudAgentPrevisPathMaxSamples)/float64(count-1)), 1, 8))
-	geometry := cloudAgentPrevisPathGeometry{}
-	for segment := 0; segment < count-1; segment++ {
-		p0, p1, p2, p3 := points[max(0, segment-1)], points[segment], points[segment+1], points[min(count-1, segment+2)]
-		geometry.waypointVertex = append(geometry.waypointVertex, len(geometry.vertices))
-		for step := 0; step < subdivisions; step++ {
-			t := float64(step) / float64(subdivisions)
-			t2, t3 := t*t, t*t*t
-			if step == 0 {
-				geometry.vertices = append(geometry.vertices, copyPoint(p1))
-			} else {
-				axis := func(i int) float64 {
-					return 0.5 * (2*p1[i] + (-p0[i]+p2[i])*t + (2*p0[i]-5*p1[i]+4*p2[i]-p3[i])*t2 + (-p0[i]+3*p1[i]-3*p2[i]+p3[i])*t3)
-				}
-				geometry.vertices = append(geometry.vertices, []float64{axis(0), axis(1), axis(2)})
-			}
-			geometry.edgeSegment = append(geometry.edgeSegment, segment)
-		}
-	}
-	geometry.waypointVertex = append(geometry.waypointVertex, len(geometry.vertices))
-	geometry.vertices = append(geometry.vertices, copyPoint(points[count-1]))
-	return geometry
-}
-
-type cloudAgentPrevisPathPlan struct {
-	geometry   cloudAgentPrevisPathGeometry
-	edgeTimes  []float64
-	holds      []float64
-	start      float64
-	length     float64
-	travel     float64
-	end        float64
-	compressed bool
-	stationary bool
-}
+type cloudAgentPrevisPathSpec = previspath.Spec
+type cloudAgentPrevisPathPlan = previspath.Plan
 
 func cloudAgentPrevisPlanPath(spec cloudAgentPrevisPathSpec, shotDuration float64) (cloudAgentPrevisPathPlan, error) {
-	points := spec.Points
-	if len(points) < 2 || len(points) > cloudAgentPrevisPathMaxPoints {
-		return cloudAgentPrevisPathPlan{}, BadAuthRequest(fmt.Sprintf("路径需要 2 到 %d 个途经点", cloudAgentPrevisPathMaxPoints))
+	plan, err := previspath.PlanPath(spec, shotDuration)
+	if err != nil {
+		return cloudAgentPrevisPathPlan{}, BadAuthRequest(err.Error())
 	}
-	for index, point := range points {
-		if err := cloudAgentPrevisValidateVec3(point, fmt.Sprintf("pathPoints[%d]", index)); err != nil {
-			return cloudAgentPrevisPathPlan{}, err
-		}
-	}
-	geometry := cloudAgentPrevisPathGeometryOf(points, spec.Curve)
-	speed := spec.speed()
-	segmentSpeed := func(segment int) float64 {
-		if segment < len(spec.Speeds) && !math.IsNaN(spec.Speeds[segment]) && !math.IsInf(spec.Speeds[segment], 0) {
-			return cloudAgentPrevisClamp(spec.Speeds[segment], 0.1, 10)
-		}
-		return 1
-	}
-	edgeTimes := make([]float64, len(geometry.edgeSegment))
-	length, travel := 0.0, 0.0
-	for index := range geometry.edgeSegment {
-		a, b := geometry.vertices[index], geometry.vertices[index+1]
-		edge := math.Sqrt((b[0]-a[0])*(b[0]-a[0]) + (b[1]-a[1])*(b[1]-a[1]) + (b[2]-a[2])*(b[2]-a[2]))
-		length += edge
-		edgeTimes[index] = edge / (speed * segmentSpeed(geometry.edgeSegment[index]))
-		travel += edgeTimes[index]
-	}
-	if length < 0.01 {
-		return cloudAgentPrevisPathPlan{}, BadAuthRequest("路径起终点过近，无法形成移动")
-	}
-	if spec.Duration > 0 {
-		factor := cloudAgentPrevisClamp(spec.Duration, 0.1, cloudAgentPrevisPathMaxDuration) / travel
-		for index := range edgeTimes {
-			edgeTimes[index] *= factor
-		}
-		travel *= factor
-	}
-	holds := make([]float64, len(points))
-	holdTotal := 0.0
-	for index := range points {
-		if index < len(points)-1 && index < len(spec.Holds) && !math.IsNaN(spec.Holds[index]) {
-			holds[index] = cloudAgentPrevisClamp(spec.Holds[index], 0, 60)
-			holdTotal += holds[index]
-		}
-	}
-	total := shotDuration
-	if !(total > 0) {
-		total = 5
-	}
-	start := cloudAgentPrevisClamp(spec.StartDelay, 0, total)
-	available := total - start
-	plan := cloudAgentPrevisPathPlan{geometry: geometry, edgeTimes: edgeTimes, holds: holds, start: start, length: length, travel: travel, end: start}
-	if available <= 0.05 {
-		plan.stationary = true
-		return plan, nil
-	}
-	if travel+holdTotal > available {
-		factor := available / (travel + holdTotal)
-		for index := range edgeTimes {
-			edgeTimes[index] *= factor
-		}
-		for index := range holds {
-			holds[index] *= factor
-		}
-		travel *= factor
-		holdTotal *= factor
-		plan.compressed = true
-	}
-	plan.travel = travel
-	plan.end = start + travel + holdTotal
 	return plan, nil
 }
 
-// cloudAgentPrevisBuildPathKeyframes 展开路径；关键帧 id 为 `<id>-path-<n>`，startDelay 前的等待帧为 `<id>-path-hold`。
 func cloudAgentPrevisBuildPathKeyframes(id string, rotation, scale []float64, spec cloudAgentPrevisPathSpec, shotDuration float64, locked bool) ([]map[string]any, error) {
-	plan, err := cloudAgentPrevisPlanPath(spec, shotDuration)
+	frames, err := previspath.BuildKeyframes(id, rotation, scale, spec, shotDuration, locked)
 	if err != nil {
-		return nil, err
-	}
-	vertices, waypointVertex := plan.geometry.vertices, plan.geometry.waypointVertex
-	lastYaw := rotation[1]
-	heading := func(from, to []float64) float64 {
-		if !spec.Orient {
-			return rotation[1]
-		}
-		dx, dz := to[0]-from[0], to[2]-from[2]
-		if math.Hypot(dx, dz) > 1e-5 {
-			lastYaw = math.Atan2(dx, dz)
-		}
-		return lastYaw
-	}
-	vertexYaw := func(index int) float64 {
-		return heading(vertices[max(0, index-1)], vertices[min(len(vertices)-1, index+1)])
-	}
-	round3 := func(value float64) float64 { return math.Round(value*1000) / 1000 }
-	round4 := func(value float64) float64 { return math.Round(value*10000) / 10000 }
-	frames := make([]map[string]any, 0)
-	counter := 0
-	lastTime := math.Inf(-1)
-	push := func(time float64, point []float64, yaw float64, suffix string) {
-		rounded := round3(time)
-		if len(frames) > 0 && rounded <= lastTime+1e-4 {
-			return
-		}
-		if suffix == "" {
-			counter++
-			suffix = fmt.Sprintf("%d", counter)
-		}
-		height := round4(point[1])
-		if locked {
-			height = round4(math.Max(0, point[1]))
-		}
-		y := height
-		if locked {
-			y = 0
-		}
-		frame := map[string]any{
-			"id": fmt.Sprintf("%s-path-%s", id, suffix), "time": rounded, "easing": "linear",
-			"transform": map[string]any{"position": []any{round4(point[0]), y, round4(point[2])}, "rotation": []any{rotation[0], yaw, rotation[2]}, "scale": cloudAgentPrevisVec3(scale)},
-		}
-		if locked && height > 1e-4 {
-			frame["lift"] = height
-		}
-		frames = append(frames, frame)
-		lastTime = rounded
-	}
-	if plan.stationary {
-		push(plan.start, vertices[0], vertexYaw(0), "hold")
-		return frames, nil
-	}
-	if plan.start > 0 {
-		push(0, vertices[0], vertexYaw(0), "hold")
-	}
-	current := plan.start
-	push(current, vertices[0], vertexYaw(0), "")
-	if plan.holds[0] > 0 {
-		current += plan.holds[0]
-		push(current, vertices[0], vertexYaw(0), "")
-	}
-	type leg struct{ from, to, waypoint int }
-	legs := make([]leg, 0)
-	legStart := 0
-	for waypoint := 1; waypoint < len(waypointVertex); waypoint++ {
-		if waypoint == len(waypointVertex)-1 || plan.holds[waypoint] > 0 {
-			legs = append(legs, leg{waypointVertex[legStart], waypointVertex[waypoint], waypoint})
-			legStart = waypoint
-		}
-	}
-	easing := spec.Easing
-	if easing == "" {
-		easing = "linear"
-	}
-	rate := float64(cloudAgentPrevisPathSampleRate)
-	if plan.travel*rate > cloudAgentPrevisPathMaxSamples {
-		rate = cloudAgentPrevisPathMaxSamples / plan.travel
-	}
-	for _, item := range legs {
-		cumulative := []float64{0}
-		for edge := item.from; edge < item.to; edge++ {
-			cumulative = append(cumulative, cumulative[len(cumulative)-1]+plan.edgeTimes[edge])
-		}
-		legTime := cumulative[len(cumulative)-1]
-		if easing == "linear" {
-			for vertex := item.from + 1; vertex <= item.to; vertex++ {
-				push(current+cumulative[vertex-item.from], vertices[vertex], vertexYaw(vertex), "")
-			}
-		} else {
-			samples := max(2, int(math.Ceil(legTime*rate)))
-			edge := 0
-			for step := 1; step <= samples; step++ {
-				w := float64(step) / float64(samples)
-				target := cloudAgentPrevisPathEase(easing, w) * legTime
-				for edge < item.to-item.from-1 && cumulative[edge+1] < target {
-					edge++
-				}
-				span := cumulative[edge+1] - cumulative[edge]
-				k := 1.0
-				if span > 1e-9 {
-					k = cloudAgentPrevisClamp((target-cumulative[edge])/span, 0, 1)
-				}
-				a, b := vertices[item.from+edge], vertices[item.from+edge+1]
-				point := []float64{a[0] + (b[0]-a[0])*k, a[1] + (b[1]-a[1])*k, a[2] + (b[2]-a[2])*k}
-				var yaw float64
-				if step == samples {
-					yaw = vertexYaw(item.from + edge + 1)
-				} else {
-					yaw = heading(a, b)
-				}
-				push(current+w*legTime, point, yaw, "")
-			}
-		}
-		current += legTime
-		if hold := plan.holds[item.waypoint]; hold > 0 {
-			current += hold
-			push(current, vertices[item.to], vertexYaw(item.to), "")
-		}
+		return nil, BadAuthRequest(err.Error())
 	}
 	return frames, nil
 }
@@ -404,8 +126,6 @@ func cloudAgentPrevisPathSource(scene map[string]any, ref string) (cloudAgentPre
 
 // cloudAgentPrevisSetMotionPath 处理 object_motion_path_set：目标可以是对象或摄影机；
 // 点来自 pathPoints（Y=离地高度）或 pathId（参考轨迹、或另一个对象 / 摄影机的路径）；easing 是运动规律，duration 是移动用时。
-// 高度：height 给了就把整条路径放到这个离地高度；否则参考轨迹与 pathPoints 保留各点高度，
-// 把别人的路径（例如摄影机的运镜轨迹）交给演员时默认贴地行走。
 func cloudAgentPrevisSetMotionPath(scene map[string]any, item map[string]any, operation cloudAgentPrevisPatchOperation, duration float64, locked bool) (string, error) {
 	spec := cloudAgentPrevisPathSpec{Points: operation.PathPoints}
 	copied := false
@@ -518,34 +238,26 @@ func cloudAgentPrevisSetMotionPath(scene map[string]any, item map[string]any, op
 		motionPath["curve"] = true
 	}
 	if len(spec.Speeds) == len(points)-1 {
-		motionPath["speeds"] = cloudAgentPrevisFloatList(spec.Speeds)
+		motionPath["speeds"] = previspath.FloatList(spec.Speeds)
 	}
 	if len(spec.Holds) == len(points) {
-		motionPath["holds"] = cloudAgentPrevisFloatList(spec.Holds)
+		motionPath["holds"] = previspath.FloatList(spec.Holds)
 	}
 	item["motionPath"] = motionPath
 	// 与 UI 画走位一致：整条路径接管 transform 轨道，避免走完后跳回旧手工帧。
 	item["keyframes"] = keyframes
 	plan, _ := cloudAgentPrevisPlanPath(spec, duration)
-	summary := fmt.Sprintf("《%s》沿 %d 个途经点的路径移动 %.1f–%.1fs，约 %.1f 米，%s", truncateRunes(stringValue(item["name"]), 40), len(points), plan.start, plan.end, plan.length, spec.Easing)
+	summary := fmt.Sprintf("《%s》沿 %d 个途经点的路径移动 %.1f–%.1fs，约 %.1f 米，%s", truncateRunes(stringValue(item["name"]), 40), len(points), plan.Start, plan.End, plan.Length, spec.Easing)
 	if top > 0.05 {
 		summary += fmt.Sprintf("，最高离地 %.1f 米", top)
 	}
 	if copied {
 		summary += "，路线复用自 " + truncateRunes(strings.TrimSpace(*operation.PathID), 40)
 	}
-	if plan.compressed {
+	if plan.Compressed {
 		summary += "；镜头时长不够，已整体加速压缩"
 	}
 	return summary, nil
-}
-
-func cloudAgentPrevisFloatList(values []float64) []any {
-	result := make([]any, 0, len(values))
-	for _, value := range values {
-		result = append(result, value)
-	}
-	return result
 }
 
 func cloudAgentPrevisValidateNumberList(value any, label string, length int, low, high float64) error {
@@ -651,27 +363,14 @@ func cloudAgentPrevisValidateSketchPaths(scene map[string]any) error {
 	return nil
 }
 
-func cloudAgentPrevisRound(value float64, digits float64) float64 {
-	return math.Round(value*digits) / digits
-}
-
 func cloudAgentPrevisProjectPoints(points []any) ([]any, float64, float64) {
-	result := make([]any, 0, len(points))
-	length, top := 0.0, 0.0
-	var previous []float64
+	vecs := make([][]float64, 0, len(points))
 	for _, raw := range points {
-		point, ok := cloudAgentPrevisNumberVec3(raw)
-		if !ok {
-			continue
+		if point, ok := cloudAgentPrevisNumberVec3(raw); ok {
+			vecs = append(vecs, point)
 		}
-		result = append(result, []any{cloudAgentPrevisRound(point[0], 100), cloudAgentPrevisRound(point[1], 100), cloudAgentPrevisRound(point[2], 100)})
-		if previous != nil {
-			length += math.Sqrt((point[0]-previous[0])*(point[0]-previous[0]) + (point[1]-previous[1])*(point[1]-previous[1]) + (point[2]-previous[2])*(point[2]-previous[2]))
-		}
-		top = math.Max(top, point[1])
-		previous = point
 	}
-	return result, cloudAgentPrevisRound(length, 100), cloudAgentPrevisRound(top, 100)
+	return previspath.ProjectPoints(vecs)
 }
 
 // cloudAgentPrevisProjectSketchPaths 读场景时返回参考轨迹：标签、点（Y=离地高度）、长度与最高点，Agent 按标签用 pathId 引用。

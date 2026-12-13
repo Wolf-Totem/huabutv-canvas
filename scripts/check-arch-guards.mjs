@@ -182,6 +182,28 @@ if (!/^module huabutv\/backend\r?$/m.test(goModText)) {
     errors.push("backend/go.mod 模块路径必须保持为 module huabutv/backend");
 }
 
+// 9. 锁定已下沉的后端纯领域包与前端能力判定门禁，防止巨石回流
+const extractedDomainFiles = [
+    "backend/internal/thinking/config.go",
+    "backend/internal/thinking/normalize.go",
+    "backend/internal/thinking/apply.go",
+    "backend/internal/previspath/path.go",
+    "web/src/lib/model-family.ts",
+];
+for (const rel of extractedDomainFiles) {
+    if (!fs.existsSync(path.join(root, rel))) {
+        errors.push(`已拆分的独立领域模块缺失：${rel}`);
+    }
+}
+const appThinkingLines = fs.readFileSync(path.join(root, "backend/internal/app/text_thinking.go"), "utf8").split(/\r?\n/).length;
+if (appThinkingLines > 210) {
+    errors.push(`backend/internal/app/text_thinking.go 应保持薄桥接层（当前 ${appThinkingLines} 行，上限 210 行），新逻辑请写进 internal/thinking`);
+}
+const videoRegenSource = fs.readFileSync(path.join(root, "web/src/lib/canvas/canvas-video-regeneration.ts"), "utf8");
+if (/\bisSeedanceVideoConfig\b/.test(videoRegenSource)) {
+    errors.push("canvas-video-regeneration.ts 禁止直接按 Seedance 模型名写死时长限制，请走 model-family 能力声明助手");
+}
+
 if (errors.length > 0) {
     console.error("架构门禁检查未通过：");
     for (const err of errors) console.error("  - " + err);
