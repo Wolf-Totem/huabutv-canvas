@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { zhCN as libraryZh } from "../src/i18n/messages/areas/library/zh-CN";
 import { readFileSync } from "node:fs";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 const source = readFileSync(new URL("../src/pages/assets/asset-batch-upload-modal.tsx", import.meta.url), "utf8").replace(/\s+/g, " ");
-const css = readFileSync(new URL("../src/styles/globals.css", import.meta.url), "utf8");
+const css = readGlobalStyles();
 
 function dropzone() {
     const start = source.indexOf('<button type="button" className={dragging');

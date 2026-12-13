@@ -12,6 +12,14 @@ type AppError struct {
 	Details   map[string]any
 }
 
+// DiagnosticError 允许内部错误向服务端日志提供脱敏后的可读故障码与排查提示，
+// 既避免把密钥或上游响应体打进日志，又避免 500 日志只剩模糊的 error_type=*errors.errorString。
+type DiagnosticError interface {
+	error
+	DiagnosticCode() string
+	DiagnosticHint() string
+}
+
 func (e *AppError) Error() string {
 	if e == nil {
 		return ""

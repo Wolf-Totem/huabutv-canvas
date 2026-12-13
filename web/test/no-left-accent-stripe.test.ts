@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 // 设计原则「组件左侧不能有竖杠」：卡片、行、引用块和激活项不使用左侧强调条。
 // 允许 1px 的栏间/单元格分隔线；短剧页面同样适用。
@@ -35,7 +36,7 @@ test("组件左侧不使用竖向强调条", () => {
 });
 
 test("用户工作台卡片 hover 只换表面，不位移", () => {
-    const globals = readFileSync(resolve(root, "styles/globals.css"), "utf8");
+    const globals = readGlobalStyles();
     const product = readFileSync(resolve(root, "styles/workspace-product.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     expect(globals).toContain("--library-hover-offset: 0px;");
     const cardHover = [...product.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => /product-collection-card:hover|task-record-row:hover/.test(selector));

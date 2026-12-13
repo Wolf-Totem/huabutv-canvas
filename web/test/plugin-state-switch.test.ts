@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 describe("plugin state switches", () => {
     test("uses a page-scoped green and neutral switch palette", () => {
-        const styles = readFileSync(resolve(import.meta.dir, "../src/styles/globals.css"), "utf8");
+        const styles = readGlobalStyles();
 
         expect(styles).toContain("--plugin-switch-checked-bg: var(--control-switch-checked-bg);");
         expect(styles).toContain("--plugin-switch-off-bg: var(--control-switch-off-bg);");

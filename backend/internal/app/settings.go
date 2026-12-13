@@ -408,13 +408,41 @@ func (s *Service) encryptSettingSecret(value string) (string, error) {
 	return encryptedSettingPrefix + base64.RawStdEncoding.EncodeToString(append(nonce, ciphertext...)), nil
 }
 
+// SecretDecryptError 表示加密凭据（渠道密钥/支付配置/存储密钥/系统配置）在解密阶段失败。
+// 实现 kernel.DiagnosticError，确保服务端日志可输出安全故障码与排查提示，绝不泄漏明文。
+type SecretDecryptError struct {
+	Code string
+	Hint string
+}
+
+func (e *SecretDecryptError) Error() string {
+	if e == nil {
+		return ""
+	}
+	return e.Hint
+}
+
+func (e *SecretDecryptError) DiagnosticCode() string {
+	if e == nil {
+		return ""
+	}
+	return e.Code
+}
+
+func (e *SecretDecryptError) DiagnosticHint() string {
+	if e == nil {
+		return ""
+	}
+	return e.Hint
+}
+
 func (s *Service) decryptSettingSecret(value string) (string, error) {
 	if !strings.HasPrefix(value, encryptedSettingPrefix) {
 		return value, nil
 	}
 	payload, err := base64.RawStdEncoding.DecodeString(strings.TrimPrefix(value, encryptedSettingPrefix))
 	if err != nil {
-		return "", errors.New("OSS 密钥密文格式无效")
+		return "", &SecretDecryptError{Code: "secret_cipher_invalid", Hint: "加密配置密文格式无效"}
 	}
 	key, err := s.settingsEncryptionKey()
 	if err != nil {
@@ -429,11 +457,11 @@ func (s *Service) decryptSettingSecret(value string) (string, error) {
 		return "", err
 	}
 	if len(payload) < gcm.NonceSize() {
-		return "", errors.New("OSS 密钥密文长度无效")
+		return "", &SecretDecryptError{Code: "secret_cipher_truncated", Hint: "加密配置密文长度无效"}
 	}
 	plaintext, err := gcm.Open(nil, payload[:gcm.NonceSize()], payload[gcm.NonceSize():], nil)
 	if err != nil {
-		return "", errors.New("OSS 密钥解密失败，请检查存储加密密钥")
+		return "", &SecretDecryptError{Code: "secret_decrypt_failed", Hint: "加密配置解密失败，请检查数据目录 .settings-key 是否与数据库密文匹配"}
 	}
 	return string(plaintext), nil
 }

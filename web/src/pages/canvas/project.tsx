@@ -1,3 +1,4 @@
+import "@/styles/modules/canvas-workspace.css";
 import { LegacyAntdScope } from "@/components/layout/legacy-antd-scope";
 import { workspacePath, workspaceTeamId } from "@/lib/workspace-routes";
 import { CanvasWorkspacePanel } from "@/components/canvas/canvas-workspace-panel";

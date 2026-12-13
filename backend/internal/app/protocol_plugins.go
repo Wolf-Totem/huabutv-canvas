@@ -8,58 +8,31 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 
 	"huabutv/backend/internal/payment"
+	"huabutv/backend/internal/pluginhost"
 	"huabutv/backend/internal/protocol"
 )
 
 const (
-	protocolPluginMaxBytes  = protocol.PluginManifestMaxBytes
-	paymentRuntimeReadyFile = ".ready"
+	protocolPluginMaxBytes  = pluginhost.ManifestMaxBytes
+	paymentRuntimeReadyFile = pluginhost.PaymentRuntimeReadyFile
 )
 
-// PluginView is the backend representation consumed by the single frontend
-// plugin center. Protocol-specific runtime data is nested under Protocol so
-// the public plugin contract can grow without adding another center API.
-type PluginView struct {
-	Manifest    PluginManifestView      `json:"manifest"`
-	Source      string                  `json:"source"`
-	FileName    string                  `json:"fileName"`
-	Package     string                  `json:"package"`
-	SHA256      string                  `json:"sha256"`
-	InstalledAt time.Time               `json:"installedAt"`
-	UpdatedAt   time.Time               `json:"updatedAt"`
-	Status      string                  `json:"status"`
-	Error       string                  `json:"error,omitempty"`
-	Management  PluginManagementView    `json:"management"`
-	Releases    []requestPackageVersion `json:"releases,omitempty"`
-}
-
-type PluginManifestView struct {
-	APIVersion    string                         `json:"apiVersion"`
-	ID            string                         `json:"id"`
-	Name          string                         `json:"name"`
-	Version       string                         `json:"version"`
-	Entry         string                         `json:"entry,omitempty"`
-	Surfaces      []string                       `json:"surfaces,omitempty"`
-	Description   string                         `json:"description,omitempty"`
-	Documentation string                         `json:"documentation,omitempty"`
-	Author        string                         `json:"author,omitempty"`
-	Permissions   []string                       `json:"permissions"`
-	Trusted       bool                           `json:"trusted"`
-	UpstreamKind  string                         `json:"upstreamKind,omitempty"`
-	Runtime       protocol.ManifestRuntime       `json:"runtime,omitempty"`
-	Configuration protocol.ManifestConfiguration `json:"configuration,omitempty"`
-	Contributes   protocol.ManifestContributions `json:"contributes"`
-}
+// PluginView / PluginManifestView / pluginRegistryRecord / requestPackageVersion 均已收口至
+// 独立底座包 backend/internal/pluginhost，app 层通过类型别名保持外部契约 100% 兼容。
+type (
+	PluginView            = pluginhost.View
+	PluginManifestView    = pluginhost.ManifestView
+	pluginRegistryRecord  = pluginhost.RegistryRecord
+	requestPackageVersion = pluginhost.RequestPackageVersion
+)
 
 type pluginRecord struct {
 	Raw           []byte
@@ -88,54 +61,8 @@ type pluginRuntime struct {
 	paymentRegistry *payment.Registry
 }
 
-type pluginRegistryRecord struct {
-	ID            string                  `json:"id"`
-	Raw           json.RawMessage         `json:"manifest"`
-	Source        string                  `json:"source"`
-	FileName      string                  `json:"fileName,omitempty"`
-	PackagePath   string                  `json:"packagePath,omitempty"`
-	PackageSHA256 string                  `json:"packageSha256,omitempty"`
-	InstalledAt   time.Time               `json:"installedAt"`
-	UpdatedAt     time.Time               `json:"updatedAt"`
-	History       []requestPackageVersion `json:"requestReleases,omitempty"`
-	Withdrawn     bool                    `json:"withdrawn,omitempty"`
-}
-
-type requestPackageVersion struct {
-	Version string `json:"version"`
-	SHA256  string `json:"sha256"`
-}
-
 func retainRequestPackage(record pluginRegistryRecord, next protocol.Manifest, digest string) ([]requestPackageVersion, error) {
-	history := append([]requestPackageVersion(nil), record.History...)
-	if record.PackageSHA256 == "" || record.PackagePath == "" {
-		return history, nil
-	}
-	var previous protocol.Manifest
-	if err := json.Unmarshal(record.Raw, &previous); err != nil {
-		return nil, err
-	}
-	if len(previous.Contributes.Providers) == 0 {
-		return history, nil
-	}
-	if len(next.Contributes.Providers) == 0 {
-		return nil, NewAppError(CodeConflict, "已安装请求插件的新版本必须继续提供请求协议。")
-	}
-	if previous.Metadata.Version != next.Metadata.Version {
-		history = append(history, requestPackageVersion{Version: previous.Metadata.Version, SHA256: record.PackageSHA256})
-	} else if record.PackageSHA256 != digest {
-		return nil, NewAppError(CodeConflict, "该版本的请求插件已安装，但包摘要不同。请发布新版本。")
-	}
-	for index, release := range history {
-		if release.Version != next.Metadata.Version {
-			continue
-		}
-		if release.SHA256 != digest {
-			return nil, NewAppError(CodeConflict, "该版本的请求插件已安装，但包摘要不同。请发布新版本。")
-		}
-		return append(history[:index], history[index+1:]...), nil
-	}
-	return history, nil
+	return pluginhost.RetainRequestPackage(record, next, digest)
 }
 
 func newPluginRuntime(dataDir string) (*pluginRuntime, error) {
@@ -166,8 +93,7 @@ func newPluginRuntime(dataDir string) (*pluginRuntime, error) {
 }
 
 func isSupportedPluginPackageFileName(name string) bool {
-	lower := strings.ToLower(strings.TrimSpace(name))
-	return strings.HasSuffix(lower, ".huabutv-plugin") || strings.HasSuffix(lower, ".yingce-plugin")
+	return pluginhost.IsSupportedPackageFileName(name)
 }
 
 func (c *pluginRuntime) bootstrapBuiltInPlugins() error {
@@ -383,42 +309,11 @@ func isSystemPaymentPluginID(id string) bool {
 }
 
 func isBuiltInPluginSource(source string) bool {
-	switch strings.TrimSpace(source) {
-	case "bundled", PluginOriginOfficial, PluginOriginSystem:
-		return true
-	default:
-		return false
-	}
+	return pluginhost.IsBuiltInSource(source)
 }
 
 func officialPluginPackageDir() (string, error) {
-	if configured := strings.TrimSpace(os.Getenv("CANVAS_OFFICIAL_PLUGIN_DIR")); configured != "" {
-		info, err := os.Stat(configured)
-		if err != nil || !info.IsDir() {
-			return "", fmt.Errorf("CANVAS_OFFICIAL_PLUGIN_DIR 不是可读目录：%s", configured)
-		}
-		return configured, nil
-	}
-	workingDir, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-	candidates := []string{"/app/plugin-packages"}
-	current := workingDir
-	for range 8 {
-		candidates = append(candidates, filepath.Join(current, "plugin-packages"))
-		parent := filepath.Dir(current)
-		if parent == current {
-			break
-		}
-		current = parent
-	}
-	for _, candidate := range candidates {
-		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
-			return candidate, nil
-		}
-	}
-	return "", errors.New("未找到官方 plugin-packages 目录；请设置 CANVAS_OFFICIAL_PLUGIN_DIR")
+	return pluginhost.OfficialPackageDir()
 }
 
 func (c *pluginRuntime) reload() error {
@@ -635,175 +530,16 @@ func (c *pluginRuntime) reload() error {
 	return nil
 }
 
-// materializePaymentBackendFromPackage 先按摘要检查运行目录是否已就绪，只有需要落盘时
-// 才完整解析插件包。摘要已由调用方对原始字节校验，就绪标记与摘要一一对应，
-// 因此跳过解析不会放过被篡改的包。
 func materializePaymentBackendFromPackage(packageDir, hash, backendEntry string, packageData []byte) (string, error) {
-	digest := strings.ToLower(strings.TrimSpace(hash))
-	root := filepath.Join(packageDir, "runtime", digest)
-	if len(digest) == sha256.Size*2 && paymentRuntimeReady(root, digest, strings.TrimSpace(backendEntry)) {
-		return root, nil
-	}
-	if len(digest) == sha256.Size*2 && linkReadyPaymentRuntime(packageDir, digest, strings.TrimSpace(backendEntry)) {
-		return root, nil
-	}
-	defer func() { rememberPaymentRuntime(digest, root, strings.TrimSpace(backendEntry)) }()
-	// 只解压本机平台能执行的文件：官方包内含 7 个平台的可执行文件，
-	// 其余平台的产物永远不会被 ResolveRPCBackendPath 选中，解压只是浪费 IO。
-	entry := strings.TrimSpace(backendEntry)
-	hostCandidates := make(map[string]struct{})
-	for _, candidate := range protocol.PaymentRPCBackendCandidates(entry, runtime.GOOS, runtime.GOARCH) {
-		hostCandidates[candidate] = struct{}{}
-	}
-	pkg, err := protocol.ParsePluginPackageFiles(packageData, func(name string) bool {
-		if !strings.HasPrefix(name, "backend/") {
-			return false
-		}
-		if _, host := hostCandidates[name]; host {
-			return true
-		}
-		return !protocol.IsPaymentRPCBackendArtifact(entry, name)
-	})
-	if err != nil {
-		return "", err
-	}
-	return materializePaymentBackend(packageDir, hash, pkg)
-}
-
-// readyPaymentRuntimes 记录本进程内已就绪的支付插件运行目录（摘要 -> 目录）。
-// 同一摘要的运行目录内容完全相同，新的数据目录可以直接硬链接复用，
-// 避免每次重新解压约 6MB 的可执行文件。生产环境只有一个数据目录，这里不会命中。
-var readyPaymentRuntimes sync.Map // digest -> root
-
-func rememberPaymentRuntime(digest, root, backendEntry string) {
-	if paymentRuntimeReady(root, digest, backendEntry) {
-		readyPaymentRuntimes.Store(digest, root)
-	}
-}
-
-// linkReadyPaymentRuntime 把本进程已就绪的同摘要运行目录硬链接到 packageDir。
-// 源目录必须仍然通过就绪校验；任何一步失败都返回 false，由调用方走完整解压。
-func linkReadyPaymentRuntime(packageDir, digest, backendEntry string) bool {
-	cached, ok := readyPaymentRuntimes.Load(digest)
-	if !ok {
-		return false
-	}
-	source := cached.(string)
-	root := filepath.Join(packageDir, "runtime", digest)
-	if source == root || !paymentRuntimeReady(source, digest, backendEntry) {
-		return false
-	}
-	runtimeRoot := filepath.Join(packageDir, "runtime")
-	if err := os.MkdirAll(runtimeRoot, 0o700); err != nil {
-		return false
-	}
-	temporaryRoot, err := os.MkdirTemp(runtimeRoot, ".payment-runtime-")
-	if err != nil {
-		return false
-	}
-	defer os.RemoveAll(temporaryRoot)
-	linkErr := filepath.WalkDir(source, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, err := filepath.Rel(source, path)
-		if err != nil {
-			return err
-		}
-		target := filepath.Join(temporaryRoot, rel)
-		if entry.IsDir() {
-			return os.MkdirAll(target, 0o700)
-		}
-		if !entry.Type().IsRegular() {
-			return fmt.Errorf("unexpected runtime entry %q", rel)
-		}
-		return os.Link(path, target)
-	})
-	if linkErr != nil || os.Rename(temporaryRoot, root) != nil {
-		return false
-	}
-	return paymentRuntimeReady(root, digest, backendEntry)
+	return pluginhost.MaterializePaymentBackendFromPackage(packageDir, hash, backendEntry, packageData)
 }
 
 func materializePaymentBackend(packageDir, hash string, pkg protocol.PluginPackage) (string, error) {
-	digest := strings.ToLower(strings.TrimSpace(hash))
-	if len(digest) != sha256.Size*2 {
-		return "", errors.New("支付插件包摘要无效")
-	}
-	if _, err := hex.DecodeString(digest); err != nil {
-		return "", errors.New("支付插件包摘要无效")
-	}
-
-	runtimeRoot := filepath.Join(packageDir, "runtime")
-	root := filepath.Join(runtimeRoot, digest)
-	backendEntry := strings.TrimSpace(pkg.Manifest.Runtime.BackendEntry)
-	if paymentRuntimeReady(root, digest, backendEntry) {
-		return root, nil
-	}
-	if err := os.MkdirAll(runtimeRoot, 0o700); err != nil {
-		return "", fmt.Errorf("创建支付插件运行目录失败：%w", err)
-	}
-	temporaryRoot, err := os.MkdirTemp(runtimeRoot, ".payment-runtime-")
-	if err != nil {
-		return "", fmt.Errorf("创建支付插件临时运行目录失败：%w", err)
-	}
-	defer os.RemoveAll(temporaryRoot)
-
-	for name, content := range pkg.Files {
-		// content 为 nil 表示该条目按需未解压（见 ParsePluginPackageFiles），不能写成空文件。
-		if content == nil || !strings.HasPrefix(name, "backend/") || strings.HasSuffix(name, "/") {
-			continue
-		}
-		target := filepath.Join(temporaryRoot, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
-			return "", err
-		}
-		if err := os.WriteFile(target, content, 0o700); err != nil {
-			return "", fmt.Errorf("写入支付插件运行文件失败：%w", err)
-		}
-	}
-	if err := os.WriteFile(filepath.Join(temporaryRoot, paymentRuntimeReadyFile), []byte(digest+"\n"), 0o600); err != nil {
-		return "", fmt.Errorf("写入支付插件运行状态失败：%w", err)
-	}
-	if err := os.Rename(temporaryRoot, root); err != nil {
-		if paymentRuntimeReady(root, digest, backendEntry) {
-			return root, nil
-		}
-		// Digest directories are immutable once ready. An unmarked directory can
-		// only be residue from an interrupted extraction and is safe to replace.
-		if removeErr := os.RemoveAll(root); removeErr != nil {
-			return "", fmt.Errorf("清理未完成的支付插件运行目录失败：%w", removeErr)
-		}
-		if renameErr := os.Rename(temporaryRoot, root); renameErr != nil {
-			return "", fmt.Errorf("发布支付插件运行目录失败：%w", renameErr)
-		}
-	}
-	return root, nil
+	return pluginhost.MaterializePaymentBackend(packageDir, hash, pkg)
 }
 
 func paymentRuntimeReady(root, digest, backendEntry string) bool {
-	ready, err := os.ReadFile(filepath.Join(root, paymentRuntimeReadyFile))
-	if err != nil || strings.TrimSpace(string(ready)) != digest {
-		return false
-	}
-	return protocol.HasAnyPaymentRPCBackend(backendEntry, paymentRuntimeBackendFiles(root))
-}
-
-func paymentRuntimeBackendFiles(root string) map[string][]byte {
-	files := map[string][]byte{}
-	backendRoot := filepath.Join(root, "backend")
-	_ = filepath.WalkDir(backendRoot, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
-			return err
-		}
-		rel, relErr := filepath.Rel(root, path)
-		if relErr != nil {
-			return nil
-		}
-		files[filepath.ToSlash(rel)] = []byte{1}
-		return nil
-	})
-	return files
+	return pluginhost.PaymentRuntimeReady(root, digest, backendEntry)
 }
 
 func (c *pluginRuntime) snapshotViews() ([]PluginView, uint64) {
@@ -840,26 +576,7 @@ func (c *pluginRuntime) registrySnapshot() *protocol.Registry {
 }
 
 func (c *pluginRuntime) verifiedRequestManifest(id string, release requestPackageVersion, enabled bool) (*protocol.Manifest, error) {
-	digest, err := hex.DecodeString(release.SHA256)
-	if err != nil || len(digest) != sha256.Size {
-		return nil, fmt.Errorf("请求插件 %s@%s 包摘要无效", id, release.Version)
-	}
-	data, err := os.ReadFile(filepath.Join(c.packageDir, release.SHA256+".yingce-plugin"))
-	if err != nil {
-		return nil, fmt.Errorf("读取请求插件 %s@%s：%w", id, release.Version, err)
-	}
-	if pluginHash(data) != release.SHA256 {
-		return nil, fmt.Errorf("请求插件 %s@%s 包摘要校验失败", id, release.Version)
-	}
-	pkg, err := protocol.InspectPluginPackage(data)
-	if err != nil {
-		return nil, err
-	}
-	if pkg.Manifest.Metadata.ID != id || pkg.Manifest.Metadata.Version != release.Version {
-		return nil, fmt.Errorf("请求插件 %s@%s 与原包清单不符", id, release.Version)
-	}
-	pkg.Manifest.Metadata.Enabled = enabled
-	return &pkg.Manifest, nil
+	return pluginhost.ReadVerifiedRequestManifest(c.packageDir, id, release, enabled)
 }
 
 func (c *pluginRuntime) paymentRegistrySnapshot() *payment.Registry {
@@ -1125,29 +842,11 @@ func (c *pluginRuntime) uninstall(id string) error {
 }
 
 func (c *pluginRuntime) readRegistry() ([]pluginRegistryRecord, error) {
-	data, err := os.ReadFile(c.registryPath)
-	if errors.Is(err, os.ErrNotExist) {
-		return []pluginRegistryRecord{}, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if len(data) > protocolPluginMaxBytes*64 {
-		return nil, fmt.Errorf("插件 registry 超过大小限制")
-	}
-	var records []pluginRegistryRecord
-	if err := json.Unmarshal(data, &records); err != nil {
-		return nil, fmt.Errorf("读取插件 registry 失败：%w", err)
-	}
-	return records, nil
+	return pluginhost.ReadRegistry(c.registryPath)
 }
 
 func (c *pluginRuntime) writeRegistry(records []pluginRegistryRecord) error {
-	data, err := json.MarshalIndent(records, "", "  ")
-	if err != nil {
-		return err
-	}
-	return writePluginFile(c.registryPath, data)
+	return pluginhost.WriteRegistry(c.registryPath, records)
 }
 
 // 官方包随镜像不可变发布。已存在的摘要文件和同文件系统硬链接继续复用，
@@ -1206,35 +905,13 @@ func cachePluginPackage(path string, official officialPluginPackage) error {
 }
 
 func writePluginFile(path string, data []byte) error {
-	temporary, err := os.CreateTemp(filepath.Dir(path), ".plugin-*.tmp")
-	if err != nil {
-		return err
-	}
-	temporaryPath := temporary.Name()
-	defer os.Remove(temporaryPath)
-	if err := temporary.Chmod(0o600); err != nil {
-		_ = temporary.Close()
-		return err
-	}
-	if _, err := temporary.Write(data); err != nil {
-		_ = temporary.Close()
-		return err
-	}
-	if err := temporary.Sync(); err != nil {
-		_ = temporary.Close()
-		return err
-	}
-	if err := temporary.Close(); err != nil {
-		return err
-	}
-	return os.Rename(temporaryPath, path)
+	return pluginhost.WriteFileAtomic(path, data)
 }
 
 func pluginSource(metadata protocol.Metadata) string {
-	return "uploaded"
+	return pluginhost.OriginUploaded
 }
 
 func pluginHash(data []byte) string {
-	digest := sha256.Sum256(data)
-	return hex.EncodeToString(digest[:])
+	return pluginhost.HashBytes(data)
 }

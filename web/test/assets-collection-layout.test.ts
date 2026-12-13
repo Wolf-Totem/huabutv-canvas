@@ -3,6 +3,7 @@ import { zhCN as libraryZh } from "../src/i18n/messages/areas/library/zh-CN";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { moduleGroupSource } from "./helpers/module-group-source";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 describe("asset library category sidebar", () => {
     test("keeps type, business and folder filters in a left-hand nav", () => {
@@ -24,7 +25,7 @@ describe("asset library category sidebar", () => {
 describe("wallet history pagination", () => {
     test("pins ledger pagination to the history panel footer", () => {
         const modal = readFileSync(resolve(import.meta.dir, "../src/components/layout/workspace-wallet-modal.tsx"), "utf8");
-        const css = readFileSync(resolve(import.meta.dir, "../src/styles/globals.css"), "utf8");
+        const css = readGlobalStyles();
         expect(modal).toContain("workspace-wallet-history-scroll");
         expect(modal).toContain("workspace-wallet-pagination");
         expect(modal).not.toContain("wallet.total > 20");

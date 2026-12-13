@@ -1,3 +1,4 @@
+import "@/styles/modules/canvas-workspace.css";
 import { useEffect, useState } from "react";
 import { Button } from "antd";
 import { Eye, LogIn, Share2 } from "lucide-react";

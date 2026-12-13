@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
 import { moduleGroupSource } from "./helpers/module-group-source";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 test("滚动条样式按复用边界拆分，并保持全局入口可用", async () => {
     const [application, globals, shared, creation, creationWorkspace] = await Promise.all([
         Bun.file(new URL("../src/application.tsx", import.meta.url)).text(),
-        Bun.file(new URL("../src/styles/globals.css", import.meta.url)).text(),
+        Promise.resolve(readGlobalStyles()),
         Bun.file(new URL("../src/styles/shared/scrollbars.css", import.meta.url)).text(),
         Bun.file(new URL("../src/pages/create/creation-scrollbars.css", import.meta.url)).text(),
         Promise.resolve(moduleGroupSource("pages/create/creation-workspace.tsx")),

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/pluginhost"
 )
 
 const (
@@ -16,31 +17,25 @@ const (
 	PluginMediaConversion     = "media-conversion"
 	PluginUserFeedback        = "user-feedback"
 
-	PluginOriginOfficial = "official"
-	PluginOriginSystem   = "system"
-	PluginOriginUploaded = "uploaded"
+	PluginOriginOfficial = pluginhost.OriginOfficial
+	PluginOriginSystem   = pluginhost.OriginSystem
+	PluginOriginUploaded = pluginhost.OriginUploaded
 
-	PluginKindProtocol    = "protocol"
-	PluginKindApplication = "application"
-	PluginKindPayment     = "payment"
-	PluginKindSMS         = "sms"
+	PluginKindProtocol    = pluginhost.KindProtocol
+	PluginKindApplication = pluginhost.KindApplication
+	PluginKindPayment     = pluginhost.KindPayment
+	PluginKindSMS         = pluginhost.KindSMS
 
-	PluginScopeSystem = "system"
-	PluginScopeUser   = "user"
+	PluginScopeSystem = pluginhost.ScopeSystem
+	PluginScopeUser   = pluginhost.ScopeUser
 
-	PluginConfigurationNone   = "none"
-	PluginConfigurationSystem = "system"
-	PluginConfigurationUser   = "user"
+	PluginConfigurationNone   = pluginhost.ConfigurationNone
+	PluginConfigurationSystem = pluginhost.ConfigurationSystem
+	PluginConfigurationUser   = pluginhost.ConfigurationUser
 )
 
-// PluginManagementView is computed by the host. Uploaded manifests cannot
-// choose their own privilege or activation scope.
-type PluginManagementView struct {
-	Origin             string `json:"origin"`
-	Kind               string `json:"kind"`
-	ActivationScope    string `json:"activationScope"`
-	ConfigurationScope string `json:"configurationScope"`
-}
+// PluginManagementView 复用独立插件宿主底座 backend/internal/pluginhost 的托管元数据契约。
+type PluginManagementView = pluginhost.ManagementView
 
 type PluginStateView struct {
 	PluginID          string `json:"pluginId"`

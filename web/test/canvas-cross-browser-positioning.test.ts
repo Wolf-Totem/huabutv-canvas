@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { describe, expect, test } from "bun:test";
+import { readGlobalStyles } from "./helpers/read-styles";
 
-const stylesSource = readFileSync(resolve(import.meta.dir, "../src/styles/globals.css"), "utf8");
+const stylesSource = readGlobalStyles();
 
 describe("canvas cross-browser positioning", () => {
     test("uses standard transforms for the committed raster layer", () => {

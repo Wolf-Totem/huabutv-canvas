@@ -7,17 +7,25 @@ import { zhCN } from "./messages/zh-CN";
 import { zhCN as createZhCN } from "./messages/areas/create/zh-CN";
 import { zhCN as libraryZhCN } from "./messages/areas/library/zh-CN";
 import { zhCN as accountZhCN } from "./messages/areas/account/zh-CN";
-import { zhCN as canvasPageZhCN } from "./messages/areas/canvasPage/zh-CN";
-import { zhCN as canvasAZhCN } from "./messages/areas/canvasA/zh-CN";
-import { zhCN as canvasBZhCN } from "./messages/areas/canvasB/zh-CN";
-import { zhCN as canvasCZhCN } from "./messages/areas/canvasC/zh-CN";
-import { zhCN as dramaZhCN } from "./messages/areas/drama/zh-CN";
-import { zhCN as ecommerceZhCN } from "./messages/areas/ecommerce/zh-CN";
 import { personalAppearanceMessages } from "./personal-appearance-messages";
 import { personalAvatarMessages } from "./personal-avatar-messages";
 import { membershipMessages } from "./membership-messages";
 
-function buildZhCNTranslation() {
+export type LazyI18nArea = "canvasPage" | "canvasA" | "canvasB" | "canvasC" | "drama" | "ecommerce";
+
+const zhCNLazyAreaLoaders: Record<LazyI18nArea, () => Promise<Record<string, unknown>>> = {
+    canvasPage: () => import("./messages/areas/canvasPage/zh-CN").then((m) => m.zhCN),
+    canvasA: () => import("./messages/areas/canvasA/zh-CN").then((m) => m.zhCN),
+    canvasB: () => import("./messages/areas/canvasB/zh-CN").then((m) => m.zhCN),
+    canvasC: () => import("./messages/areas/canvasC/zh-CN").then((m) => m.zhCN),
+    drama: () => import("./messages/areas/drama/zh-CN").then((m) => m.zhCN),
+    ecommerce: () => import("./messages/areas/ecommerce/zh-CN").then((m) => m.zhCN),
+};
+
+const loadedZhCNAreas = new Set<LazyI18nArea>();
+const loadingZhCNAreas = new Map<LazyI18nArea, Promise<void>>();
+
+function buildInitialZhCNTranslation() {
     return {
         ...zhCN,
         personalAppearance: personalAppearanceMessages["zh-CN"],
@@ -26,17 +34,39 @@ function buildZhCNTranslation() {
         create: createZhCN,
         library: libraryZhCN,
         account: accountZhCN,
-        canvasPage: canvasPageZhCN,
-        canvasA: canvasAZhCN,
-        canvasB: canvasBZhCN,
-        canvasC: canvasCZhCN,
-        drama: dramaZhCN,
-        ecommerce: ecommerceZhCN,
     };
 }
 
+/**
+ * 按业务模块按需加载中文词典分区（画布 / 短剧 / 电商等），避免把非首屏词典塞进初始启动包。
+ */
+export async function ensureI18nAreasLoaded(areas: readonly LazyI18nArea[]): Promise<void> {
+    if (!areas.length) return;
+    await Promise.all(
+        areas.map((area) => {
+            if (loadedZhCNAreas.has(area)) return Promise.resolve();
+            const inflight = loadingZhCNAreas.get(area);
+            if (inflight) return inflight;
+            const promise = zhCNLazyAreaLoaders[area]()
+                .then((catalog) => {
+                    i18n.addResourceBundle("zh-CN", "translation", { [area]: catalog }, true, true);
+                    loadedZhCNAreas.add(area);
+                })
+                .finally(() => {
+                    loadingZhCNAreas.delete(area);
+                });
+            loadingZhCNAreas.set(area, promise);
+            return promise;
+        }),
+    );
+}
+
+export function isI18nAreaLoaded(area: LazyI18nArea): boolean {
+    return loadedZhCNAreas.has(area);
+}
+
 const initialResources: Resource = {
-    "zh-CN": { translation: buildZhCNTranslation() },
+    "zh-CN": { translation: buildInitialZhCNTranslation() },
 };
 
 const loadedLocales = new Set<AppLocale>(["zh-CN"]);
@@ -120,7 +150,7 @@ async function loadLocaleBundle(code: AppLocale): Promise<Record<string, unknown
             return { ...core, personalAppearance: personalAppearanceMessages[code], personalAvatar: personalAvatarMessages[code], membership: membershipMessages[code], create, library, account, canvasPage, canvasA, canvasB, canvasC, drama, ecommerce };
         }
         default:
-            return buildZhCNTranslation();
+            return buildInitialZhCNTranslation();
     }
 }
 

@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 
 import { removeCreationAttachment } from "../src/pages/create/creation-assets";
 import { moduleGroupSource } from "./helpers/module-group-source";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 function compactSource(source: string) {
     return source.replace(/\s+/g, " ").trim();
@@ -83,7 +84,7 @@ describe("creation library button", () => {
 
     test("参考内容层叠轨道支持折叠、展开和 Reorder 排序", () => {
         const source = readCreateWorkspaceSource();
-        const styles = readFileSync(resolve(import.meta.dir, "../src/styles/globals.css"), "utf8");
+        const styles = readGlobalStyles();
 
         expect(source).toContain('import { Reorder, LayoutGroup, motion, useReducedMotion } from "motion/react"');
         expect(source).toContain("<Reorder.Group");

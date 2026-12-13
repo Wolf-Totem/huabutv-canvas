@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { zhCN as canvasAZh } from "../src/i18n/messages/areas/canvasA/zh-CN";
 import { readFileSync } from "node:fs";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 const component = readFileSync(new URL("../src/components/canvas/canvas-workspace-overlays.tsx", import.meta.url), "utf8");
-const css = readFileSync(new URL("../src/styles/globals.css", import.meta.url), "utf8");
+const css = readGlobalStyles();
 
 test("connection menu omits the header and provides descriptions for every option", () => {
     expect(component).not.toContain("引用当前节点");
@@ -21,7 +22,7 @@ test("connection menu omits the header and provides descriptions for every optio
 test("add-node submenu uses a two-column core creation grid with Jimeng hierarchy", () => {
     const menu = readFileSync(new URL("../src/components/canvas/canvas-create-menu.tsx", import.meta.url), "utf8");
     const context = readFileSync(new URL("../src/components/canvas/canvas-context-menu.tsx", import.meta.url), "utf8");
-    const styles = readFileSync(new URL("../src/styles/globals.css", import.meta.url), "utf8");
+    const styles = readGlobalStyles();
     expect(menu).toMatch(/aria-label="核心创作节点" className="[^"]*\bgrid grid-cols-2\b/);
     expect(menu).toMatch(/aria-label=\{t\("canvasA\.createMenu\.nodesGroup"\)\} className="[^"]*\bgrid grid-cols-2\b/);
     expect(canvasAZh.createMenu.nodesGroup).toBe("创作节点");

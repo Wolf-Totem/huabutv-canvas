@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { createElement, Suspense } from "react";
 import { renderToString } from "react-dom/server";
 import { preloadableLazy } from "../src/lib/preloadable-lazy";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 function source(path: string) {
     return readFileSync(resolve(import.meta.dir, path), "utf8");
@@ -123,7 +124,7 @@ describe("workspace route loading", () => {
 
     test("uses a quiet brand loader for initial hydration", () => {
         const loader = source("../src/components/ui/aceternity/full-screen-loader.tsx");
-        const css = source("../src/styles/globals.css");
+        const css = readGlobalStyles();
 
         expect(loader).toContain("full-screen-loader-mark");
         expect(loader).toContain("LoadingSignal");
@@ -143,7 +144,7 @@ describe("workspace wallet entry", () => {
         const palette = source("../src/components/layout/workspace-command-palette.tsx");
         const canvasTopBar = source("../src/pages/canvas/canvas-project-top-bar.tsx");
         const topBar = source("../src/components/layout/workspace-top-bar.tsx");
-        const css = source("../src/styles/globals.css");
+        const css = readGlobalStyles();
 
         expect(router).toContain('path: "/wallet"');
         expect(router).toContain("element: <RequireAuth>{null}</RequireAuth>");

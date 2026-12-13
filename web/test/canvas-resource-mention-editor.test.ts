@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { moduleGroupSource } from "./helpers/module-group-source";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 function source(path: string) {
     return readFileSync(resolve(import.meta.dir, path), "utf8");
@@ -32,7 +33,7 @@ describe("canvas resource mention editor", () => {
     });
 
     test("clamps native media dimensions so video previews cannot cover prompt text", () => {
-        const css = source("../src/styles/globals.css");
+        const css = readGlobalStyles();
         const previewRule = css.match(/\.canvas-resource-inline-preview \{[^}]+}/)?.[0] || "";
 
         expect(previewRule).toContain("width: var(--canvas-mention-chip-preview-size)");
@@ -45,7 +46,7 @@ describe("canvas resource mention editor", () => {
 
     test("exposes inline image references as replacement drop targets", () => {
         const component = moduleGroupSource("components/canvas/canvas-resource-mention-textarea.tsx");
-        const css = source("../src/styles/globals.css");
+        const css = readGlobalStyles();
 
         expect(component).toContain("activeDropReferenceId?: string | null");
         expect(component).toContain("onReferenceFilesDrop?:");
@@ -100,7 +101,7 @@ describe("canvas resource mention editor", () => {
 
     test("renders skill references as descriptive workflow rows", () => {
         const component = moduleGroupSource("components/canvas/canvas-resource-mention-textarea.tsx");
-        const css = source("../src/styles/globals.css");
+        const css = readGlobalStyles();
 
         expect(component).toContain('reference.kind === "skill" ? "is-skill" : ""');
         expect(component).toContain("reference.skill?.description");

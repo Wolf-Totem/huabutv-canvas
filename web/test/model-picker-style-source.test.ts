@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 test("模型行只保留选中高亮，价格使用独立的彩色标签", async () => {
     const [component, styles, workspace] = await Promise.all([
@@ -47,7 +48,7 @@ test("选择模型关闭菜单并将焦点返还触发器，支持通过 Escape 
 test("ModelPicker 样式独立加载，所有入口继承可用高度约束", async () => {
     const [application, globals, pickerStyles, component] = await Promise.all([
         Bun.file(new URL("../src/application.tsx", import.meta.url)).text(),
-        Bun.file(new URL("../src/styles/globals.css", import.meta.url)).text(),
+        Promise.resolve(readGlobalStyles()),
         Bun.file(new URL("../src/styles/shared/model-picker.css", import.meta.url)).text(),
         Bun.file(new URL("../src/components/model-picker.tsx", import.meta.url)).text(),
     ]);

@@ -1,0 +1,1539 @@
+@source "../../node_modules/streamdown/dist/*.js";
+
+@custom-variant dark (&:is(.dark *));
+
+/* =========================================================================
+   Design Token System — 三层架构 (Primitive → Semantic → Component)
+   详见 Wayfinder #96: https://github.com/ddcat-ai/open-ai-canvas/issues/96
+   规范：禁止在组件中新增裸 text-[Npx]/rounded-[Npx]/z-[N]，必须使用 token
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   Layer 1: Primitive — 纯值，无语义，不随主题变（所有维度的基础）
+   ------------------------------------------------------------------------- */
+:root {
+    /* --- 0. 字体（跨平台即梦风现代无衬线字体栈：macOS 苹方 / Windows 鸿蒙·MiSans·Noto Sans SC·雅黑UI + Inter 拉丁数字）--- */
+    --font-sans: "Inter Variable", "Inter", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-heading: "Inter Variable", "Inter", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
+    /* --- 1. 色彩（oklch 色板）--- */
+    /* 中性色带极轻的冷色倾向（hue 286，与 --user-* 同色相），避免纯白纯灰。 */
+    --color-neutral-0: oklch(1 0 0);
+    --color-neutral-50: oklch(0.985 0.002 286);
+    --color-neutral-100: oklch(0.97 0.003 286);
+    --color-neutral-200: oklch(0.922 0.004 286);
+    --color-neutral-300: oklch(0.87 0.005 286);
+    --color-neutral-400: oklch(0.708 0.006 286);
+    --color-neutral-500: oklch(0.556 0.007 286);
+    --color-neutral-600: oklch(0.439 0.007 286);
+    --color-neutral-700: oklch(0.371 0.007 286);
+    --color-neutral-800: oklch(0.269 0.006 286);
+    --color-neutral-900: oklch(0.205 0.005 286);
+    --color-neutral-950: oklch(0.145 0.005 286);
+
+    /* 节点类型语义色板（对应 #97 色带+图标徽章方案）
+       注意：用 --palette- 前缀避免与 @theme 的 --color-* 命名空间冲突导致循环引用 */
+    --palette-node-image: oklch(0.75 0.15 75); /* 琥珀 300 — 图片 */
+    --palette-node-video: oklch(0.65 0.22 350); /* 品红 400 — 视频 */
+    --palette-node-text: oklch(0.45 0.02 250); /* 中性蓝灰 700 — 文本 */
+    --palette-node-audio: oklch(0.7 0.13 220); /* 青蓝 400 — 音频 */
+    --palette-node-config: oklch(0.55 0.04 250); /* 灰蓝 500 — 配置 */
+    --palette-node-script: oklch(0.6 0.18 300); /* 紫色 400 — 脚本 */
+    --palette-node-drawing: oklch(0.65 0.12 55); /* 赭石 400 — 绘图 */
+    --palette-node-frame: oklch(0.7 0.15 155); /* 翠绿 400 — 帧 */
+    --palette-node-character: oklch(0.78 0.13 20); /* 桃红 300 — 角色引用 */
+    --palette-node-skill: oklch(0.7 0.17 55); /* 橙色 400 — 技能 */
+
+    /* 状态色（用 --palette- 前缀避免循环引用）*/
+    --palette-status-success: #16a34a;
+    --palette-status-error: #dc2626;
+    --palette-status-loading: #2563eb;
+    --palette-status-warning: #d97706;
+
+    /* 顶部常驻通知条主题色：按「通知类型」区分底色（类型定义见 lib/announcements/banner-notice）
+       两档取值都由白字对比度反推——light 档 ≥ 4.5:1（WCAG AA 正文），dark 档约 8.5:1（压暗避免刺眼）*/
+    --palette-banner-notice-500: #5c67e2; /* 公告 · 白字 4.67:1 */
+    --palette-banner-notice-700: #3f4590; /* 白字 8.52:1 */
+    --palette-banner-activity-500: #da2470; /* 活动 · 白字 4.70:1 */
+    --palette-banner-activity-700: #7b3552; /* 白字 8.49:1 */
+    --palette-banner-update-500: #138279; /* 更新 · 白字 4.67:1 */
+    --palette-banner-update-700: #235450; /* 白字 8.55:1 */
+    --palette-banner-warning-500: #b55b0c; /* 警告 · 白字 4.70:1 */
+    --palette-banner-warning-700: #6a4424; /* 白字 8.52:1 */
+
+    /* --- 2. 间距（4px 栅格 + 半距）--- */
+    --space-0: 0px;
+    --space-half: 2px; /* 仅用于 1-2px 的视觉微调，不作为常规间距 */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-7: 28px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+    --space-20: 80px;
+    --space-24: 96px;
+
+    /* --- 3. 字号：6 档（11/12/13/14/16/22）+ display（只给 hero 数字/营销标题）---
+       层级靠字号和颜色拉开，不靠加粗；字重只用 400/500/600。
+       --fs-micro / --fs-tiny / --fs-body-lg / --fs-heading-lg 是旧名，并入相邻档。 */
+    --fs-nano: 7px; /* 仅缩略图里的示意文字（画框内节点预览），不是可读 UI 文字 */
+    --fs-label: 11px; /* 1 档：标签、徽章、角标 */
+    --fs-micro: var(--fs-label);
+    --fs-tiny: var(--fs-label);
+    --fs-caption: 12px; /* 2 档：说明、元信息 */
+    --fs-ui: 13px; /* 3 档：控件、导航、紧凑正文 */
+    --fs-body: 14px; /* 4 档：正文 */
+    --fs-body-lg: var(--fs-body);
+    --fs-heading: 16px; /* 5 档：区块标题、弹窗标题 */
+    --fs-heading-lg: var(--fs-heading);
+    --fs-section: var(--fs-heading);
+    --fs-section-title: var(--fs-heading);
+    --fs-title: 22px; /* 6 档：页面标题 */
+    --fs-display: 32px; /* display：hero 数字与营销标题 */
+    /* 行高与字距：中文正文 1.6–1.75，标题 1.2–1.35；大标题收紧，小字放宽。 */
+    --lh-body: 1.65;
+    --lh-heading: 1.3;
+    --ls-title: -0.015em;
+    --ls-caps: 0.04em;
+
+    /* --- 3b. composio 排版语义（tokens.json typography 14 档；字号变量，行高/字重/字距见 utilities .typ-* 类）--- */
+    --typ-display-mega: 72px; /* display-mega */
+    --typ-display-xl: 56px; /* display-xl */
+    --typ-display-lg: 44px; /* display-lg */
+    --typ-display-md: 32px; /* display-md */
+    --typ-display-sm: 24px; /* display-sm */
+    --typ-title-md: 18px; /* title-md */
+    --typ-title-sm: 16px; /* title-sm */
+    --typ-body-md: 16px; /* body-md */
+    --typ-body-sm: 14px; /* body-sm */
+    --typ-caption: 13px; /* caption */
+    --typ-caption-uppercase: 11px; /* caption-uppercase */
+    --typ-code: 13px; /* code */
+    --typ-button: 14px; /* button */
+    --typ-nav-link: 14px; /* nav-link */
+
+    /* --- 4. 圆角：4 档 + full。同一层级的元素用同一档：
+       4 = 徽章/勾选框/细条；8 = 按钮/输入/菜单项；12 = 卡片/浮层/面板；16 = 大容器/弹窗。
+       其余旧名只作别名保留，不再引入新值。 */
+    --r-xs: 4px;
+    --r-md: 8px;
+    --r-lg: 12px;
+    --r-2xl: 16px;
+    --r-sm: var(--r-md);
+    --r-xl: var(--r-lg);
+    --r-dock-compact: var(--r-lg);
+    --r-3xl: var(--r-2xl);
+    --r-4xl: var(--r-2xl);
+    --r-tight: var(--r-2xl);
+    --r-wide-tight: var(--r-2xl);
+    --r-5xl: var(--r-2xl);
+    --r-full: 9999px;
+
+    /* --- 5. 阴影（含 glow）--- */
+    /* 两层阴影：第一层贴近、清晰，交代边缘；第二层大而淡，交代悬浮高度。 */
+    --shadow-xs: 0 1px 2px rgba(20, 20, 32, 0.06);
+    --shadow-sm: 0 1px 2px rgba(20, 20, 32, 0.06), 0 2px 8px rgba(20, 20, 32, 0.04);
+    --shadow-md: 0 1px 2px rgba(20, 20, 32, 0.06), 0 4px 16px rgba(20, 20, 32, 0.06);
+    --shadow-lg: 0 1px 3px rgba(20, 20, 32, 0.07), 0 8px 24px rgba(20, 20, 32, 0.08);
+    --shadow-xl: 0 2px 4px rgba(20, 20, 32, 0.07), 0 16px 40px rgba(20, 20, 32, 0.1);
+    --shadow-2xl: 0 2px 6px rgba(20, 20, 32, 0.08), 0 24px 56px rgba(20, 20, 32, 0.14);
+    --shadow-glow-sm: 0 0 12px rgba(125, 162, 255, 0.2);
+    --shadow-glow-md: 0 0 24px rgba(125, 162, 255, 0.3);
+    --shadow-glow-lg: 0 0 40px rgba(125, 162, 255, 0.4);
+
+    /* --- 5b. 抬升（overlay / card）---
+       --shadow-* 在暗色下会翻成白影，浮层用会发光刺眼。以下 token 两个主题都用黑影，
+       靠 hairline（内描边）而不是发光来交代层级，浮层与卡片统一引用这里。 */
+    /* 亮色下卡片浮在白底上，hairline 要比暗色更实才看得见边界（暗色靠影，亮色靠线）。 */
+    --elevation-hairline: inset 0 0 0 1px rgba(17, 17, 17, 0.13);
+    --elevation-card: 0 1px 2px rgba(20, 20, 32, 0.05), 0 2px 8px rgba(20, 20, 32, 0.03);
+    --elevation-card-hover: 0 10px 26px rgba(0, 0, 0, 0.1), 0 2px 5px rgba(0, 0, 0, 0.05);
+    --elevation-overlay: 0 24px 60px rgba(0, 0, 0, 0.2), 0 3px 10px rgba(0, 0, 0, 0.09);
+    --elevation-panel: -1px 0 2px rgba(20, 20, 32, 0.06), -16px 0 48px rgba(20, 20, 32, 0.14);
+    --focus-ring-soft: 0 0 0 3px color-mix(in srgb, var(--ring) 28%, transparent);
+
+    /* 卡片表面：亮色需要一点灰底把卡片从白页面里托出来，暗色则是提亮。 */
+    --surface-card: rgba(17, 17, 17, 0.028);
+    --surface-card-hover: rgba(17, 17, 17, 0.055);
+    /* 项目列表卡是高频入口，不能沿用过轻的通用 surface。 */
+    --project-library-surface: #f5f5f7;
+    --project-library-cover-surface: #ececef;
+    --project-library-icon-surface: #ffffff;
+    --project-library-shadow: none;
+
+    /* === 新卡片系统 Token（对应 docs/ui-design-system.md）=== */
+    /* 卡片表面通过明度分层，普通卡片不依赖描边和投影。 */
+    --card-surface: #f6f6f8;
+    --card-surface-hover: #efeff2;
+    --card-surface-raised: #eaeaed;
+
+    --card-border: transparent;
+    --card-border-hover: transparent;
+
+    --card-elevation: none;
+    --card-elevation-hover: none;
+
+    /* 画布卡片封面区 - 浅灰衬托内容 */
+    --canvas-cover-surface: #f5f5f7;
+    --canvas-icon-surface: #ffffff;
+    --canvas-icon-shadow: 0 1px 2px rgba(20, 20, 32, 0.08), 0 4px 12px rgba(20, 20, 32, 0.08);
+
+    /* 画布文件夹：由现有画布语义色派生，封面样式不脱离主题合同。 */
+    --canvas-folder-surface: color-mix(in srgb, var(--background) 76%, transparent);
+    --canvas-folder-surface-strong: color-mix(in srgb, var(--background) 90%, transparent);
+    --canvas-folder-edge: color-mix(in srgb, var(--background) 72%, var(--foreground) 28%);
+    --canvas-folder-ink: var(--foreground);
+    --canvas-folder-muted: color-mix(in srgb, var(--foreground) 52%, transparent);
+    --canvas-folder-action-bg: var(--btn-solid-bg);
+    --canvas-folder-action-fg: var(--btn-solid-fg);
+    --canvas-folder-shadow: var(--elevation-overlay);
+
+    /* 媒体区背景 */
+    --media-surface: #f5f5f7;
+
+    /* 骨架屏 */
+    --skeleton-surface: linear-gradient(90deg, rgba(17, 17, 17, 0.04) 0%, rgba(17, 17, 17, 0.06) 50%, rgba(17, 17, 17, 0.04) 100%);
+
+    /* 交互状态必须成对定义背景和前景。主操作、普通选择、勾选和 Switch
+       是四种不同角色，禁止再把反相主按钮颜色直接复用到普通选中态。 */
+    /* 墨色主操作：悬停略提亮，按下回到比默认更深的墨色，配合去掉内高光表达“按进去”。 */
+    --btn-solid-bg: #17171a;
+    --btn-solid-hover-bg: #2a2a2e;
+    --btn-solid-active-bg: #0d0d0f;
+    --btn-solid-fg: #ffffff;
+    --btn-outline-border: color-mix(in srgb, var(--foreground) 16%, transparent);
+    --btn-outline-hover-border: color-mix(in srgb, var(--foreground) 28%, transparent);
+    --btn-outline-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+    --btn-outline-active-bg: color-mix(in srgb, var(--foreground) 9%, transparent);
+    --control-selected-bg: rgba(17, 17, 17, 0.09);
+    --control-selected-hover-bg: rgba(17, 17, 17, 0.13);
+    --control-selected-fg: #171717;
+    --control-selected-border: rgba(17, 17, 17, 0.18);
+    --control-check-bg: #17171a;
+    --control-check-fg: #ffffff;
+    --control-switch-checked-bg: #16a34a;
+    --control-switch-checked-hover-bg: #15803d;
+    --control-switch-checked-handle: #ffffff;
+    --control-switch-off-bg: #b8b8b8;
+    --control-switch-off-hover-bg: #9f9f9f;
+    --control-switch-off-handle: #ffffff;
+    --destructive-hover: #b91c1c;
+    --destructive-active: #991b1b;
+    --destructive-foreground: #ffffff;
+    --control-disabled-bg: rgba(17, 17, 17, 0.05);
+    --control-disabled-fg: rgba(17, 17, 17, 0.36);
+    --control-focus-ring: color-mix(in srgb, var(--ring) 72%, transparent);
+
+    /* --- 6. Elevation（z-index 14 档，按视觉层划分，见 ADR-001）--- */
+    --z-canvas: 0; /* L0 画布底 */
+    --z-canvas-overlay: 5; /* L1 画布覆盖（网格、连线）*/
+    --z-node: 10; /* L2 节点层（未选中）*/
+    --z-node-active: 20; /* L3 激活节点（选中/拖拽）*/
+    --z-toolbar: 30; /* L4 浮动工具栏（顶栏、dock、zoom）*/
+    --z-node-toolbar: 50; /* L5 节点工具栏（click 触发）*/
+    --z-panel: 60; /* L6 侧边面板（侧栏、素材托盘）*/
+    --z-panel-floating: 80; /* L7 浮动面板（助手/agent/活动任务）*/
+    --z-modal: 100; /* L8 对话框 */
+    --z-modal-overlay: 110; /* L9 遮罩 */
+    --z-canvas-overlay-active: 150; /* 画布浮层：最后交互的面板 */
+    --z-popover: 200; /* L10 弹出层 */
+    --z-toast: 500; /* L11 通知 */
+    --z-dialog-popover: 1100; /* AntD Modal（1000）之上的设置浮层 */
+    --z-tooltip: 1150; /* L12 提示：必须压过弹窗与弹窗内浮层 */
+    --z-loader: 1200; /* 全屏加载遮罩 */
+    --z-max: 2000; /* L13 最高（紧急通知）*/
+    /* 页面级语义层（新代码优先用这一组；顺序固定，只能从小到大）。
+       弹窗内的下拉/设置浮层用 --z-dialog-popover，保证仍在弹窗之上。 */
+    --z-page: 0;
+    --z-sticky: var(--z-toolbar);
+    --z-dropdown: var(--z-popover);
+    --z-drawer: 300;
+    --z-dialog: 400;
+    --z-notice: var(--z-toast);
+
+    /* --- 6b. Canvas 浮层定位 inset（画布安全区，对应审计 D2/P0-2）--- */
+    --canvas-inset-x: 16px; /* 浮层水平安全区（dock inset、顶栏 px）*/
+    --canvas-inset-y: 16px; /* 浮层垂直安全区（dock 底部）*/
+    --canvas-topbar-h: 64px; /* 顶部栏高度 */
+    --canvas-topbar-offset: calc(var(--canvas-topbar-h) + 8px); /* 顶栏下方浮层顶部偏移 */
+    --canvas-dock-popover-offset: 50px; /* dock 弹出面板底部偏移 */
+
+    /* --- 7. 动效（对应 #99 动效 token）--- */
+    /* duration */
+    /* UI 过渡只用 150–250ms；退出用 --motion-dur-exit（比进入快）。循环动画不受此限。 */
+    --motion-dur-instant: 150ms;
+    --motion-dur-fast: 150ms;
+    --motion-dur-base: 200ms;
+    --motion-dur-slow: 250ms;
+    --motion-dur-emphasize: 250ms;
+    --motion-dur-enter: 200ms;
+    --motion-dur-exit: 150ms;
+    /* easing */
+    --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --motion-ease-in: cubic-bezier(0.64, 0, 0.78, 0);
+    --motion-ease-in-out: cubic-bezier(0.64, 0, 0.36, 1);
+    --motion-ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --motion-ease-linear: linear;
+    /* delay */
+    --motion-delay-none: 0ms;
+    --motion-delay-xs: 30ms;
+    --motion-delay-sm: 60ms;
+    --motion-delay-md: 100ms;
+    --motion-delay-lg: 150ms;
+    /* motion-scale（联动 prefers-reduced-motion）*/
+    --motion-scale: 1;
+
+    /* --- 8. 描边宽度 --- */
+    --stroke-0: 0px;
+    --stroke-1: 1px;
+    --stroke-2: 2px;
+    --stroke-3: 3px;
+
+    /* --- 9. 不透明度（6 档）--- */
+    --opa-hide: 0.08;
+    --opa-faint: 0.2;
+    --opa-muted: 0.45;
+    --opa-subtle: 0.55;
+    --opa-medium: 0.72;
+    --opa-full: 1;
+
+    /* 毛玻璃参数：收敛浮层玻璃质感，避免组件散落字面 blur/saturate */
+    --glass-blur: 10px;
+    --glass-saturate: 112%;
+    --glass-alpha: 0.94;
+    --glass-alpha-strong: 0.97;
+    --glass-border-alpha: 0.78;
+
+    /* 登录表单跟随全局明暗主题；品牌影片保留独立深色舞台。 */
+    --auth-page-bg: #ffffff;
+    --auth-panel-bg: #f7f7f7;
+    --auth-card-bg: #ffffff;
+    --auth-accent: #2563eb;
+    --auth-muted: #737373;
+    /* 协议勾选框的填充色与对勾色。必须成对维护：两者相近会在某一主题下
+       退化成看不见的勾选态。深色主题下这里与 --foreground 的白色相反。 */
+    --auth-check-bg: #171717;
+    --auth-check-fg: #ffffff;
+
+    /* 可配置皮肤的组件入口。经典主题保持这些项目原始值；自定义主题在
+       React 启动前由公开外观配置覆盖，页面和组件只消费这些语义变量。 */
+    --icon-foreground: #3f3f46;
+    --icon-muted: #a1a1aa;
+    --icon-active: #171717;
+    --control-radius: 8px;
+    --button-radius: 8px;
+    --input-radius: 8px;
+    --card-radius: 12px;
+    --overlay-radius: 12px;
+    --menu-radius: 8px;
+    --checkbox-radius: 4px;
+    --control-border-width: 1px;
+    --focus-ring-width: 2px;
+    --icon-size: 16px;
+    --theme-hover-lift: 1px;
+}
+
+/* prefers-reduced-motion 降级（对应 #99 三级降级策略 L1）*/
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --motion-scale: 0.3;
+    }
+}
+
+/* 用户在应用内选择"无动效"时，JS 添加 .no-motion 类（L2 禁用）*/
+.no-motion {
+    --motion-scale: 0;
+}
+
+/* infinite 装饰动画在 reduced-motion / no-motion 下降级（对应 #99 三级降级）*/
+@media (prefers-reduced-motion: reduce) {
+    .canvas-connection-comet,
+    .canvas-connection-draft,
+    .canvas-task-progress-shimmer,
+    .ai-title-aurora,
+    .creation-intro-mark,
+    .creation-intro-word,
+    .creation-intro-signal {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+    }
+}
+.no-motion .canvas-connection-comet,
+.no-motion .canvas-connection-draft,
+.no-motion .canvas-task-progress-shimmer,
+.no-motion .ai-title-aurora,
+.no-motion .creation-intro-mark,
+.no-motion .creation-intro-word,
+.no-motion .creation-intro-signal {
+    animation: none;
+}
+
+.auth-scene {
+    background: var(--auth-page-bg);
+    color: var(--foreground);
+}
+
+.auth-scene-hero {
+    background: var(--auth-panel-bg);
+    color: var(--foreground);
+}
+
+.auth-scene-hero-overlay {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--auth-panel-bg) 40%, transparent), transparent 42%, color-mix(in srgb, var(--auth-panel-bg) 76%, transparent));
+    pointer-events: none;
+}
+
+.auth-scene-brand,
+.auth-scene-brand:hover {
+    color: inherit;
+}
+
+.auth-scene-hero-control {
+    border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent);
+    background: color-mix(in srgb, var(--auth-panel-bg) 78%, transparent);
+    color: color-mix(in srgb, var(--foreground) 82%, transparent);
+}
+
+.auth-scene-hero-control:hover {
+    background: color-mix(in srgb, var(--auth-panel-bg) 92%, transparent);
+}
+
+.auth-scene-hero-muted {
+    color: color-mix(in srgb, var(--foreground) 64%, transparent);
+}
+
+.auth-scene-hero-title {
+    color: var(--foreground);
+}
+
+.auth-scene-form-pane {
+    background: var(--auth-panel-bg);
+}
+
+.auth-scene-video-blend {
+    background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--auth-panel-bg) 68%, transparent) 58%, var(--auth-panel-bg) 100%);
+}
+
+.auth-scene-muted {
+    color: var(--auth-muted);
+}
+
+.auth-scene-divider.ant-divider {
+    border-color: var(--border);
+    color: var(--auth-muted);
+}
+
+.auth-scene-notice {
+    --auth-notice-color: var(--palette-status-warning);
+    border-color: color-mix(in srgb, var(--auth-notice-color) 24%, transparent);
+    background: color-mix(in srgb, var(--auth-notice-color) 6%, transparent);
+    color: var(--foreground);
+}
+
+.auth-scene-notice[data-tone="blue"] {
+    --auth-notice-color: var(--palette-status-loading);
+}
+
+.auth-scene-notice > span:first-child {
+    color: var(--auth-notice-color);
+}
+
+.auth-scene-return {
+    border: var(--control-border-width) solid var(--border);
+    background: color-mix(in srgb, var(--foreground) 4%, transparent);
+    color: var(--auth-muted);
+}
+
+.auth-scene-return:hover {
+    border-color: var(--input);
+    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+    color: var(--foreground);
+}
+
+/* --- 注册页协议同意行 ---------------------------------------------------------
+   勾选热区必须覆盖“文字 + 协议名”整段，但协议名同时是可点击的阅读入口，
+   因此热区由 label 承担，协议名按钮用 stopPropagation 之外的方式独立可点：
+   这里只做视觉与排布，行为仍由 React 侧控制。 */
+.auth-agreement-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: var(--control-border-width) solid transparent;
+    border-radius: var(--r-sm);
+    color: var(--auth-muted);
+    font-size: var(--fs-label);
+    line-height: 1.65;
+    transition:
+        border-color var(--motion-instant) ease-out,
+        background-color var(--motion-instant) ease-out,
+        color var(--motion-instant) ease-out;
+}
+
+.auth-agreement-row:hover {
+    background: color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+
+/* 已勾选时用极轻的强调底色标记“这一步已完成”，不做成第二主色。 */
+.auth-agreement-row[data-accepted="true"] {
+    border-color: color-mix(in srgb, var(--foreground) 10%, transparent);
+    background: color-mix(in srgb, var(--foreground) 4.5%, transparent);
+    color: color-mix(in srgb, var(--foreground) 78%, transparent);
+}
+
+/* 未勾选时给协议名一个克制的提示底色，指向“这里还没有同意”。 */
+.auth-agreement-row[data-accepted="false"] .auth-agreement-link {
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in srgb, var(--auth-accent) 42%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.auth-agreement-row .ant-checkbox-wrapper {
+    flex: 0 0 auto;
+    margin-inline-end: 0;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+/* AntD 默认把 checkbox 行高 22px 与文案首行错开 1px 左右，这里统一到首行。 */
+.auth-agreement-row .ant-checkbox {
+    align-self: flex-start;
+    top: 0.1em;
+}
+
+.auth-agreement-row .ant-checkbox + span {
+    padding-inline-start: var(--space-2);
+    padding-inline-end: 0;
+}
+
+.auth-agreement-label {
+    color: inherit;
+}
+
+.auth-agreement-link {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--auth-accent);
+    font: inherit;
+    line-height: inherit;
+    text-align: start;
+    transition: color var(--motion-instant) ease-out;
+}
+
+.auth-agreement-link:hover {
+    color: var(--foreground);
+}
+
+.auth-agreement-link:focus-visible {
+    border-radius: 4px;
+    outline: var(--focus-ring-width) solid var(--ring);
+    outline-offset: 3px;
+}
+
+/* --- 协议阅读弹窗 -------------------------------------------------------------
+   长条款需要稳定的阅读列宽和可预期的滚动边界；正文段落之间用间距而不是
+   空行撑开，避免后台多段文本被渲染成松散的空洞。 */
+.auth-agreement-modal .ant-modal-container {
+    border-radius: var(--r-lg);
+}
+
+.auth-agreement-modal .ant-modal-header {
+    margin-bottom: var(--space-1);
+}
+
+.auth-agreement-modal .ant-modal-title {
+    font-size: var(--fs-title-sm, 16px);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.5;
+}
+
+.auth-agreement-body {
+    max-height: min(56vh, 460px);
+    overflow-y: auto;
+    padding-inline-end: var(--space-3);
+    overscroll-behavior: contain;
+    color: color-mix(in srgb, var(--foreground) 74%, transparent);
+    font-size: var(--fs-body, 13px);
+    line-height: 1.85;
+}
+
+.auth-agreement-body p {
+    margin: 0;
+}
+
+.auth-agreement-body p + p {
+    margin-top: var(--space-4);
+}
+
+/* 启用“一、二、三”式条目标题时，标题段单独加重，正文段保持常规字重。 */
+.auth-agreement-body p[data-role="heading"] {
+    margin-top: var(--space-5);
+    color: var(--foreground);
+    font-weight: 600;
+}
+
+.auth-agreement-body p[data-role="heading"]:first-child {
+    margin-top: 0;
+}
+
+.auth-agreement-empty {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-3);
+    border: var(--control-border-width) dashed color-mix(in srgb, var(--foreground) 16%, transparent);
+    border-radius: var(--r-md);
+    color: var(--auth-muted);
+    font-size: var(--fs-label);
+    justify-content: center;
+}
+
+.auth-agreement-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: var(--control-border-width) solid var(--border);
+    color: var(--auth-muted);
+    font-size: var(--fs-micro, 11px);
+    letter-spacing: 0.01em;
+}
+
+.site-compliance-footer {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    color: color-mix(in srgb, var(--foreground) 48%, transparent);
+    font-size: var(--fs-label);
+    line-height: 1.6;
+    text-align: center;
+}
+
+.site-compliance-footer > span {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.site-compliance-footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: inherit;
+    text-decoration: none;
+    transition: color var(--motion-instant) ease-out;
+}
+
+.site-compliance-footer a:hover,
+.site-compliance-footer a:focus-visible {
+    color: var(--foreground);
+}
+
+.site-compliance-footer a:focus-visible {
+    outline: 1px solid color-mix(in srgb, var(--ring) 68%, transparent);
+    outline-offset: 3px;
+}
+
+.site-compliance-footer svg {
+    width: 11px;
+    height: 11px;
+}
+
+.site-compliance-footer.is-auth {
+    min-height: 54px;
+    border-top: var(--control-border-width) solid var(--border);
+    background: color-mix(in srgb, var(--auth-panel-bg) 88%, transparent);
+    color: var(--auth-muted);
+    backdrop-filter: blur(14px);
+}
+
+.site-compliance-footer.is-auth a:hover,
+.site-compliance-footer.is-auth a:focus-visible {
+    color: var(--foreground);
+}
+
+@media (max-width: 640px) {
+    .site-compliance-footer {
+        flex-direction: column;
+        gap: var(--space-1);
+    }
+}
+
+/* 动效计算函数（实际 duration = base * motion-scale）*/
+:root {
+    --motion-dur-instant-calc: calc(var(--motion-dur-instant) * var(--motion-scale));
+    --motion-dur-fast-calc: calc(var(--motion-dur-fast) * var(--motion-scale));
+    --motion-dur-base-calc: calc(var(--motion-dur-base) * var(--motion-scale));
+    --motion-dur-slow-calc: calc(var(--motion-dur-slow) * var(--motion-scale));
+    --motion-dur-emphasize-calc: calc(var(--motion-dur-emphasize) * var(--motion-scale));
+}
+
+@theme inline {
+    /* 响应式断点（对应 #99 四断点体系：mobile/tablet/desktop/wide）*/
+    --breakpoint-tablet: 768px;
+    --breakpoint-desktop: 1024px;
+    --breakpoint-wide: 1440px;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-border: var(--border);
+    --color-ring: var(--ring);
+    /* Tailwind 圆角工具类并入 4/8/12/16 四档 */
+    --radius-xs: 4px;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 8px;
+    --radius-xl: 12px;
+    --font-heading: var(--font-sans);
+    --font-sans: var(--font-sans);
+    --font-mono: var(--font-mono);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-input: var(--input);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --radius-2xl: 16px;
+    --radius-3xl: 16px;
+    --radius-4xl: 16px;
+
+    /* Tailwind 字号工具类并入 6 档（text-lg/xl/2xl 不再产生 18/20/24px）*/
+    --text-label: var(--fs-label);
+    --text-caption: var(--fs-caption);
+    --text-ui: var(--fs-ui);
+    --text-body: var(--fs-body);
+    --text-heading: var(--fs-heading);
+    --text-title: var(--fs-title);
+    --text-lg: 16px;
+    --text-lg--line-height: 1.5;
+    --text-xl: 22px;
+    --text-xl--line-height: 1.3;
+    --text-2xl: 22px;
+    --text-2xl--line-height: 1.3;
+    --text-3xl: 32px;
+    --text-3xl--line-height: 1.25;
+    --text-4xl: 32px;
+    --text-4xl--line-height: 1.25;
+
+    /* === Design Token System 映射（对应 #96 三层架构）=== */
+    /* 色彩 — 节点类型色（可用 text-node-image / bg-node-video 等）*/
+    --color-node-image: var(--cn-type-image);
+    --color-node-video: var(--cn-type-video);
+    --color-node-text: var(--cn-type-text);
+    --color-node-audio: var(--cn-type-audio);
+    --color-node-config: var(--cn-type-config);
+    --color-node-script: var(--cn-type-script);
+    --color-node-drawing: var(--cn-type-drawing);
+    --color-node-frame: var(--cn-type-frame);
+    --color-node-character: var(--cn-type-character);
+    --color-node-skill: var(--cn-type-skill);
+
+    /* 色彩 — 状态色（可用 text-status-success / bg-status-error 等）*/
+    --color-status-success: var(--status-success);
+    --color-status-error: var(--status-error);
+    --color-status-loading: var(--status-loading);
+    --color-status-warning: var(--status-warning);
+    --color-surface: var(--surface);
+    --color-surface-hover: var(--surface-hover);
+    --color-surface-active: var(--surface-active);
+    --color-surface-secondary: var(--bg-secondary);
+    --color-surface-tertiary: var(--bg-tertiary);
+    --color-surface-strong: var(--workspace-surface-strong);
+    --color-workspace-glass: var(--workspace-glass-surface);
+
+    /* 色彩 — Canvas 语义色 */
+    --color-cn-text: var(--cn-text);
+    --color-cn-muted: var(--cn-muted);
+    --color-cn-faint: var(--cn-faint);
+    --color-cn-stroke: var(--cn-stroke);
+    --color-cn-fill: var(--cn-fill);
+
+    /* 字号
+       注意：Tailwind v4 的字号命名空间是 --text-*，--font-size-* 不被识别，
+       因此下面这组声明不会生成 text-micro / text-caption 之类的工具类。
+       组件请沿用既有惯例直接引用 Primitive：text-[var(--fs-label)]、text-[var(--fs-caption)] 等。 */
+    --font-size-micro: var(--fs-micro);
+    --font-size-tiny: var(--fs-tiny);
+    --font-size-label: var(--fs-label);
+    --font-size-caption: var(--fs-caption);
+    --font-size-body: var(--fs-body);
+    --font-size-body-lg: var(--fs-body-lg);
+    --font-size-heading: var(--fs-heading);
+    --font-size-heading-lg: var(--fs-heading-lg);
+    --font-size-title: var(--fs-title);
+    --font-size-display: var(--fs-display);
+}
+
+:root {
+    --radius: 0.5rem;
+    --motion-instant: 150ms;
+    --motion-state: 180ms;
+    --motion-panel: 240ms;
+    --ease-aceternity: var(--motion-ease-out);
+    --ease-product-enter: cubic-bezier(0.16, 1, 0.3, 1);
+    --workspace-canvas: var(--background);
+    /* 页面、导航和内容区共用同一底色；卡片/浮层才允许使用 surface token。 */
+    --workspace-page: var(--workspace-canvas);
+    --workspace-navigation: var(--workspace-page);
+    --workspace-content: var(--workspace-page);
+    --workspace-surface: #ffffff;
+    --workspace-surface-strong: #ffffff;
+    --workspace-border: rgba(17, 17, 17, 0.14);
+    --workspace-border-strong: rgba(17, 17, 17, 0.22);
+    --workspace-grid-line: rgba(17, 17, 17, 0.045);
+    --workspace-nav: var(--workspace-navigation);
+    --workspace-sidebar: var(--workspace-navigation);
+    --workspace-accent: #171717;
+    --workspace-accent-soft: rgba(17, 17, 17, 0.07);
+    --workspace-nav-active-bg: color-mix(in srgb, var(--workspace-accent) 12%, transparent);
+    --workspace-nav-active-hover-bg: color-mix(in srgb, var(--workspace-accent) 16%, transparent);
+    --workspace-sidebar-width: 250px; /* 侧栏展开宽度：较 208px 加宽 20% */
+    --workspace-sidebar-nav-width: 250px; /* 展开态导航内容宽度 */
+    --workspace-sidebar-collapsed-width: 68px; /* 折叠态保留可发现的图标菜单轨 */
+
+    --workspace-shell-gutter: 8px; /* 工作区外壳画布留白与卡片间隙（组件 token）*/
+
+    --workspace-card-gap: 4px; /* 侧边栏与主区卡片之间间隙（组件 token）*/
+
+    /* --- Semantic 层（引用 Primitive，随主题切换）--- */
+    /* 通用语义色（引用 Primitive neutral 色板）*/
+    --bg: var(--color-neutral-0);
+    --fg: var(--color-neutral-950);
+    --border-semantic: var(--color-neutral-200);
+    --bg-secondary: var(--color-neutral-50);
+    --bg-tertiary: var(--color-neutral-100);
+    --surface: var(--color-neutral-0);
+    --surface-hover: rgba(17, 17, 17, 0.05);
+    --surface-active: rgba(17, 17, 17, 0.09);
+
+    /* composio 文字层级（light 自推导；dark 值见 .dark 同区）*/
+    --workspace-text-body: var(--text-secondary); /* body 角色 */
+    --workspace-text-muted: var(--text-secondary); /* muted 角色 */
+    --workspace-text-faint: var(--text-tertiary); /* muted-soft 角色 */
+    --workspace-canvas-deep: var(--color-neutral-0); /* canvas-deep 角色（light 无更深处）*/
+    --workspace-glass-surface: color-mix(in srgb, var(--workspace-surface) calc(var(--glass-alpha) * 100%), transparent);
+    --workspace-glass-border: color-mix(in srgb, var(--workspace-border) calc(var(--glass-border-alpha) * 100%), transparent);
+    --accent: var(--workspace-accent);
+    --accent-soft: var(--workspace-accent-soft);
+    --muted: var(--color-neutral-100);
+
+    /* 顶部常驻通知条（Layer 3 组件引用；文字恒为白）
+       四个 --notice-banner-surface-<type> 与通知类型一一对应，dark 覆盖见 .dark 语义覆盖区；
+       --notice-banner-surface 是「公告」的别名，供不区分类型的引用使用。*/
+    --notice-banner-surface-notice: var(--palette-banner-notice-500);
+    --notice-banner-surface-activity: var(--palette-banner-activity-500);
+    --notice-banner-surface-update: var(--palette-banner-update-500);
+    --notice-banner-surface-warning: var(--palette-banner-warning-500);
+    --notice-banner-surface: var(--notice-banner-surface-notice);
+
+    /* Canvas Theme 语义（从 CSS 变量反序列化到 TS 主题对象，对应 #96 决策3）*/
+    --cn-text: var(--color-neutral-950);
+    --cn-muted: var(--color-neutral-500);
+    --cn-faint: var(--color-neutral-400);
+    --cn-stroke: var(--color-neutral-200);
+    --cn-fill: var(--color-neutral-50);
+    --cn-active-stroke: var(--workspace-accent);
+    --cn-active-stroke-soft: var(--workspace-accent-soft);
+
+    /* Aceternity spatial 语义（对应 #96 决策3：CSS→TS 单向同步）*/
+    --cn-spatial-surface: var(--workspace-surface);
+    --cn-spatial-surface-strong: var(--workspace-surface-strong);
+    --cn-spatial-shadow: rgba(0, 0, 0, 0.12);
+    --cn-spatial-glow: rgba(125, 162, 255, 0.2);
+    --cn-spatial-glow-strong: rgba(125, 162, 255, 0.35);
+    --cn-spatial-elevated: var(--color-neutral-0);
+    --cn-spatial-toolbar-border: var(--color-neutral-200);
+
+    --previs-sequencer-surface: var(--color-neutral-900);
+    --previs-sequencer-surface-raised: var(--color-neutral-800);
+    --previs-sequencer-border: rgba(255, 255, 255, 0.11);
+    --previs-sequencer-muted: rgba(255, 255, 255, 0.48);
+    --previs-sequencer-grid: rgba(255, 255, 255, 0.055);
+    --previs-dock-surface: rgba(17, 19, 21, 0.92);
+    --previs-dock-fg: rgba(255, 255, 255, 0.62);
+    --previs-dock-fg-strong: rgba(255, 255, 255, 0.96);
+    --previs-dock-active-surface: rgba(255, 255, 255, 0.14);
+    --previs-control-hover: rgba(255, 255, 255, 0.09);
+    --previs-swatch-inset: rgba(0, 0, 0, 0.18);
+
+    /* 编辑器工作台：圆角浮卡舞台底色 + 常亮强调色（明暗两主题同值，避免 workspace-accent 黑白反转）*/
+    --previs-workspace-bg: #0b0d0f;
+    --previs-accent: #4f8cff;
+    --previs-accent-hover: #6ba0ff;
+    --previs-on-accent: #ffffff;
+    --previs-success: #34d399;
+    --previs-warning: #fbbf24;
+    --previs-danger: #f87171;
+    --previs-success-soft: rgba(52, 211, 153, 0.14);
+    --previs-warning-soft: rgba(251, 191, 36, 0.14);
+    --previs-danger-soft: rgba(248, 113, 113, 0.14);
+
+    /* 节点类型色（引用 Primitive 节点色板，对应 #97 决策1 色带方案）*/
+    --cn-type-image: var(--palette-node-image);
+    --cn-type-video: var(--palette-node-video);
+    --cn-type-text: var(--palette-node-text);
+    --cn-type-audio: var(--palette-node-audio);
+    --cn-type-config: var(--palette-node-config);
+    --cn-type-script: var(--palette-node-script);
+    --cn-type-drawing: var(--palette-node-drawing);
+    --cn-type-frame: var(--palette-node-frame);
+    --cn-type-character: var(--palette-node-character);
+    --cn-type-skill: var(--palette-node-skill);
+
+    /* 状态语义色 */
+    --status-success: var(--palette-status-success);
+    --status-error: var(--palette-status-error);
+    --status-loading: var(--palette-status-loading);
+    --status-warning: var(--palette-status-warning);
+
+    /* 边框用低透明度的前景色，放在任何背景上都能自然融合；不用实心灰。 */
+    --border: oklch(0.2 0.01 286 / 0.1);
+    /* 焦点环跟随主操作色（皮肤会覆盖 --workspace-accent / --ring）。 */
+    --ring: color-mix(in srgb, var(--workspace-accent) 55%, transparent);
+    --background: #ffffff;
+    --foreground: oklch(0.17 0.006 286);
+    /* 文字三级：同一色相，不同透明度。 */
+    --text-primary: var(--foreground);
+    --text-secondary: color-mix(in srgb, var(--foreground) 64%, transparent);
+    --text-tertiary: color-mix(in srgb, var(--foreground) 46%, transparent);
+    --card: oklch(1 0 0);
+    --card-foreground: var(--foreground);
+    --popover: oklch(1 0 0);
+    --popover-foreground: var(--foreground);
+    --primary: oklch(0.205 0.005 286);
+    --primary-foreground: oklch(0.985 0.002 286);
+    --secondary: oklch(0.97 0.003 286);
+    --secondary-foreground: oklch(0.205 0.005 286);
+    --muted: oklch(0.97 0.003 286);
+    --muted-foreground: var(--text-secondary);
+    --accent: oklch(0.97 0.003 286);
+    --accent-foreground: oklch(0.205 0.005 286);
+    --destructive: #dc2626;
+    --input: oklch(0.2 0.01 286 / 0.14);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: var(--btn-solid-bg);
+    --sidebar-primary-foreground: var(--btn-solid-fg);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+}
+
+.dark {
+    --background: #0f0f11;
+    --auth-page-bg: #08090c;
+    --auth-panel-bg: #0b0c10;
+    --auth-card-bg: #121318;
+    --auth-accent: #93c5fd;
+    --auth-muted: #8a8b91;
+    /* 深色主题下勾选框用浅底 + 深勾，与浅色主题的深底 + 白勾形成互补；
+       直接复用 --foreground 会得到白底白勾。 */
+    --auth-check-bg: #e5e5e5;
+    --auth-check-fg: #171717;
+    --foreground: #f4f4f6;
+    --border: rgba(255, 255, 255, 0.09);
+    --ring: color-mix(in srgb, var(--workspace-accent) 60%, transparent);
+    --text-primary: var(--foreground);
+    --text-secondary: color-mix(in srgb, var(--foreground) 68%, transparent);
+    --text-tertiary: color-mix(in srgb, var(--foreground) 50%, transparent);
+    --card: #18181b;
+    --card-foreground: var(--foreground);
+    --popover: #222226;
+    --popover-foreground: var(--foreground);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: var(--text-secondary);
+    --accent: oklch(0.269 0.006 286);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: #ff4d4d;
+    --destructive-hover: #ff6b6b;
+    --destructive-active: #e63939;
+    --destructive-foreground: #2b0808;
+    --palette-status-success: #33d17a;
+    --palette-status-error: #ff4d4d;
+    --palette-status-loading: #60a5fa;
+    --palette-status-warning: #fbbf24;
+    --input: rgba(255, 255, 255, 0.15);
+    --workspace-canvas: var(--background);
+    --workspace-page: var(--workspace-canvas);
+    --workspace-navigation: var(--workspace-page);
+    --workspace-content: var(--workspace-page);
+    --workspace-surface: #18181b;
+    --workspace-surface-strong: #2a2a2e; /* composio surface-strong（原 #222222 并入 elevated 语义）*/
+    --workspace-border: rgba(255, 255, 255, 0.09);
+    --workspace-border-strong: rgba(255, 255, 255, 0.15);
+    --workspace-grid-line: rgba(255, 255, 255, 0.038);
+    --workspace-nav: var(--workspace-navigation);
+    --workspace-sidebar: var(--workspace-navigation);
+    --workspace-accent: #f5f5f5;
+    --workspace-accent-soft: rgba(255, 255, 255, 0.09);
+    --workspace-nav-active-bg: color-mix(in srgb, var(--workspace-accent) 13%, transparent);
+    --workspace-nav-active-hover-bg: color-mix(in srgb, var(--workspace-accent) 18%, transparent);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: var(--btn-solid-bg);
+    --sidebar-primary-foreground: var(--btn-solid-fg);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+
+    /* --- Semantic 层 dark 覆盖 --- */
+    --bg: var(--color-neutral-950);
+    --fg: var(--color-neutral-50);
+    --border-semantic: var(--color-neutral-800);
+    --bg-secondary: #141414;
+    --bg-tertiary: #18181b;
+    --surface: #1f1f1f;
+    --surface-hover: rgba(255, 255, 255, 0.07);
+    --surface-active: rgba(255, 255, 255, 0.12);
+    --muted: var(--color-neutral-900);
+
+    /* 顶部常驻通知条：暗色下四种类型统一压暗，白字对比度约 8.5:1 */
+    --notice-banner-surface-notice: var(--palette-banner-notice-700);
+    --notice-banner-surface-activity: var(--palette-banner-activity-700);
+    --notice-banner-surface-update: var(--palette-banner-update-700);
+    --notice-banner-surface-warning: var(--palette-banner-warning-700);
+    --notice-banner-surface: var(--notice-banner-surface-notice);
+
+    /* composio 文字层级（dark 直取）*/
+    --workspace-text-body: var(--text-secondary); /* body（tokens.json text/body）*/
+    --workspace-text-muted: var(--text-secondary); /* muted（tokens.json text/muted）*/
+    --workspace-text-faint: var(--text-tertiary); /* muted-soft（tokens.json text/muted-soft）*/
+    --workspace-canvas-deep: #000000; /* canvas-deep（tokens.json color/canvas-deep）*/
+
+    --cn-text: var(--color-neutral-50);
+    --cn-muted: var(--color-neutral-400);
+    --cn-faint: var(--color-neutral-500);
+    --cn-stroke: rgba(255, 255, 255, 0.1);
+    --cn-fill: rgba(255, 255, 255, 0.04);
+    --cn-active-stroke: var(--workspace-accent);
+    --cn-active-stroke-soft: var(--workspace-accent-soft);
+
+    --cn-spatial-surface: var(--workspace-surface);
+    --cn-spatial-surface-strong: var(--workspace-surface-strong);
+    --cn-spatial-shadow: rgba(0, 0, 0, 0.4);
+    --cn-spatial-glow: rgba(125, 162, 255, 0.15);
+    --cn-spatial-glow-strong: rgba(125, 162, 255, 0.25);
+    --cn-spatial-elevated: var(--color-neutral-900);
+    --cn-spatial-toolbar-border: rgba(255, 255, 255, 0.1);
+
+    --previs-sequencer-surface: #111315;
+    --previs-sequencer-surface-raised: #191c1f;
+    --previs-sequencer-border: rgba(255, 255, 255, 0.11);
+    --previs-sequencer-muted: rgba(255, 255, 255, 0.48);
+    --previs-sequencer-grid: rgba(255, 255, 255, 0.055);
+    --previs-dock-surface: rgba(17, 19, 21, 0.92);
+    --previs-dock-fg: rgba(255, 255, 255, 0.62);
+    --previs-dock-fg-strong: rgba(255, 255, 255, 0.96);
+    --previs-dock-active-surface: rgba(255, 255, 255, 0.14);
+    --previs-control-hover: rgba(255, 255, 255, 0.09);
+    --previs-swatch-inset: rgba(0, 0, 0, 0.18);
+
+    /* 编辑器工作台：圆角浮卡舞台底色 + 常亮强调色（明暗两主题同值，避免 workspace-accent 黑白反转）*/
+    --previs-workspace-bg: #0b0d0f;
+    --previs-accent: #4f8cff;
+    --previs-accent-hover: #6ba0ff;
+    --previs-on-accent: #ffffff;
+    --previs-success: #34d399;
+    --previs-warning: #fbbf24;
+    --previs-danger: #f87171;
+    --previs-success-soft: rgba(52, 211, 153, 0.14);
+    --previs-warning-soft: rgba(251, 191, 36, 0.14);
+    --previs-danger-soft: rgba(248, 113, 113, 0.14);
+}
+
+/* 剪辑工作台：跟随明暗主题的表面（作用域覆盖 previs 常暗 token；canvas 导演工作台全局值不受影响）*/
+.editor-workbench {
+    --previs-sequencer-surface: #fbfcfe;
+    --previs-sequencer-surface-raised: #f1f4f7;
+    --previs-sequencer-border: rgba(15, 23, 42, 0.12);
+    --previs-sequencer-muted: rgba(15, 23, 42, 0.5);
+    --previs-sequencer-grid: rgba(15, 23, 42, 0.07);
+    --previs-dock-surface: rgba(255, 255, 255, 0.96);
+    --previs-dock-fg: rgba(15, 23, 42, 0.62);
+    --previs-dock-fg-strong: rgba(15, 23, 42, 0.94);
+    --previs-dock-active-surface: rgba(15, 23, 42, 0.12);
+    --previs-control-hover: rgba(15, 23, 42, 0.06);
+    --previs-swatch-inset: rgba(0, 0, 0, 0.12);
+    --previs-workspace-bg: #e9edf2;
+}
+.dark .editor-workbench {
+    --previs-sequencer-surface: #111315;
+    --previs-sequencer-surface-raised: #191c1f;
+    --previs-sequencer-border: rgba(255, 255, 255, 0.11);
+    --previs-sequencer-muted: rgba(255, 255, 255, 0.48);
+    --previs-sequencer-grid: rgba(255, 255, 255, 0.055);
+    --previs-dock-surface: rgba(17, 19, 21, 0.92);
+    --previs-dock-fg: rgba(255, 255, 255, 0.62);
+    --previs-dock-fg-strong: rgba(255, 255, 255, 0.96);
+    --previs-dock-active-surface: rgba(255, 255, 255, 0.14);
+    --previs-control-hover: rgba(255, 255, 255, 0.09);
+    --previs-swatch-inset: rgba(0, 0, 0, 0.18);
+    --previs-workspace-bg: #0b0d0f;
+}
+
+/* 全屏编辑：workbench 全屏时铺满视口（背景沿用工作区底色） */
+.editor-workbench:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    background: var(--previs-workspace-bg);
+}
+
+.dark {
+    /* --- Shadow dark 覆盖：两层黑影 + 浮层自带 1px 低透明度描边交代边缘。
+       白色"微影"在暗底上像发光，已移除。组件 token（--node-shadow/--dock-shadow/
+       --panel-shadow/--modal-shadow）均引用 var(--shadow-*)，此处覆盖自动级联。 */
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.32);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32), 0 2px 8px rgba(0, 0, 0, 0.2);
+    --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.34), 0 4px 16px rgba(0, 0, 0, 0.26);
+    --shadow-lg: 0 1px 3px rgba(0, 0, 0, 0.36), 0 8px 24px rgba(0, 0, 0, 0.32);
+    --shadow-xl: 0 2px 4px rgba(0, 0, 0, 0.38), 0 16px 40px rgba(0, 0, 0, 0.4);
+    --shadow-2xl: 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 56px rgba(0, 0, 0, 0.48);
+
+    /* 抬升 token：暗色下继续用黑影压深，只把 hairline 换成浅色描边。 */
+    --elevation-hairline: inset 0 0 0 1px rgba(255, 255, 255, 0.085);
+    --elevation-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --elevation-card-hover: 0 12px 30px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.32);
+    --elevation-overlay: 0 28px 72px rgba(0, 0, 0, 0.62), 0 4px 14px rgba(0, 0, 0, 0.4);
+    --elevation-panel: -1px 0 2px rgba(0, 0, 0, 0.36), -16px 0 48px rgba(0, 0, 0, 0.5);
+
+    --surface-card: rgba(255, 255, 255, 0.035);
+    --surface-card-hover: rgba(255, 255, 255, 0.062);
+    --project-library-surface: #151515;
+    --project-library-cover-surface: #1c1c1c;
+    --project-library-icon-surface: #0d0d0d;
+    --project-library-shadow: none;
+
+    /* === 新卡片系统 Token - Dark（对应 docs/ui-design-system.md）=== */
+    --card-surface: #17171a;
+    --card-surface-hover: #1e1e22;
+    --card-surface-raised: #252529;
+
+    --card-border: transparent;
+    --card-border-hover: transparent;
+
+    --card-elevation: none;
+    --card-elevation-hover: none;
+
+    --canvas-cover-surface: #17171a;
+    --canvas-icon-surface: #0d0d0d;
+    --canvas-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.36), 0 4px 12px rgba(0, 0, 0, 0.3);
+
+    --canvas-folder-surface: color-mix(in srgb, var(--workspace-surface-strong) 78%, transparent);
+    --canvas-folder-surface-strong: color-mix(in srgb, var(--workspace-surface-strong) 92%, transparent);
+    --canvas-folder-edge: color-mix(in srgb, var(--foreground) 22%, transparent);
+    --canvas-folder-ink: var(--foreground);
+    --canvas-folder-muted: color-mix(in srgb, var(--foreground) 54%, transparent);
+    --canvas-folder-action-bg: var(--primary);
+    --canvas-folder-action-fg: var(--primary-foreground);
+
+    --media-surface: #17171a;
+
+    --skeleton-surface: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.05) 100%);
+
+    --btn-solid-bg: #f5f5f7;
+    --btn-solid-hover-bg: #ffffff;
+    --btn-solid-active-bg: #e5e5e5;
+    --btn-solid-fg: #131313;
+    --control-selected-bg: rgba(255, 255, 255, 0.12);
+    --control-selected-hover-bg: rgba(255, 255, 255, 0.16);
+    --control-selected-fg: #f5f5f5;
+    --control-selected-border: rgba(255, 255, 255, 0.18);
+    --control-check-bg: #f5f5f7;
+    --control-check-fg: #131313;
+    --control-switch-checked-bg: #22c55e;
+    --control-switch-checked-hover-bg: #4ade80;
+    --control-switch-checked-handle: #071a0f;
+    --control-switch-off-bg: #525252;
+    --control-switch-off-hover-bg: #686868;
+    --control-switch-off-handle: #f5f5f5;
+    --control-disabled-bg: rgba(255, 255, 255, 0.06);
+    --control-disabled-fg: rgba(255, 255, 255, 0.38);
+}
+
+/* -------------------------------------------------------------------------
+   Layer 3: Component — 引用 Semantic，某组件专属
+   ------------------------------------------------------------------------- */
+:root {
+    /* 插件页也消费统一的主题开关合同，不再维护一套脱离主题的固定色。 */
+    --plugin-switch-checked-bg: var(--control-switch-checked-bg);
+    --plugin-switch-checked-hover-bg: var(--control-switch-checked-hover-bg);
+    --plugin-switch-checked-handle: var(--control-switch-checked-handle);
+    --plugin-switch-off-bg: var(--control-switch-off-bg);
+    --plugin-switch-off-hover-bg: var(--control-switch-off-hover-bg);
+    --plugin-switch-off-handle: var(--control-switch-off-handle);
+
+    /* Library 卡片组件：所有作品库共用同一表面和状态合同。 */
+    --library-surface: var(--card-surface);
+    --library-surface-hover: var(--card-surface-hover);
+    --library-cover-surface: var(--card-surface-raised);
+    --library-selected-stroke: var(--control-selected-border);
+    /* 作品库卡片 hover 只换表面明度，不做位移（见 docs/ui-design-system.md §1.3）。 */
+    --library-hover-offset: 0px;
+    --library-active-offset: 0px;
+
+    /* Dock 组件（FloatingDock、悬停工具栏，对应 #95 工具栏方案）*/
+    --dock-radius: var(--r-xl); /* 14px */
+    --dock-padding: var(--space-2); /* 8px */
+    --dock-icon-size: 32px;
+    --dock-icon-size-labeled: 36px;
+    --dock-label-fs: var(--fs-label); /* 11px */
+    --dock-blur: 24px;
+    --dock-surface: var(--cn-spatial-surface);
+    --dock-border: transparent;
+    --dock-item-radius: var(--r-md); /* 8px */
+    --dock-item-radius-labeled: var(--r-lg); /* 12px */
+    --dock-radius-tight: var(--r-tight);
+    --dock-radius-compact: var(--r-dock-compact);
+    --dock-tooltip-z: 140;
+    --dock-precision-width: var(--space-12);
+    --dock-z-popover: 30; /* dock 子面板在 toolbar 根 stacking context 内的层级（见 ADR-001）*/
+    --dock-switch-track: color-mix(in srgb, currentColor 7%, transparent); /* 抓手/框选分段控件凹槽 */
+    --dock-switch-thumb: #ffffff;
+    --dock-switch-thumb-text: #111827;
+    --dock-switch-thumb-shadow: 0 1px 2px rgba(15, 23, 42, 0.12), 0 1px 1px rgba(15, 23, 42, 0.06);
+
+    /* 页面顶部栏（PageHeader / 工作台头部）*/
+    --page-topbar-h: 64px;
+    --page-topbar-px: var(--space-4);
+    --page-topbar-surface: var(--bg-secondary);
+    --page-topbar-border: var(--workspace-border);
+    --canvas-topbar-surface: var(--workspace-glass-surface);
+    /* Canvas 创建菜单：固定行高保证图标、徽标和单行标签互不挤占 */
+    --canvas-create-node-height: calc(var(--space-16) + var(--space-3));
+    --canvas-create-resource-height: var(--space-8);
+
+    /* Node 组件：节点首先是内容容器，常态不使用卡片投影或发光。 */
+    --node-radius: var(--r-lg); /* 12px */
+    --node-header-height: 24px;
+    --node-title-fs: var(--fs-label); /* 11px */
+    --node-badge-fs: var(--fs-tiny); /* 10px */
+    --node-type-strip-width: 3px; /* 色带宽度 */
+    --node-type-badge-size: 20px; /* 图标徽章尺寸 */
+    --node-z-content: 30; /* 节点遮罩层（stacking context 内，见 ADR-001）*/
+    --node-z-overlay: 40; /* 节点角标/按钮层 */
+    --node-z-handle: 50; /* 节点 resize handle 层 */
+    --canvas-node-media-label-bg: color-mix(in srgb, var(--color-neutral-950) 68%, transparent);
+    --canvas-node-media-label-ink: var(--color-neutral-0);
+
+    /* 节点上下文生成器：一层浮动表面，内部仅靠明度和间距组织信息。 */
+    --canvas-composer-radius: var(--r-2xl);
+    --canvas-composer-surface: var(--workspace-surface-strong);
+    --canvas-composer-control-surface: color-mix(in srgb, var(--foreground) 5%, transparent);
+    --canvas-composer-control-hover: color-mix(in srgb, var(--foreground) 8%, transparent);
+    --canvas-composer-shadow: var(--elevation-card);
+    --canvas-mention-menu-max-height: 320px;
+    --canvas-mention-search-height: 38px;
+    --canvas-mention-item-height: 38px;
+    --canvas-mention-chip-height: 22px;
+    --canvas-mention-chip-preview-size: 18px;
+    --canvas-mention-hover-preview-size: 160px;
+    --canvas-mention-gallery-card-min: 80px;
+    --canvas-mention-gallery-detail-width: 232px;
+    --canvas-mention-chip-gap: 0.12em;
+    --canvas-mention-chip-padding-inline: 0.16em;
+    --canvas-mention-chip-offset-y: 0.14em;
+    --canvas-reference-chip-size: var(--space-16);
+
+    /* Modal 组件（对话框，对应 #98 面板层级）*/
+    --modal-radius: var(--r-lg);
+    --modal-width-compact: 480px;
+    --modal-width-standard: 640px;
+    --modal-width-wide: 920px;
+    --modal-overlay-opacity: 0.5;
+    --modal-shadow: var(--shadow-2xl);
+    --modal-padding: var(--space-5); /* 20px */
+
+    /* Style Center / Editor */
+    --style-center-height: min(780px, 84dvh);
+    --style-editor-mobile-preview-height: 220px;
+    --style-center-sidebar-width: 184px;
+    --style-center-search-width: 320px;
+
+    /* Panel 组件（侧边面板，对应 #98 五层体系 L2）*/
+    --panel-radius: var(--r-2xl); /* 16px */
+    --panel-padding: var(--space-4); /* 16px */
+    --panel-shadow: var(--shadow-lg);
+    --panel-section-gap: var(--space-3); /* 12px */
+    --panel-width-compact: 320px;
+    --panel-radius-wide-tight: var(--r-wide-tight);
+    --loader-z: var(--z-loader);
+
+    /* Previs workbench / Sequencer */
+    --previs-sequencer-min-height: 180px;
+    --previs-sequencer-label-width: 208px;
+    --previs-sequencer-row-height: 30px;
+    --previs-sequencer-base-width: 860px;
+    --previs-sequencer-shot-select-width: 144px;
+    --previs-dock-button-size: var(--space-8);
+    --previs-dock-bottom: var(--space-2);
+    --previs-pose-button-height: var(--space-8);
+    --previs-color-swatch-size: var(--space-6);
+
+    /* Canvas 布局（画布页浮层定位，对应审计 P0-8.1/P1-2.1）*/
+    --canvas-sidebar-width: 232px; /* 项目侧栏宽度（短剧模式）*/
+    --canvas-panel-width: min(332px, calc(100vw - 24px)); /* 浮动面板默认宽度（活动任务等）*/
+    --video-segment-preview-max-height: min(46vh, 480px);
+
+    /* Prompt 面板（对应 #98 决策2 渐进式三区）*/
+    --prompt-panel-max-height: min(70vh, 640px);
+    --prompt-panel-section-fs: var(--fs-body); /* 14px A区 */
+    --prompt-panel-caption-fs: var(--fs-caption); /* 12px B区 */
+    --prompt-panel-label-fs: var(--fs-label); /* 11px 标签 */
+    --settings-model-option-min-height: 76px;
+    --prompt-panel-heading-fs: var(--fs-heading); /* 16px 区标题 */
+    --creation-media-pending-max-width: 320px;
+    --creation-media-pending-max-height: 400px;
+
+    /* 进度条（对应 #98 决策3 任务进度）*/
+    --progress-bar-height: 6px;
+    --progress-bar-radius: var(--r-xs); /* 3px */
+    --progress-bar-fill: var(--status-loading);
+    --progress-bar-fill-success: var(--status-success);
+    --progress-bar-fill-error: var(--status-error);
+
+    /* 缩放控制（对应 #95 决策5）*/
+    --zoom-control-min: 0.05;
+    --zoom-control-max: 2;
+    --zoom-control-step: 0.1;
+
+    /* 短剧流程引导步骤（里程碑节点 + 状态轨道）*/
+    --flow-step-node: var(--space-5); /* 20px 完成/待办节点直径 */
+    --flow-step-node-current: var(--space-6); /* 24px 当前节点直径 */
+    --flow-step-gap: var(--space-1); /* 4px 节点与标签间距 */
+    --flow-step-track-height: var(--stroke-2); /* 2px 状态轨道高 */
+    --flow-step-track-width: var(--space-5); /* 20px 轨道段长 */
+    --flow-step-current-glow: 0 0 0 4px var(--cn-active-stroke-soft); /* 当前节点光晕 */
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html,
+    body,
+    #root,
+    .ant-app {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: var(--workspace-page);
+    }
+    body {
+        background: var(--workspace-page);
+        color: var(--foreground);
+    }
+    #root {
+        position: fixed;
+        inset: 0;
+        isolation: isolate;
+        overflow: hidden;
+    }
+    textarea {
+        resize: none;
+    }
+    textarea::-webkit-resizer {
+        display: none;
+    }
+    html {
+        @apply font-sans;
+        /* 中英文之间自动留白（支持的浏览器生效）；变化的数字统一用等宽数字。 */
+        text-autospace: normal;
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        /* 原生勾选、单选、进度和光标跟随主操作色，不留浏览器默认蓝。 */
+        accent-color: var(--workspace-accent);
+    }
+    ::selection {
+        background: color-mix(in srgb, var(--workspace-accent) 22%, transparent);
+    }
+    input,
+    textarea,
+    [contenteditable="true"] {
+        caret-color: var(--workspace-accent);
+    }
+    /* 中文正文行高 1.6–1.75；标题 1.2–1.35，大标题字距略收紧。 */
+    p,
+    li,
+    dd,
+    blockquote {
+        line-height: var(--lh-body);
+    }
+    h1,
+    h2,
+    h3,
+    h4 {
+        line-height: var(--lh-heading);
+    }
+    h1,
+    h2 {
+        letter-spacing: var(--ls-title);
+    }
+    /* 焦点环只在键盘操作时出现，颜色、宽度、偏移全站一致。 */
+    :focus:not(:focus-visible) {
+        outline: none;
+    }
+    :focus-visible {
+        outline: var(--focus-ring-width) solid var(--ring);
+        outline-offset: 2px;
+    }
+    /* 光标：可点击用手型，不可用显示禁止。拖拽场景由组件自己声明 grab/grabbing。 */
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    summary,
+    label[for],
+    select:not(:disabled) {
+        cursor: pointer;
+    }
+    :disabled,
+    [aria-disabled="true"] {
+        cursor: not-allowed;
+    }
+    [draggable="true"] {
+        cursor: grab;
+    }
+    [draggable="true"]:active {
+        cursor: grabbing;
+    }
+    /* 按下时按钮轻微缩小，松开回弹。用独立 scale 属性，不覆盖组件已有的 transform。 */
+    button:not(:disabled):not([role="switch"]):not([data-no-press]):active {
+        scale: 0.97;
+    }
+}
+
+/* Inter 加载完成前的后备字体按 Inter 的字面尺寸校准，避免字体切换时文字跳动。 */
+@font-face {
+    font-family: "Inter Fallback";
+    src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
+    size-adjust: 107.06%;
+    ascent-override: 90.49%;
+    descent-override: 22.56%;
+    line-gap-override: 0%;
+}
+
+/* 工作台主滚动区预留滚动条空间，列表变长时页面不左右跳。 */
+.app-workspace-scroll {
+    scrollbar-gutter: stable;
+}
+
+/* 减少动态效果：关停位移类关键帧动画和按压缩放，保留颜色/透明度过渡；加载转圈保持。 */
+@media (prefers-reduced-motion: reduce) {
+    *:not(.animate-spin):not(.anticon-spin):not(.ant-spin-dot),
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+    }
+    button:active {
+        scale: none !important;
+    }
+}
+
+/* CodeMirror 使用运行时注入样式，需在全局覆盖中绑定项目主题 token。 */
+.prompt-code-editor,
+.prompt-code-editor .cm-editor {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}
+
+.prompt-code-editor .cm-editor {
+    background: var(--workspace-surface-strong) !important;
+    color: var(--foreground);
+    font-size: var(--fs-caption);
+}
+
+.prompt-code-editor .cm-editor.cm-focused {
+    outline: 2px solid color-mix(in srgb, var(--workspace-accent) 42%, transparent);
+    outline-offset: -2px;
+}
+
+.prompt-code-editor .cm-scroller {
+    overflow: auto;
+    overflow-x: hidden;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    line-height: 1.65;
+}
+
+.prompt-code-editor .cm-content {
+    padding-block: var(--space-3);
+    color: var(--foreground) !important;
+    caret-color: var(--foreground);
+}
+
+.prompt-code-editor .cm-line {
+    padding-inline: var(--space-3);
+    overflow-wrap: anywhere;
+}
+
+.prompt-code-editor .cm-gutters {
+    border-right: 1px solid var(--workspace-border) !important;
+    background: color-mix(in srgb, var(--workspace-surface-strong) 92%, var(--foreground) 8%) !important;
+    color: color-mix(in srgb, var(--foreground) 42%, transparent) !important;
+}
+
+.prompt-code-editor .cm-activeLine,
+.prompt-code-editor .cm-activeLineGutter {
+    background: color-mix(in srgb, var(--workspace-accent) 7%, transparent) !important;
+}
+
+.prompt-code-editor .cm-selectionBackground,
+.prompt-code-editor .cm-content ::selection {
+    background: color-mix(in srgb, var(--workspace-accent) 24%, transparent) !important;
+}

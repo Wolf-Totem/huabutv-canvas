@@ -3,6 +3,7 @@ import { zhCN as canvasPageZh } from "../src/i18n/messages/areas/canvasPage/zh-C
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { moduleGroupSource } from "./helpers/module-group-source";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 /**
  * 生产接线回归：模板与模式的领域函数正确，不代表真实入口用上了。
@@ -14,7 +15,7 @@ const viewport = moduleGroupSource("components/canvas/previs/previs-viewport.tsx
 const hook = readFileSync(resolve(import.meta.dir, "../src/pages/canvas/use-canvas-previs.ts"), "utf8");
 const project = moduleGroupSource("pages/canvas/project.tsx");
 const store = readFileSync(resolve(import.meta.dir, "../src/stores/canvas/use-previs-workbench-store.ts"), "utf8");
-const styles = readFileSync(resolve(import.meta.dir, "../src/styles/globals.css"), "utf8");
+const styles = readGlobalStyles();
 
 function slice(source: string, from: string, to: string) {
     const start = source.indexOf(from);

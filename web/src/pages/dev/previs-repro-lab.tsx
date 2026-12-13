@@ -1,3 +1,4 @@
+import "@/styles/modules/canvas-workspace.css";
 import { useCallback, useMemo, useState } from "react";
 import { Button, Table } from "antd";
 import { Switch } from "@/components/ui/base/switch";

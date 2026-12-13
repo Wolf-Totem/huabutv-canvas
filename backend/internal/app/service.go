@@ -58,6 +58,9 @@ type Service struct {
 	taskRouteExecutor        *taskRouteExecutor
 	taskWorkerCoordinator    *taskWorkerCoordinator
 	taskLifecycleCoordinator *taskLifecycleCoordinator
+	moduleHost               *kernel.ModuleHost
+	selfCheckMu              sync.RWMutex
+	selfCheckReports         []kernel.SelfCheckReport
 	runtimeErr               error
 	pluginRuntime            *pluginRuntime
 	pluginRuntimeErr         error
@@ -193,6 +196,7 @@ func newService(repo *repository.Repository, dataDir string) *Service {
 	service.poseLibrary = poselibrary.New(service.repo, service.dataDir, poseLibraryAdminGate{svc: service})
 	service.inspirationFeed = inspirations.New(service.repo, inspirationFeedAdminGate{svc: service}, service.inspirationFeedLock, service.runWorkerLoop)
 	service.platform = platform.New(service.repo, coordinator, platformHost{svc: service})
+	service.moduleHost = service.newCoreModuleHost()
 	return service
 }
 

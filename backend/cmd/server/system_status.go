@@ -7,6 +7,7 @@ import (
 
 	"huabutv/backend/internal/buildinfo"
 	"huabutv/backend/internal/database"
+	"huabutv/backend/internal/kernel"
 	"huabutv/backend/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -21,14 +22,15 @@ type systemStatus struct {
 }
 
 type systemStatusSnapshot struct {
-	Status            string                `json:"status"`
-	Ready             bool                  `json:"ready"`
-	Started           bool                  `json:"started"`
-	Draining          bool                  `json:"draining"`
-	ActiveWorkerTasks int64                 `json:"activeWorkerTasks"`
-	Build             buildinfo.Info        `json:"build"`
-	Schema            database.SchemaStatus `json:"schema"`
-	Checks            systemStatusChecks    `json:"checks"`
+	Status            string                   `json:"status"`
+	Ready             bool                     `json:"ready"`
+	Started           bool                     `json:"started"`
+	Draining          bool                     `json:"draining"`
+	ActiveWorkerTasks int64                    `json:"activeWorkerTasks"`
+	Build             buildinfo.Info           `json:"build"`
+	Schema            database.SchemaStatus    `json:"schema"`
+	Checks            systemStatusChecks       `json:"checks"`
+	SelfChecks        []kernel.SelfCheckReport `json:"selfChecks,omitempty"`
 }
 
 type systemStatusChecks struct {
@@ -60,6 +62,7 @@ func (s *systemStatus) snapshot(ctx context.Context) systemStatusSnapshot {
 	if s.service != nil {
 		snapshot.ActiveWorkerTasks = s.service.ActiveWorkerTasks()
 		snapshot.Checks.Runtime = s.service.ValidateRuntime() == nil
+		snapshot.SelfChecks = s.service.StartupSelfCheckReports()
 	}
 	if s.db != nil {
 		snapshot.Checks.Database = s.db.WithContext(ctx).Exec("SELECT 1").Error == nil

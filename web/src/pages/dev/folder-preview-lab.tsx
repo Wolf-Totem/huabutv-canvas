@@ -7,6 +7,7 @@ import { useThemeStore } from "@/stores/use-theme-store";
 import type { CanvasFolderStyle, CanvasFolderTheme, CanvasNodeData } from "@/types/canvas";
 import { CanvasNodeType } from "@/types/canvas";
 
+import "@/styles/modules/canvas-workspace.css";
 import "./folder-preview-lab.css";
 
 const STYLE_PRESETS: Array<{ style: CanvasFolderStyle; name: string; hint: string }> = [

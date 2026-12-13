@@ -9,6 +9,7 @@ import { isCanvasImageSourceNode } from "../src/lib/canvas/canvas-image-source";
 import { CanvasFileUploadContent } from "../src/components/canvas/canvas-file-upload-content";
 import { CanvasNodeActionContext } from "../src/components/canvas/canvas-node-action-context";
 import { canvasThemes } from "../src/lib/canvas-theme";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 const file = { name: "photo.png", size: 1234, type: "image/png" };
 const placeholder = () => createImageUploadPlaceholder("upload", file, { x: 100, y: 200 }, { width: 1920, height: 1080 });
@@ -106,7 +107,7 @@ describe("图片上传占位", () => {
         expect(replace).toContain("await createFileNode(file, currentNode.position, nodeId, options)");
         expect(create).toContain("original?.metadata?.content");
         expect(read("components/canvas/canvas-upload-modal.tsx")).toContain("onClose();\n            await pendingUpload;");
-        expect(read("styles/globals.css")).toContain("prefers-reduced-motion: reduce");
+        expect(readGlobalStyles()).toContain("prefers-reduced-motion: reduce");
     });
 });
 

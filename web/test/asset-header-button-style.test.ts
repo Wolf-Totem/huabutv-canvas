@@ -2,9 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { getWorkspaceAntThemeConfig } from "../src/lib/app-theme";
+import { readGlobalStyles } from "./helpers/read-styles";
 describe("asset library header buttons", () => {
     test("user pages share control geometry without a light-only outline override", () => {
-        const css = readFileSync(resolve(import.meta.dir, "../src/styles/globals.css"), "utf8");
+        const css = readGlobalStyles();
         const theme = getWorkspaceAntThemeConfig();
         // 用户工作台唯一按钮尺度：34px 常规 / 28px 紧凑，按钮与输入控件共用 8px 圆角。
         expect(theme.token?.controlHeight).toBe(34);

@@ -1,8 +1,10 @@
 package handler
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -135,6 +137,40 @@ func TestParsePaginationQueryUsesDefaultsAndRejectsInvalidValues(t *testing.T) {
 				t.Fatalf("pagination = (%d, %d), want (%d, %d)", page, pageSize, tt.page, tt.pageSize)
 			}
 		})
+	}
+}
+
+type stubDiagnosticErr struct {
+	code string
+	hint string
+}
+
+func (e stubDiagnosticErr) Error() string          { return e.hint }
+func (e stubDiagnosticErr) DiagnosticCode() string { return e.code }
+func (e stubDiagnosticErr) DiagnosticHint() string { return e.hint }
+
+func TestFailServiceLogsSafeDiagnosticHintWithoutExposingResponse(t *testing.T) {
+	var buf bytes.Buffer
+	prevWriter := log.Writer()
+	log.SetOutput(&buf)
+	defer log.SetOutput(prevWriter)
+
+	recorder, context := responseTestContext()
+	failService(context, stubDiagnosticErr{
+		code: "secret_decrypt_failed",
+		hint: "加密配置解密失败，请检查数据目录 .settings-key 是否与数据库密文匹配",
+	})
+
+	response := decodeFailureEnvelope(t, recorder)
+	if recorder.Code != http.StatusInternalServerError || response.Msg != internalErrorMessage {
+		t.Fatalf("unexpected response = status %d, body %#v", recorder.Code, response)
+	}
+	if strings.Contains(recorder.Body.String(), ".settings-key") {
+		t.Fatalf("diagnostic hint should not be exposed in public HTTP body: %s", recorder.Body.String())
+	}
+	logged := buf.String()
+	if !strings.Contains(logged, "diagnostic_code=secret_decrypt_failed") || !strings.Contains(logged, ".settings-key") {
+		t.Fatalf("expected structured diagnostic log, got: %s", logged)
 	}
 }
 

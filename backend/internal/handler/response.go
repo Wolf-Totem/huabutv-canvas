@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"huabutv/backend/internal/kernel"
 	"huabutv/backend/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -124,6 +125,12 @@ func logHandlerError(c *gin.Context, status int, err error) {
 			route = "<unmatched>"
 		}
 	}
-	// 普通访问日志会输出 Gin error；这里只记录错误类型，避免密钥或上游响应体进入日志。
+	// 普通访问日志会输出 Gin error；默认只记录错误类型避免密钥或上游响应体进入日志，
+	// 仅当错误显式实现 kernel.DiagnosticError 时才追加脱敏故障码与安全排查提示。
+	var diag kernel.DiagnosticError
+	if errors.As(err, &diag) {
+		log.Printf("handler request failed: method=%s route=%s status=%d error_type=%T diagnostic_code=%s diagnostic_hint=%q", method, route, status, err, diag.DiagnosticCode(), diag.DiagnosticHint())
+		return
+	}
 	log.Printf("handler request failed: method=%s route=%s status=%d error_type=%T", method, route, status, err)
 }

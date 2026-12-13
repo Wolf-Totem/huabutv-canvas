@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 test("画布文件上传占位样式由组件独立加载", async () => {
     const [component, globals, styles] = await Promise.all([
         Bun.file(new URL("../src/components/canvas/canvas-file-upload-content.tsx", import.meta.url)).text(),
-        Bun.file(new URL("../src/styles/globals.css", import.meta.url)).text(),
+        Promise.resolve(readGlobalStyles()),
         Bun.file(new URL("../src/components/canvas/canvas-file-upload.css", import.meta.url)).text(),
     ]);
 
@@ -17,11 +18,7 @@ test("画布文件上传占位样式由组件独立加载", async () => {
 });
 
 test("React Aria 浮层动画保留全局入口，但不再占用 globals.css", async () => {
-    const [application, globals, styles] = await Promise.all([
-        Bun.file(new URL("../src/application.tsx", import.meta.url)).text(),
-        Bun.file(new URL("../src/styles/globals.css", import.meta.url)).text(),
-        Bun.file(new URL("../src/styles/shared/overlays.css", import.meta.url)).text(),
-    ]);
+    const [application, globals, styles] = await Promise.all([Bun.file(new URL("../src/application.tsx", import.meta.url)).text(), Promise.resolve(readGlobalStyles()), Bun.file(new URL("../src/styles/shared/overlays.css", import.meta.url)).text()]);
 
     expect(application).toContain('import "./styles/shared/overlays.css";');
     expect(globals).not.toContain("@keyframes ra-pop-in");

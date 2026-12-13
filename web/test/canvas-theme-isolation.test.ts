@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { useThemeStore } from "../src/stores/use-theme-store";
 import { useCanvasThemeStore } from "../src/stores/canvas/use-canvas-theme-store";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 const workspaceBefore = useThemeStore.getState().theme;
 const canvasBefore = useCanvasThemeStore.getState().theme;
@@ -11,7 +12,7 @@ afterEach(() => {
 
 describe("canvas theme ownership", () => {
     test("default workspace aliases share the white semantic background", async () => {
-        const css = await Bun.file(new URL("../src/styles/globals.css", import.meta.url)).text();
+        const css = await Promise.resolve(readGlobalStyles());
         expect(css.match(/--background:\s*(#[a-f0-9]+);/i)?.[1].toUpperCase()).toBe("#FFFFFF");
         expect(css).toContain("--user-page-bg: var(--background)");
         expect(css).not.toContain("--workspace-canvas: #f4f4f5");

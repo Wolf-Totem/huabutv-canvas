@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 
 import { appearanceLogoURL, brandStudioLabel, buildDefaultOutboundUserAgent, normalizePublicAppearance } from "../src/stores/use-appearance-store";
 import { moduleGroupSource } from "./helpers/module-group-source";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 test("initial HTML exposes crawlable default metadata before the public appearance is resolved", async () => {
     const [html, mainSource] = await Promise.all([Bun.file(new URL("../index.html", import.meta.url)).text(), Bun.file(new URL("../src/main.tsx", import.meta.url)).text()]);
@@ -92,7 +93,7 @@ test("appearance management exposes light and dark logo uploads plus the frame s
         Promise.resolve(moduleGroupSource("pages/admin/settings/appearance-settings-page.tsx")),
         Bun.file(new URL("../src/components/brand/brand-logo.tsx", import.meta.url)).text(),
         Bun.file(new URL("../src/styles/admin-ui.css", import.meta.url)).text(),
-        Bun.file(new URL("../src/styles/globals.css", import.meta.url)).text(),
+        Promise.resolve(readGlobalStyles()),
     ]);
 
     expect(pageSource).toContain('slot="logo-dark"');

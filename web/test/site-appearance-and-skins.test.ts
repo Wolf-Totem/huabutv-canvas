@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { applySkinTheme, DEFAULT_CLASSIC_SKIN, duplicateSkinDefinition, getSkinAntOverrides, normalizeSkinDefinition, skinSwatches, SKIN_COLOR_GROUPS, SKIN_COMPONENT_NUMBER_FIELDS } from "../src/lib/skin-themes";
 import { normalizePublicAppearance } from "../src/stores/use-appearance-store";
 import { moduleGroupSource } from "./helpers/module-group-source";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 describe("site appearance and editable skin library", () => {
     test("classic keeps every token in globals.css and writes no inline variables", () => {
@@ -136,7 +137,7 @@ describe("site appearance and editable skin library", () => {
             Bun.file(new URL("../src/components/layout/site-compliance-footer.tsx", import.meta.url)).text(),
             Promise.resolve(moduleGroupSource("pages/admin/settings/appearance-settings-page.tsx")),
             Bun.file(new URL("../src/pages/admin/settings/components/skin-theme-editor.tsx", import.meta.url)).text(),
-            Bun.file(new URL("../src/styles/globals.css", import.meta.url)).text(),
+            Promise.resolve(readGlobalStyles()),
             Bun.file(new URL("../src/styles/admin-ui.css", import.meta.url)).text(),
         ]);
 

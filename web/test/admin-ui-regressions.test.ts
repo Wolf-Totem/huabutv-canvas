@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ApiCallLog } from "../src/services/api/auth";
 import { moduleGroupSource } from "./helpers/module-group-source";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 function compactSource(source: string) {
     return source.replace(/\s+/g, " ").trim();
@@ -412,7 +413,7 @@ test("admin console tokens and shell stay isolated from the user workspace", asy
         Bun.file(new URL("../src/pages/admin/theme/admin-tokens.css", import.meta.url)).text(),
         Bun.file(new URL("../src/pages/admin/components/admin-shell.tsx", import.meta.url)).text(),
         Bun.file(new URL("../src/pages/admin/theme/admin-chrome.css", import.meta.url)).text(),
-        Bun.file(new URL("../src/styles/globals.css", import.meta.url)).text(),
+        Promise.resolve(readGlobalStyles()),
     ]);
 
     expect(tokens).toContain("--admin-canvas: #f7f8fa;");

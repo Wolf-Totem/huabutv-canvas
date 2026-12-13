@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 import { assetPickerItemsToInsertPayloads } from "@/components/canvas/asset-picker-modal";
 import { filterPickerItems, officialAssetMediaKind, pickerItemMediaKind, type AssetLibraryPickerItem } from "@/components/assets/asset-library-picker-modal";
 import type { ImageAsset, TextAsset } from "@/stores/use-asset-store";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 const timestamp = "2026-08-28T00:00:00.000Z";
 
@@ -124,7 +125,7 @@ describe("official asset picker media kind", () => {
 
 describe("canvas context menu motion", () => {
     test("keeps hover feedback stationary while retaining spotlight surfaces", () => {
-        const styles = readFileSync(resolve(import.meta.dir, "../src/styles/globals.css"), "utf8");
+        const styles = readGlobalStyles();
         const menu = readFileSync(resolve(import.meta.dir, "../src/components/canvas/canvas-context-menu.tsx"), "utf8");
         const menuRule = styles.match(/\.canvas-menu-item\s*\{([\s\S]*?)\}/)?.[1] || "";
 

@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 describe("create page sidebar theme", () => {
     test("keeps the shared workspace sidebar surface", () => {
-        const styles = readFileSync(resolve(import.meta.dir, "../src/styles/globals.css"), "utf8");
+        const styles = readGlobalStyles();
 
         expect(styles).not.toContain(".app-workspace-shell.is-creation-workspace .app-workspace-sidebar");
         expect(styles).toContain(".app-workspace-shell.is-creation-workspace .app-workspace-stage");

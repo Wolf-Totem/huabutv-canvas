@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { moduleGroupSource } from "./helpers/module-group-source";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 /**
  * 生产接线回归：领域函数正确不代表用户能删到关键帧。
@@ -10,7 +11,7 @@ import { moduleGroupSource } from "./helpers/module-group-source";
 const dock = readFileSync(resolve(import.meta.dir, "../src/components/canvas/previs/previs-viewport-dock.tsx"), "utf8");
 const workbench = moduleGroupSource("components/canvas/previs/canvas-previs-workbench.tsx");
 const sequencer = readFileSync(resolve(import.meta.dir, "../src/components/canvas/previs/previs-sequencer.tsx"), "utf8");
-const styles = readFileSync(resolve(import.meta.dir, "../src/styles/globals.css"), "utf8");
+const styles = readGlobalStyles();
 
 function slice(source: string, from: string, to: string) {
     const start = source.indexOf(from);

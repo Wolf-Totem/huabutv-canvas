@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 describe("assets page batch toolbar", () => {
-    const styles = readFileSync(resolve(import.meta.dir, "../src/styles/globals.css"), "utf8");
+    const styles = readGlobalStyles();
 
     test("keeps card selection in the top left with badge clearance", () => {
         const checkbox = styles.match(/\.assets-select-check\s*\{([^}]+)\}/)?.[1] ?? "";

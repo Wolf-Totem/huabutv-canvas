@@ -85,6 +85,8 @@ func run(ctx context.Context) error {
 	if err := svc.ValidateRuntime(); err != nil {
 		return err
 	}
+	// 执行统一模块启动自检（加密凭据验签、插件完整性等），将配置异常提前暴露在启动日志与健康诊断中。
+	svc.RunStartupSelfChecks(ctx)
 	if err := svc.EnsureSystemChannelModels(); err != nil {
 		return err
 	}

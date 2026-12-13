@@ -6,6 +6,7 @@ import { useContext } from "react";
 import { CollectionToolbar } from "@/components/layout/collection-toolbar";
 import { getWorkspaceAntThemeConfig } from "@/lib/app-theme";
 import { assetGridCardMinWidth, assetGridDensityOptions, parseAssetGridDensity } from "@/pages/assets/asset-grid-density";
+import { readGlobalStyles } from "./helpers/read-styles";
 
 test("density restores all saved choices and defaults invalid preferences to standard", () => {
     for (const value of [6, 8, 10] as const) {
@@ -72,7 +73,7 @@ test("workspace menu tokens are shadow-free and use theme-aware surfaces", () =>
 test("real grid consumes density rather than the old fixed column calculation", () => {
     const page = readFileSync(new URL("../src/pages/assets/index.tsx", import.meta.url), "utf8");
     const css = readFileSync(new URL("../src/styles/workspace-product.css", import.meta.url), "utf8");
-    const globals = readFileSync(new URL("../src/styles/globals.css", import.meta.url), "utf8");
+    const globals = readGlobalStyles();
     expect(page).toContain('"--collection-grid-min-width": `${assetGridCardMinWidth[gridDensity]}px`');
     expect(css).toContain("minmax(min(100%, var(--collection-grid-min-width, 224px)), 1fr)");
     expect(globals).not.toContain("--assets-grid-columns");
@@ -81,7 +82,7 @@ test("real grid consumes density rather than the old fixed column calculation", 
 
 test("menu surfaces are explicitly scoped and old account inner overrides are removed", () => {
     const css = readFileSync(new URL("../src/styles/workspace-menus.css", import.meta.url), "utf8");
-    const globals = readFileSync(new URL("../src/styles/globals.css", import.meta.url), "utf8");
+    const globals = readGlobalStyles();
     expect(css).toContain("@layer utilities");
     expect(css).toContain(".workspace-account-popover .ant-popover-container");
     expect(css).toContain("border: 0 !important");
