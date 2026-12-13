@@ -1,4 +1,3 @@
-import { LegacyAntdScope } from "@/components/layout/legacy-antd-scope";
 import { workspacePath, workspaceTeamId } from "@/lib/workspace-routes";
 import { uploadImage } from "@/services/image-storage";
 import { assetStorageUsageQueryKey, AssetStorageUsage } from "./asset-storage-usage";
@@ -8,7 +7,6 @@ import { exportAssets, readAssetPackage } from "./asset-transfer";
 import { WorkspacePage, CollectionGrid, PaginationBar } from "@/components/layout/workspace-page";
 import { Trash2, RotateCcw, Plus, Images, FolderOpen, FileUp, Upload, Download, MoreHorizontal, LayoutGrid, FolderPlus, PencilLine, AlertTriangle, ShieldCheck } from "lucide-react";
 import { ListSearchInput } from "@/components/ui/base/list-search-input";
-import { CollectionToolbar } from "@/components/layout/collection-toolbar";
 import { AssetFilterGroup, AssetsBatchBar, AssetsEmptyState, AssetDrawer } from "./asset-library-panels";
 import { DeleteButton } from "@/components/ui/base/buttons/delete-button";
 import { cn } from "@/lib/utils";
@@ -24,6 +22,7 @@ import {
     ShadcnBadge,
     ShadcnButton,
     ShadcnCheckbox,
+    ShadcnCollectionToolbar,
     ShadcnDialog,
     ShadcnDialogContent,
     ShadcnDialogTitle,
@@ -751,7 +750,7 @@ export default function AssetsPage() {
     };
 
     return (
-        <LegacyAntdScope workspace>
+        <>
             <WorkspacePage grid className="library-page assets-library-page canvas-library-page">
                 <div className="studio-band assets-library-header">
                     <div className="assets-header-main">
@@ -844,7 +843,7 @@ export default function AssetsPage() {
                             )}
                         </div>
                     </div>
-                    <CollectionToolbar
+                    <ShadcnCollectionToolbar
                         active={Boolean(keyword || kindFilter !== "all" || categoryFilter !== "all" || folderFilter !== "all")}
                         onReset={() => {
                             setKeyword("");
@@ -895,7 +894,7 @@ export default function AssetsPage() {
                                 setKeyword(value);
                             }}
                         />
-                    </CollectionToolbar>
+                    </ShadcnCollectionToolbar>
                 </div>
 
                 <div className="collection-content assets-collection-content">
@@ -1561,6 +1560,6 @@ export default function AssetsPage() {
                 </ShadcnDialogContent>
             </ShadcnDialog>
             {teamsEnabled && teamShareIds ? <TeamAssetShareModal key={userId} assetIds={teamShareIds} onClose={() => setTeamShareIds(null)} /> : null}
-        </LegacyAntdScope>
+        </>
     );
 }

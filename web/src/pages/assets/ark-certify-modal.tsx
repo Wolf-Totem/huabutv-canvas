@@ -5,9 +5,8 @@ import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
-import { Select } from "@/components/ui/base/select";
 import { Callout } from "@/components/ui/product/callout";
-import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnInput, useShadcnFeedback } from "@/components/ui/shadcn";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnInput, ShadcnSelect, useShadcnFeedback } from "@/components/ui/shadcn";
 import { formatCredits } from "@/constant/credits";
 import { arkGroupPrice, arkGroupQuotaLeft, arkGroupWritable, arkKindEnabled, arkLibraryProgressMap, arkLibrarySubmissionBlockerKey, arkReviewRequired } from "@/lib/ark-assets";
 import { arkPortraitOverviewQueryKey, createArkPortraitAsset, createArkVirtualGroup, getArkPortraitOverview } from "@/services/api/ark-portraits";
@@ -138,7 +137,7 @@ export function ArkCertifyModal({ asset, onClose }: { asset: ImageAsset | null; 
                             ) : (
                                 <div className="flex flex-col gap-2">
                                     <span className="text-[var(--fs-caption)] font-medium">{t("library.ark.certify.groupLabel")}</span>
-                                    <Select
+                                    <ShadcnSelect
                                         ariaLabel={t("library.ark.certify.groupLabel")}
                                         value={groupId || undefined}
                                         placeholder={t("library.ark.certify.groupPlaceholder")}

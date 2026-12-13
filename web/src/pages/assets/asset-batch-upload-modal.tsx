@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StatusBadge } from "@/components/ui/base/badges";
-import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, useShadcnFeedback } from "@/components/ui/shadcn";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnSelect, ShadcnTagInput, useShadcnFeedback } from "@/components/ui/shadcn";
 import { FileImage, UploadCloud, X } from "lucide-react";
 
 import { ASSET_ASSIGNABLE_CATEGORY_OPTIONS, type AssetCategory } from "@/lib/asset-category";
@@ -9,7 +9,6 @@ import { uploadImage } from "@/services/image-storage";
 import { localSavedRemotePendingMessage, saveRemoteUserDataNow } from "@/services/user-data-sync";
 import { flushAssetStorePersistence, useAssetStore } from "@/stores/use-asset-store";
 import type { AssetFolder } from "@/services/api/user-data";
-import { Select } from "@/components/ui/base/select";
 
 type BatchItem = { id: string; file: File; status: "queued" | "uploading" | "done" | "error"; error?: string; percent?: number };
 
@@ -150,7 +149,7 @@ export function AssetBatchUploadModal({ open, defaultFolderId, folders, onClose,
                     <div className="grid gap-3 sm:grid-cols-3">
                         <label className="text-xs font-medium text-foreground/65">
                             {t("library.assets.batch.category")}
-                            <Select
+                            <ShadcnSelect<AssetCategory>
                                 className="mt-1 w-full"
                                 value={category}
                                 options={ASSET_ASSIGNABLE_CATEGORY_OPTIONS}
@@ -162,7 +161,7 @@ export function AssetBatchUploadModal({ open, defaultFolderId, folders, onClose,
                         </label>
                         <label className="text-xs font-medium text-foreground/65">
                             {t("library.assets.batch.folder")}
-                            <Select
+                            <ShadcnSelect
                                 className="mt-1 w-full"
                                 value={folderId}
                                 options={folderOptions}
@@ -174,11 +173,10 @@ export function AssetBatchUploadModal({ open, defaultFolderId, folders, onClose,
                         </label>
                         <label className="text-xs font-medium text-foreground/65">
                             {t("library.assets.batch.tags")}
-                            <Select
-                                mode="tags"
+                            <ShadcnTagInput
                                 className="mt-1 w-full"
                                 value={tags}
-                                tokenSeparators={[",", "，"]}
+                                separators={[",", "，"]}
                                 disabled={uploading}
                                 onChange={(value) => {
                                     if (!uploadingRef.current) setTags(value);

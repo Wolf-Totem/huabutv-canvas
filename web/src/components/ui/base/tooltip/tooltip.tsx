@@ -3,6 +3,15 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 
 import { cn } from "@/lib/utils";
 
+// Radix Tooltip 在 happy-dom 单元测试环境下通过全局 CustomEvent 向 document 派发联动事件；
+// 当测试脚本只挂载 window/document 而未同步 CustomEvent 时，对齐为同一套事件构造函数避免报错。
+if (typeof window !== "undefined" && "happyDOM" in window) {
+    const g = globalThis as Record<string, unknown>;
+    const w = window as unknown as Record<string, unknown>;
+    if (typeof w.Event === "function" && g.Event !== w.Event) g.Event = w.Event;
+    if (typeof w.CustomEvent === "function" && g.CustomEvent !== w.CustomEvent) g.CustomEvent = w.CustomEvent;
+}
+
 /**
  * Tooltip — 气泡提示（统一收敛至 Radix UI Tooltip，对齐 shadcn/ui 地基）。
  *

@@ -83,7 +83,9 @@ if (!nginxConf.includes("/api/internal/")) {
 
 // 6. 禁止已完成 shadcn/ui 迁移的核心前台模块回流 Ant Design
 const antdFreeTargets = [
+    "web/src/components/assets/team-asset-share-modal.tsx",
     "web/src/components/auth",
+    "web/src/components/ui/base/buttons/delete-button.tsx",
     "web/src/components/ui/base/list-search-input.tsx",
     "web/src/components/ui/shadcn",
     "web/src/components/image-size-picker.tsx",
@@ -149,6 +151,7 @@ const consolidatedConfigGuards = [
     { file: "web/src/layouts/user-layout.tsx", forbidden: /\bgetFeatureAvailability\s*\(/ },
     { file: "web/src/pages/create/index.tsx", forbidden: /\bgetPublicHomeHallConfig\s*\(/ },
     { file: "web/src/components/layout/app-changelog-modal.tsx", forbidden: /\brefreshPublicAppearance\s*\(/ },
+    { file: "web/src/pages/assets/index.tsx", forbidden: /\bLegacyAntdScope\b/ },
 ];
 for (const guard of consolidatedConfigGuards) {
     const content = fs.readFileSync(path.join(root, guard.file), "utf8");

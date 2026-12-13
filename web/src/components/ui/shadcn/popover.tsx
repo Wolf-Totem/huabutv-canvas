@@ -12,6 +12,10 @@ if (typeof globalThis !== "undefined") {
     if (typeof g.HTMLInputElement === "undefined") {
         g.HTMLInputElement = w?.HTMLInputElement ?? class HTMLInputElement {};
     }
+    if (w && "happyDOM" in w) {
+        if (typeof w.Event === "function" && g.Event !== w.Event) g.Event = w.Event;
+        if (typeof w.CustomEvent === "function" && g.CustomEvent !== w.CustomEvent) g.CustomEvent = w.CustomEvent;
+    }
 }
 
 export const ShadcnPopover = PopoverPrimitive.Root;
