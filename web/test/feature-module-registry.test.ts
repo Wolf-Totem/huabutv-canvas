@@ -36,7 +36,13 @@ describe("frontend feature module registry & lazy i18n areas", () => {
         expect(() => reg.register({ id: "demo", title: "Dup", category: "tools", routePrefixes: ["/demo"] })).toThrow();
     });
 
-    test("keeps non-home Chinese i18n areas lazy until requested and loads them cleanly", async () => {
+    test("keeps non-home Chinese i18n areas lazy in production source and loads them cleanly", async () => {
+        // 静态契约保护：生产入口 src/i18n/index.ts 不得静态导入非首屏中文业务区词典
+        const i18nSource = readFileSync(resolve(import.meta.dir, "../src/i18n/index.ts"), "utf8");
+        for (const area of ["canvasPage", "canvasA", "canvasB", "canvasC", "drama", "ecommerce"]) {
+            expect(i18nSource).not.toMatch(new RegExp(`^import\\s+.*messages/areas/${area}/zh-CN`, "m"));
+        }
+
         // 核心首页词典应立即可用
         expect(i18n.exists("create.home.title", { lng: "zh-CN" }) || i18n.exists("nav.tools.canvas", { lng: "zh-CN" })).toBe(true);
 

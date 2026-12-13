@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
+import { ensureI18nAreasLoaded } from "@/i18n";
 
 import { AppWorkspaceShell } from "@/components/layout/app-top-nav";
 import { useAgentPanelDock } from "@/components/canvas/use-agent-panel-dock";
@@ -16,7 +17,10 @@ import "@/styles/workspace-product.css";
 import "@/styles/workspace-menus.css";
 
 // 平台唯一的 Agent 面板按需加载，不拖慢首屏；画布编辑器只发布画布上下文，不再自己渲染面板。
-const GlobalAgentPanel = lazy(() => import("@/components/canvas/canvas-cloud-agent-panel").then((module) => ({ default: module.CanvasCloudAgentPanel })));
+const GlobalAgentPanel = lazy(async () => {
+    const [, module] = await Promise.all([ensureI18nAreasLoaded(["canvasPage", "canvasA", "canvasB", "canvasC"]), import("@/components/canvas/canvas-cloud-agent-panel")]);
+    return { default: module.CanvasCloudAgentPanel };
+});
 const LegacyAntdScope = lazy(() => import("@/components/layout/legacy-antd-scope").then((module) => ({ default: module.LegacyAntdScope })));
 
 export default function UserLayout({ children }: { children: ReactNode }) {

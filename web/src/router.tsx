@@ -156,8 +156,14 @@ function RootLayout() {
  * 若把 lazy 提到模块顶层，动态 import 会被静态分析成真实 chunk 并打进 dist。
  */
 function devRoutes() {
-    const FolderPreviewLab = lazy(() => import("@/pages/dev/folder-preview-lab"));
-    const PrevisReproLab = lazy(() => import("@/pages/dev/previs-repro-lab"));
+    const FolderPreviewLab = lazy(async () => {
+        const [, mod] = await Promise.all([ensureI18nAreasLoaded(["canvasPage", "canvasA", "canvasB", "canvasC"]), import("@/pages/dev/folder-preview-lab")]);
+        return mod;
+    });
+    const PrevisReproLab = lazy(async () => {
+        const [, mod] = await Promise.all([ensureI18nAreasLoaded(["canvasPage", "canvasA", "canvasB", "canvasC"]), import("@/pages/dev/previs-repro-lab")]);
+        return mod;
+    });
     const TestVoiceRecording = lazy(() => import("@/pages/test-voice-recording"));
     return [
         { path: "/dev/folders", element: fullScreenDeferred(<FolderPreviewLab />), errorElement: <RouteErrorPage /> },
