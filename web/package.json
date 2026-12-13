@@ -17,8 +17,6 @@
         "lint": "eslint src test"
     },
     "dependencies": {
-        "@ant-design/icons": "^6.3.2",
-        "@ant-design/x": "^2.9.0",
         "@codemirror/lang-json": "^6.0.2",
         "@excalidraw/excalidraw": "0.18.1",
         "@ffmpeg/core": "0.12.10",
@@ -62,7 +60,6 @@
         "fflate": "^0.8.3",
         "file-saver": "^2.0.5",
         "i18next": "^26.7.1",
-        "idb": "8.0.3",
         "json-canonicalize": "2.0.0",
         "leafer-ui": "^2.2.7",
         "localforage": "^1.10.0",
@@ -74,7 +71,6 @@
         "pixi-live2d-display": "0.4.0",
         "pixi.js": "6.5.10",
         "react": "19.2.7",
-        "react-aria-components": "^1.21.1",
         "react-dom": "19.2.7",
         "react-i18next": "^17.1.12",
         "react-markdown": "^10.1.0",

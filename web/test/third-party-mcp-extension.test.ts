@@ -23,6 +23,9 @@ describe("third-party-mcp extension guides", () => {
         expect(oauthCodex).toContain("codex mcp add huabu --url https://mcp.huabu.app/mcp");
         expect(oauthCodex).toContain("画布APP");
         expect(oauthCodex).not.toContain("Bearer");
+
+        const fallbackConfig = JSON.parse(buildMCPClientConfig("trae", "bearer", "", "hb_mcp_secret123", "画布APP"));
+        expect(fallbackConfig.mcpServers.huabu.url).not.toContain("huabu.app");
     });
 
     test("documents all 15 media and short-drama MCP tools plus tutorial steps", () => {

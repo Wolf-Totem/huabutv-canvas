@@ -1,4 +1,3 @@
-import { openDB } from "idb";
 import { canonicalize } from "json-canonicalize";
 
 const configuredRuntimeEndpoint = typeof import.meta.env === "object" ? import.meta.env.VITE_FRAMEFIELD_LOCAL_RUNTIME_ENDPOINT : undefined;
@@ -283,21 +282,55 @@ export class LocalRuntimeSessionClient {
     }
 }
 
-export function createIndexedDbRuntimeKeyStore(): RuntimeBrowserKeyStore {
-    const database = openDB(KEY_DATABASE, 1, {
-        upgrade(db) {
+function openKeyDatabase(): Promise<IDBDatabase> {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(KEY_DATABASE, 1);
+        request.onupgradeneeded = () => {
+            const db = request.result;
             if (!db.objectStoreNames.contains(KEY_STORE)) db.createObjectStore(KEY_STORE);
-        },
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error ?? new Error("无法打开浏览器本地密钥库"));
     });
+}
+
+function runKeyStoreTransaction<T>(getDatabase: () => Promise<IDBDatabase>, mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+    return getDatabase().then(
+        (db) =>
+            new Promise<T>((resolve, reject) => {
+                const tx = db.transaction(KEY_STORE, mode);
+                const request = operation(tx.objectStore(KEY_STORE));
+                let result: T;
+                request.onsuccess = () => {
+                    result = request.result;
+                };
+                tx.oncomplete = () => resolve(result);
+                tx.onerror = () => reject(tx.error ?? request.error ?? new Error("浏览器本地密钥库读写失败"));
+                tx.onabort = () => reject(tx.error ?? new Error("浏览器本地密钥库事务已中止"));
+            }),
+    );
+}
+
+export function createIndexedDbRuntimeKeyStore(): RuntimeBrowserKeyStore {
+    let databasePromise: Promise<IDBDatabase> | null = null;
+    const getDatabase = () => {
+        if (!databasePromise) {
+            databasePromise = openKeyDatabase().catch((error) => {
+                databasePromise = null;
+                throw error;
+            });
+        }
+        return databasePromise;
+    };
     return {
         async load() {
-            return (await (await database).get(KEY_STORE, KEY_RECORD_ID)) as RuntimeBrowserKeyRecord | undefined;
+            return (await runKeyStoreTransaction(getDatabase, "readonly", (store) => store.get(KEY_RECORD_ID))) as RuntimeBrowserKeyRecord | undefined;
         },
         async save(record) {
-            await (await database).put(KEY_STORE, record, KEY_RECORD_ID);
+            await runKeyStoreTransaction(getDatabase, "readwrite", (store) => store.put(record, KEY_RECORD_ID));
         },
         async clear() {
-            await (await database).delete(KEY_STORE, KEY_RECORD_ID);
+            await runKeyStoreTransaction(getDatabase, "readwrite", (store) => store.delete(KEY_RECORD_ID));
         },
     };
 }

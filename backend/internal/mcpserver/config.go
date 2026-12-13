@@ -23,8 +23,8 @@ const (
 
 type Config struct {
 	ListenAddr            string
-	PublicBaseURL         string // e.g. https://mcp.huabu.app
-	MainSitePublicURL     string // e.g. https://huabu.app
+	PublicBaseURL         string // e.g. https://your-domain.example/mcp-service
+	MainSitePublicURL     string // e.g. https://your-domain.example
 	BackendInternalURL    string // e.g. http://backend:8080
 	BridgeSecret          string // shared with backend CANVAS_MCP_BRIDGE_SECRET (>=24 chars)
 	SessionSecret         string // defaults to derived key from BridgeSecret
@@ -58,10 +58,10 @@ func LoadConfigFromEnv() (Config, error) {
 		cfg.BridgeSecret = strings.TrimSpace(os.Getenv("CANVAS_MCP_BRIDGE_SECRET"))
 	}
 	if cfg.PublicBaseURL == "" {
-		cfg.PublicBaseURL = "https://mcp.huabu.app"
+		cfg.PublicBaseURL = "http://127.0.0.1:8095"
 	}
 	if cfg.MainSitePublicURL == "" {
-		cfg.MainSitePublicURL = "https://huabu.app"
+		cfg.MainSitePublicURL = "http://127.0.0.1:3000"
 	}
 	if cfg.BackendInternalURL == "" {
 		cfg.BackendInternalURL = "http://backend:8080"

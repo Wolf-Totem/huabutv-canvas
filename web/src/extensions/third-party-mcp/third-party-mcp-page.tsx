@@ -61,7 +61,7 @@ export default function ThirdPartyMcpPage() {
     });
 
     const data = overviewQuery.data;
-    const defaultMcpUrl = typeof window !== "undefined" ? `${window.location.origin}/mcp-service/mcp` : "https://mcp.huabu.app/mcp";
+    const defaultMcpUrl = typeof window !== "undefined" ? `${window.location.origin}/mcp-service/mcp` : "/mcp-service/mcp";
     const mcpUrl = data?.mcpUrl || defaultMcpUrl;
     const resolvedBrand = data?.brandName || brandName;
     const activeClient = useMemo(() => MCP_CLIENT_OPTIONS.find((item) => item.id === clientId) || MCP_CLIENT_OPTIONS[0], [clientId]);

@@ -967,7 +967,7 @@
         overflow: hidden;
     }
 
-    .canvas-prompt-optimizer-chat.ant-bubble-list {
+    .canvas-prompt-optimizer-chat {
         display: flex;
         min-width: 0;
         min-height: 0;
@@ -976,7 +976,7 @@
         padding: 0;
     }
 
-    .canvas-prompt-optimizer-chat .ant-bubble-list-scroll-box {
+    .canvas-prompt-optimizer-chat-scroll {
         min-width: 0;
         min-height: 0;
         flex: 1 1 auto;
@@ -984,7 +984,7 @@
         padding: 16px 16px 12px;
     }
 
-    .canvas-prompt-optimizer-chat .ant-bubble-list-scroll-content {
+    .canvas-prompt-optimizer-chat-list {
         display: flex;
         height: max-content;
         min-height: 100%;
@@ -993,21 +993,18 @@
         gap: 16px;
     }
 
-    .canvas-prompt-optimizer-chat .ant-bubble-list-scroll-content > .ant-bubble {
+    .canvas-prompt-optimizer-chat-list > .canvas-prompt-optimizer-message {
         flex: 0 0 auto;
     }
 
-    .canvas-prompt-optimizer-chat .ant-bubble {
+    .canvas-prompt-optimizer-message-body {
         min-width: 0;
+        flex: 1 1 auto;
     }
 
-    .canvas-prompt-optimizer-chat .ant-bubble-content-borderless {
-        background: transparent;
-        padding: 0;
-    }
-
-    .canvas-prompt-optimizer-chat .ant-bubble-body {
-        min-width: 0;
+    .canvas-prompt-optimizer-message.is-user .canvas-prompt-optimizer-message-body {
+        display: flex;
+        justify-content: flex-end;
     }
 
     .canvas-prompt-optimizer-user-content {
@@ -1266,7 +1263,7 @@
         padding: 0;
     }
 
-    .canvas-prompt-optimizer-sender.ant-sender {
+    .canvas-prompt-optimizer-sender {
         overflow: hidden;
         border: 1px solid color-mix(in srgb, var(--foreground) 13%, transparent);
         border-radius: var(--r-lg);
@@ -1277,42 +1274,43 @@
             box-shadow var(--motion-dur-fast) var(--motion-ease-out);
     }
 
-    .canvas-prompt-optimizer-sender.ant-sender:hover {
+    .canvas-prompt-optimizer-sender:hover {
         border-color: color-mix(in srgb, var(--foreground) 23%, transparent);
     }
 
-    .canvas-prompt-optimizer-sender.ant-sender:focus-within {
+    .canvas-prompt-optimizer-sender:focus-within {
         border-color: color-mix(in srgb, var(--workspace-accent) 58%, transparent);
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--workspace-accent) 12%, transparent);
     }
 
-    .canvas-prompt-optimizer-sender .ant-sender-content {
+    .canvas-prompt-optimizer-sender-content {
         min-height: 54px;
         padding: 8px 12px 4px;
     }
 
-    .canvas-prompt-optimizer-sender .ant-sender-input,
-    .canvas-prompt-optimizer-sender .ant-sender-input textarea {
-        min-height: 36px;
-        border: 0 !important;
-        background: transparent !important;
-        box-shadow: none !important;
+    .canvas-prompt-optimizer-sender-input {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
         color: var(--foreground);
         font-size: var(--fs-body);
         line-height: 20px;
-        outline: none !important;
+        outline: none;
         resize: none;
     }
 
-    .canvas-prompt-optimizer-sender .ant-sender-input textarea::placeholder {
+    .canvas-prompt-optimizer-sender-input::placeholder {
         color: color-mix(in srgb, var(--foreground) 38%, transparent);
     }
 
-    .canvas-prompt-optimizer-sender .ant-sender-footer {
+    .canvas-prompt-optimizer-sender-footer {
         padding: 0 8px 8px;
     }
 
-    .canvas-prompt-optimizer-sender.ant-sender-disabled {
+    .canvas-prompt-optimizer-sender.is-disabled {
         opacity: 0.72;
     }
 
@@ -1943,7 +1941,7 @@
     }
 
     @container (max-width: 350px) {
-        .canvas-prompt-optimizer-chat .ant-bubble-list-scroll-box {
+        .canvas-prompt-optimizer-chat-scroll {
             padding-inline: 12px;
         }
 

@@ -16,10 +16,34 @@ for (const file of zombieCss) {
     }
 }
 
-// 2. 禁止重新引入 tldraw 依赖
+// 2. 禁止重新引入已清退的重复或低效依赖包
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "web/package.json"), "utf8"));
-if (pkg.dependencies?.tldraw || pkg.devDependencies?.tldraw) {
-    errors.push("web/package.json 禁止重新引入 tldraw（已统一为 Excalidraw 单一白板）");
+const retiredDeps = [
+    ["tldraw", "已统一为 Excalidraw 单一白板"],
+    ["@ant-design/icons", "已改用轻量内联支付图标与 lucide-react"],
+    ["@ant-design/x", "提示词优化面板已改原生语义组件"],
+    ["react-aria-components", "Tooltip 已统一收口至 @radix-ui/react-tooltip"],
+    ["idb", "本地运行时密钥库已改用原生 IndexedDB 封装"],
+];
+for (const [dep, reason] of retiredDeps) {
+    if (pkg.dependencies?.[dep] || pkg.devDependencies?.[dep]) {
+        errors.push(`web/package.json 禁止重新引入 ${dep}（${reason}）`);
+    }
+}
+
+// 2b. 禁止已清理的零引用死代码文件回流
+const retiredDeadFiles = [
+    "web/src/components/canvas/canvas-creative-interaction.tsx",
+    "web/src/components/canvas/canvas-size-picker.tsx",
+    "web/src/components/canvas/previs/previs-prop-library-panel.tsx",
+    "web/src/components/image-generation-pending.tsx",
+    "web/src/components/ui/aceternity/hover-border-gradient.tsx",
+    "web/src/hooks/use-count-up.ts",
+];
+for (const rel of retiredDeadFiles) {
+    if (fs.existsSync(path.join(root, rel))) {
+        errors.push(`发现已清理的零引用历史文件回流：${rel}`);
+    }
 }
 
 // 3. 新版即梦设计系统与后台视觉升级样式必须保持零 !important

@@ -5,7 +5,7 @@ services:
   backend:
     environment:
       CANVAS_MCP_BRIDGE_SECRET: ${CANVAS_MCP_BRIDGE_SECRET:?请配置至少 24 位随机密钥 CANVAS_MCP_BRIDGE_SECRET}
-      CANVAS_MCP_PUBLIC_BASE_URL: ${CANVAS_MCP_PUBLIC_BASE_URL:-https://mcp.huabu.app}
+      CANVAS_MCP_PUBLIC_BASE_URL: ${CANVAS_MCP_PUBLIC_BASE_URL:-http://127.0.0.1:8095}
 
   huabu-mcp:
     image: ${HUABU_MCP_IMAGE:-huabu-mcp:latest}
@@ -15,8 +15,8 @@ services:
     environment:
       TZ: Asia/Shanghai
       MCP_LISTEN_ADDR: ":8095"
-      MCP_PUBLIC_BASE_URL: ${CANVAS_MCP_PUBLIC_BASE_URL:-https://mcp.huabu.app}
-      MCP_MAIN_SITE_PUBLIC_URL: ${CANVAS_PUBLIC_BASE_URL:-https://huabu.app}
+      MCP_PUBLIC_BASE_URL: ${CANVAS_MCP_PUBLIC_BASE_URL:-http://127.0.0.1:8095}
+      MCP_MAIN_SITE_PUBLIC_URL: ${CANVAS_PUBLIC_BASE_URL:-http://127.0.0.1:3000}
       MCP_BACKEND_INTERNAL_URL: http://backend:8080
       MCP_BRIDGE_SECRET: ${CANVAS_MCP_BRIDGE_SECRET:?请配置至少 24 位随机密钥 CANVAS_MCP_BRIDGE_SECRET}
       MCP_DATA_DIR: /data

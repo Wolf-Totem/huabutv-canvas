@@ -161,7 +161,7 @@ export function buildMCPQuickTestPrompt(brandName: string): string {
 }
 
 export function buildMCPClientConfig(clientId: MCPClientId, mode: MCPAuthMode, mcpUrl: string, tokenPlaceholder: string, brandName: string): string {
-    const endpoint = mcpUrl || "https://mcp.huabu.app/mcp";
+    const endpoint = mcpUrl || (typeof window !== "undefined" ? `${window.location.origin}/mcp-service/mcp` : "https://your-domain.example/mcp-service/mcp");
     const token = tokenPlaceholder || "<粘贴下方生成的专属密钥>";
     const serverKey = "huabu";
 

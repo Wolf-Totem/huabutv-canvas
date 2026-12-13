@@ -1,47 +1,24 @@
-# Celadon UI 组件层
+# 前端 UI 组件规范（唯一体系：shadcn/ui + Radix UI + Lucide）
 
-`web/src/components/ui/` 下的自研组件层。规范全文见仓库 `docs/plans/ui-design-system.mdx`（组件编写规范）与 `docs/plans/ui-kit-rollout-plan.mdx`（实施计划）、决策记录 `docs/adr/0008-ui-component-layer-antd-replacement.md`。本文是目录内速查版。
+本目录沉淀全局复用的前端 UI 组件。**从第四期底座重构起，所有新功能与翻新页面一律只使用 `ui/shadcn/` 这一套组件体系，配合 Tailwind CSS v4 语义 token 与 `lucide-react` 图标。**
 
-## 分层
+## 目录分层与现状
 
-| 层          | 目录              | 内容                                                                                         |
-| ----------- | ----------------- | -------------------------------------------------------------------------------------------- |
-| base        | `ui/base/`        | 原语 + 基础件：`buttons/`、`badges/`、`kbd/`、`segmented-control/` 等                        |
-| product     | `ui/product/`     | 跨页面模式件：`empty-state/`、`callout/`、`loading-state/`、`section-card/`、`property-row/` |
-| fx          | `ui/fx/`          | 特效件（原 `aceternity/*` 归位至此命名空间，引用随用随迁，不重写）                           |
-| application | `ui/application/` | 产品块（P3 起）：agent-chat、notification-center、app-shell 等                               |
+| 目录             | 定位                                                                                                                                                      | 规则                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `ui/shadcn/`     | **唯一现役组件层**（Button / Dialog / Drawer / Input / Tabs / Popover / DropdownMenu / Tooltip / Switch / Checkbox / Alert / Badge / Feedback / Spinner） | 所有前台新代码与页面改造一律从 `@/components/ui/shadcn` 导入                                                |
+| `ui/base/`       | **过渡兼容层**（旧页面仍在使用的 Tooltip / Switch / Checkbox / SegmentedControl / Select / IconButton / Kbd / StatusBadge）                               | **禁止新增组件**；内部底层已逐步收口到 Radix UI / 原生语义控件，旧调用方随各业务页翻新逐步迁入 `ui/shadcn/` |
+| `ui/product/`    | **过渡模式层**（EmptyState / Callout / AppModal / AppDrawer）                                                                                             | **禁止新增 AntD 包装壳**；正在分批替换为纯 shadcn/Radix 实现                                                |
+| `ui/aceternity/` | 少量独立动效组件（仅保留在用件，零引用件已清理）                                                                                                          | 非必要不新增                                                                                                |
 
-> 视觉数值唯一权威源：`composio-brand-package`（仓库根同级兄弟目录），消费规则见实施计划 §2.4。
+## 硬性开发纪律
 
-## 目录与导出
-
-- 每"族"一目录（`base/badges/`），族内按文件拆变体；族级 `index.ts` 汇总导出（组件 + `XxxVariants` 类型）；**无全局 barrel**。
-- 导入一律深路径 `@/components/ui/<layer>/<family>`；组件 `PascalCase`、文件 `kebab-case.tsx`、目录 `kebab-case/`。
-- 变体用 cva（`class-variance-authority`）定义并从 `index.ts` 导出类型；`className` 经 `cn` 合并；ref 转发；根元素 `data-slot`。
-
-## 硬性纪律
-
-1. 样式只消费三层 token（`var(--*)` 或经 `@theme` 映射的工具类，如 `bg-surface`、`text-caption`、`text-status-success`）；**禁止裸 `text-[Npx]`/`rounded-[Npx]`/十六进制色值**。字号/行高用注册排版工具类或 token 引用。
-2. 明暗自适应由 CSS 变量完成，不读皮肤 ID；持久切换 `aria-pressed` + `data-active`，保留 `:focus-visible`，尊重 `prefers-reduced-motion`。
-3. 图标以 lucide 组件引用传入（`icon={Move}`），尺寸/颜色由宿主组件决定，禁止调用方传 icon className 改尺寸。
-4. 组件头注释注明：用途、消费 token 组、对标/接管对象（AntD 组件或参考系统组件）、明暗差异要点。
-
-## 进库门槛
-
-新组件必须满足其一：① ≥2 处真实重复（PR 附 grep 证据）；② 隔离明确协议/交互契约。纯透传壳不进库。
-
-## 当前族目录
-
-- `base/kbd/` — Kbd（快捷键提示键帽）
-- `base/badges/` — StatusBadge（状态点徽章；NodeTypeBadge 规划中）
-- `base/buttons/` — IconButton / ToolButton（IconButton 含 ghost/default/outline/solid/danger 变体；ButtonGroup 规划中）
-- `base/segmented-control/` — SegmentedControl（分段单选，thumb 滑动，泛型 + block/size）
-- `base/checkbox/` — Checkbox + CheckboxGroup（原生 input + 自绘 glyph，checked/indeterminate/bare）
-- `base/select/` — Select（RAC 单选壳，value/options/allowClear；多选/搜索 ComboBox 待建）
-- `base/tooltip/` — Tooltip（RAC 浮层，AntD 8 向 placement 映射，title 空不渲染）
-- `base/switch/` — Switch（button role=switch + data-state，checkedChildren 文本轨、loading、Form.Item 注入）
-- `product/empty-state/` — EmptyState（空态占位）
-- `product/callout/` — Callout
-- `product/app-modal/` — AppModal（产品弹窗壳，`flush` 去掉 AntD 默认内边距）
-- `product/app-drawer/` — AppDrawer（产品侧栏壳）
-- `base/buttons/` — IconButton / ToolButton / ButtonGroup（规划中，P0）
+1. **禁止多套 UI 混写**：前台业务页严禁再引入 `antd`（已被 `scripts/check-arch-guards.mjs` 拦截）。
+2. **禁止裸写内联样式与写死色值**：优先使用 `ui/shadcn/` 组件与 CSS 变量（`var(--jm-*)` / `var(--surface-*)` / Tailwind 语义类），禁止新写 `#RRGGBB` 硬编码或无必要的 `!important`。
+3. **统一图标库**：业务图标一律使用 `lucide-react`；支付品牌图标复用 `@/components/payment-brand-icons` 的轻量内联 SVG。
+4. **已彻底退场的历史依赖**（严禁重新装回 `web/package.json`）：
+    - `@ant-design/icons`（已改轻量 SVG）
+    - `@ant-design/x`（提示词优化面板已改原生语义组件）
+    - `react-aria-components`（Tooltip 已统一收口至 `@radix-ui/react-tooltip`）
+    - `idb`（本地运行时密钥库已改零依赖原生 IndexedDB 封装）
+    - `tldraw`（白板引擎已统一为 Excalidraw）
