@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"huabutv/backend/internal/generation"
 	"huabutv/backend/internal/model"
 	"huabutv/backend/internal/repository"
 )
@@ -48,7 +49,7 @@ func (w *taskLifecycleCoordinator) retryTask(userID string, id string) (*model.T
 	if task.AgentRunID != "" || task.GenerationID != "" || strings.HasPrefix(task.Operation, "cloud_agent") || taskHasAgentOrigin(task.InputJSON) {
 		return nil, BadAuthRequest("Agent 重试需要新的幂等键和预算校验，请回到 Agent 对话重新发送")
 	}
-	if task.Status != model.TaskStatusFailed && task.Status != model.TaskStatusCancelled {
+	if !generation.CanRetry(task.Status) {
 		return nil, errors.New("only failed or cancelled tasks can be retried")
 	}
 	if task.ProviderCancelStatus == model.ProviderCancelStatusRequested {

@@ -2,14 +2,13 @@ package app
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"sort"
 	"time"
 
 	"gorm.io/gorm"
+	"huabutv/backend/internal/channels"
 	"huabutv/backend/internal/model"
 	"huabutv/backend/internal/repository"
 )
@@ -58,9 +57,7 @@ func (s *Service) AdminChannelCatalogStatus(actor *model.User, channelID string)
 }
 
 func channelCatalogDigest(channel model.ModelChannel) string {
-	data, _ := json.Marshal([]string{channel.BaseURL, channel.APIFormat, channel.ProxyURL, channel.APIKey, channel.SecretKey, channel.HeadersJSON})
-	hash := sha256.Sum256(data)
-	return hex.EncodeToString(hash[:])
+	return channels.CatalogDigest(channel)
 }
 
 func (s *Service) checkCatalogSource(repo *repository.Repository, channel *model.ModelChannel) error {

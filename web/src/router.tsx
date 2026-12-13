@@ -222,7 +222,7 @@ const routes: RouteObject[] = [
                 path: "/teams",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="teamsEnabled">{legacyDeferred(<TeamsPage />)}</RequireFeature>
+                        <RequireFeature feature="teamsEnabled">{deferred(<TeamsPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -230,7 +230,7 @@ const routes: RouteObject[] = [
                 path: "/teams/:teamId",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="teamsEnabled">{legacyDeferred(<TeamWorkspacePage />)}</RequireFeature>
+                        <RequireFeature feature="teamsEnabled">{deferred(<TeamWorkspacePage />)}</RequireFeature>
                     </RequireAuth>
                 ),
                 children: [
@@ -239,8 +239,8 @@ const routes: RouteObject[] = [
                     { path: "canvas/:id", element: deferred(<CanvasProjectPage />, <CanvasRefreshShell />) },
                     { path: "assets", element: deferred(<AssetsPage />) },
                     { path: "create", element: <RequireFeature feature="creditsEnabled">{deferred(<CreatePage />)}</RequireFeature> },
-                    { path: "members", element: legacyDeferred(<TeamMembersPage />) },
-                    { path: "wallet", element: <RequireFeature feature="creditsEnabled">{legacyDeferred(<TeamWalletPage />)}</RequireFeature> },
+                    { path: "members", element: deferred(<TeamMembersPage />) },
+                    { path: "wallet", element: <RequireFeature feature="creditsEnabled">{deferred(<TeamWalletPage />)}</RequireFeature> },
                     { path: "*", element: deferred(<NotFound />) },
                 ],
             },

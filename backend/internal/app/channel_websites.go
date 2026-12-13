@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"huabutv/backend/internal/channels"
 	"huabutv/backend/internal/model"
 	"huabutv/backend/internal/repository"
 )
@@ -50,24 +51,15 @@ func (s *Service) AdminChannelWebsites(actor *model.User) ([]AdminChannelWebsite
 }
 
 func mergeWebsiteHeaders(private, public []OutboundHeader) []OutboundHeader {
-	result := make([]OutboundHeader, 0, len(private)+len(public))
-	for _, header := range private {
-		if !model.IsWebsitePublicHeader(header.Name) {
-			result = append(result, header)
-		}
-	}
-	return append(result, public...)
+	return channels.MergeWebsiteHeaders(private, public)
 }
 
 func channelMatchesWebsite(channel model.ModelChannel, site model.ChannelWebsite) bool {
-	public, _ := model.WebsitePublicHeadersJSON(channel.HeadersJSON)
-	return model.CanonicalWebsiteURL(channel.BaseURL) == model.CanonicalWebsiteURL(site.BaseURL) && channel.APIFormat == site.APIFormat && channel.ProxyURL == site.ProxyURL && public == site.HeadersJSON
+	return channels.ChannelMatchesWebsite(channel, site)
 }
 
 func sameWebsiteConnection(a, b model.ModelChannel) bool {
-	aHeaders, _ := model.WebsitePublicHeadersJSON(a.HeadersJSON)
-	bHeaders, _ := model.WebsitePublicHeadersJSON(b.HeadersJSON)
-	return model.CanonicalWebsiteURL(a.BaseURL) == model.CanonicalWebsiteURL(b.BaseURL) && a.APIFormat == b.APIFormat && a.ProxyURL == b.ProxyURL && aHeaders == bHeaders
+	return channels.SameWebsiteConnection(a, b)
 }
 
 func (s *Service) SaveAdminChannelWebsite(actor *model.User, id string, req ChannelWebsiteRequest) (*AdminChannelWebsite, error) {

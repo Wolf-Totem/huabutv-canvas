@@ -3,6 +3,7 @@ package app
 import (
 	"time"
 
+	"huabutv/backend/internal/channels"
 	"huabutv/backend/internal/model"
 )
 
@@ -44,8 +45,8 @@ type ChannelModelSortRequest struct {
 }
 
 func validateChannelSortOrder(value int) error {
-	if value < 0 || value > 999999 {
-		return BadAuthRequest("排序值必须是 0-999999 的整数，数值越小越靠前")
+	if err := channels.ValidateSortOrder(value); err != nil {
+		return BadAuthRequest(err.Error())
 	}
 	return nil
 }

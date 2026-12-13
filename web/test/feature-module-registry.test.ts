@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { ensureI18nAreasLoaded, i18n, isI18nAreaLoaded } from "@/i18n";
 import "@/lib/workspace-route-modules";
-import { featureModuleRegistry, FeatureModuleRegistry } from "@/modules/registry";
+import { featureModuleRegistry, FeatureModuleRegistry, listStoresByLayer, listStoresByOwner, STORE_OWNERSHIP_MANIFEST } from "@/modules";
 import { readCoreStyles, readGlobalStyles } from "./helpers/read-styles";
 
 describe("frontend feature module registry & lazy i18n areas", () => {
@@ -20,6 +20,7 @@ describe("frontend feature module registry & lazy i18n areas", () => {
         expect(featureModuleRegistry.matchPath("/toolbox/image")?.id).toBe("image-workbench");
         expect(featureModuleRegistry.matchPath("/toolbox/video")?.id).toBe("video-workbench");
         expect(featureModuleRegistry.matchPath("/mcp")?.id).toBe("third-party-mcp");
+        expect(featureModuleRegistry.matchPath("/teams/team-1/wallet")?.id).toBe("teams");
         expect(featureModuleRegistry.matchPath("/assets")?.id).toBe("assets");
 
         const legacyIds = featureModuleRegistry.listLegacyAntdModules().map((m) => m.id);
@@ -30,7 +31,18 @@ describe("frontend feature module registry & lazy i18n areas", () => {
         expect(legacyIds).not.toContain("video-workbench");
         expect(legacyIds).not.toContain("tasks");
         expect(legacyIds).not.toContain("referral");
+        expect(legacyIds).not.toContain("teams");
         expect(legacyIds).toContain("canvas");
+    });
+
+    test("declares valid core vs module Zustand store ownership layering", () => {
+        expect(listStoresByLayer("core").length).toBeGreaterThanOrEqual(6);
+        expect(listStoresByLayer("module").length).toBeGreaterThanOrEqual(8);
+        expect(listStoresByOwner("canvas").length).toBeGreaterThanOrEqual(5);
+        for (const descriptor of STORE_OWNERSHIP_MANIFEST) {
+            const fullPath = resolve(import.meta.dir, "../src", descriptor.path);
+            expect(existsSync(fullPath)).toBe(true);
+        }
     });
 
     test("rejects duplicate or empty module registrations", () => {
