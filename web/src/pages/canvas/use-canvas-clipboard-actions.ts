@@ -33,10 +33,8 @@ export interface UseCanvasClipboardActionsParams {
     handleConfigNodeChange: (nodeId: string, patch: Partial<NonNullable<CanvasNodeData["metadata"]>>) => unknown;
 }
 
-/**
- * 画布剪贴板粘贴、节点内容/地址复制与方舟私有素材同步动作集合。
- * 从 project.tsx 拆出，避免主画布组件堆积系统剪贴板与外部存储细节。
- */
+// 画布剪贴板粘贴、节点内容/地址复制与方舟私有素材同步动作集合。
+// 从 project.tsx 拆出，避免主画布组件堆积系统剪贴板与外部存储细节。
 export function useCanvasClipboardActions({ projectId, domainProjectId, message, modal, shouldPreferCopiedNodes, pasteCopiedNodes, pasteSystemClipboard, releaseCopiedNodesPastePriority, handleConfigNodeChange }: UseCanvasClipboardActionsParams) {
     const [arkPrivateAssetUploadNodeId, setArkPrivateAssetUploadNodeId] = useState<string | null>(null);
     const copyingNodeContentRef = useRef(false);

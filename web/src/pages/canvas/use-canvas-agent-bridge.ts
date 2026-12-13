@@ -45,9 +45,7 @@ export interface UseCanvasAgentBridgeParams {
     deleteNodes: (ids: Set<string>) => void;
 }
 
-/**
- * 画布资产视图切换、版本晋升、短剧转录以及云端 Agent 与画布之间的节点插入/回收桥接。
- */
+// 画布资产视图切换、版本晋升、短剧转录以及云端 Agent 与画布之间的节点插入/回收桥接。
 export function useCanvasAgentBridge({
     projectId,
     projectTitle,
