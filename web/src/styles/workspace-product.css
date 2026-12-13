@@ -2540,27 +2540,19 @@
     }
 }
 
-/* Changelog Modal Styles */
-.app-changelog-modal,
-.app-changelog-modal .ant-modal-container {
+/* Changelog Modal Styles：外壳底色、边框与阴影统一由 modal-theme.css (.hb-modal-shell) 接管，确保全站弹窗外观与清晰边界一致。 */
+.app-changelog-modal {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid var(--user-border);
-    border-radius: 16px;
-    background: var(--user-page-bg);
-    box-shadow:
-        0 1px 2px color-mix(in srgb, rgba(0, 0, 0, 0.28) 50%, transparent),
-        0 24px 70px rgba(0, 0, 0, 0.28);
     max-height: min(84vh, 780px);
 }
 
-.app-changelog-modal-header,
-.app-changelog-modal .ant-modal-header {
+.app-changelog-modal-header {
     margin-bottom: 0;
-    padding: 20px 24px 16px;
-    border-bottom: 1px solid var(--user-border);
-    background: var(--user-surface);
+    padding: 20px 56px 16px 24px;
+    border-bottom: 1px solid var(--hb-modal-divider, var(--user-border));
+    background: var(--hb-modal-header-bg, transparent);
 }
 
 /* 内容区自带内边距（.app-changelog-scroll），弹窗 body 不再叠加，保持产品壳层拥有间距。 */
@@ -2607,7 +2599,7 @@
 }
 
 .app-changelog-current-version {
-    margin-right: 28px;
+    margin-right: 0;
     border-radius: 999px;
     border: 1px solid color-mix(in srgb, var(--user-accent) 25%, transparent);
     background: color-mix(in srgb, var(--user-accent) 10%, var(--user-surface));

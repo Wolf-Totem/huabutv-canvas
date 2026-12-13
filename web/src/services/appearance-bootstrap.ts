@@ -1,4 +1,5 @@
 import { getPublicAppearance, type PublicAppearance } from "@/services/api/appearance";
+import { applyModalStyle, readCachedModalStyle } from "@/lib/modal-styles";
 import { commitPublicAppearance, DEFAULT_PUBLIC_APPEARANCE, useAppearanceStore } from "@/stores/use-appearance-store";
 
 const APPEARANCE_BOOTSTRAP_TIMEOUT_MS = 4_000;
@@ -39,5 +40,6 @@ export async function resolvePublicAppearance(fetchAppearance: (signal: AbortSig
 }
 
 export async function bootstrapAppearance(fetchAppearance?: (signal: AbortSignal) => Promise<PublicAppearance>) {
+    applyModalStyle(readCachedModalStyle(), typeof document === "undefined" ? undefined : document, false);
     return commitPublicAppearance(await resolvePublicAppearance(fetchAppearance));
 }

@@ -9977,18 +9977,18 @@
 
 :is(.admin-modal-root, .admin-channel-modal-root) .ant-modal-container {
     overflow: hidden;
-    border: 1px solid var(--admin-card-border) !important;
-    border-radius: 12px !important;
-    background: var(--admin-layer-1) !important;
+    border: var(--hb-modal-border, 1px solid var(--admin-card-border)) !important;
+    border-radius: var(--hb-modal-radius, 20px) !important;
+    background: var(--hb-modal-bg, var(--admin-layer-1)) !important;
+    backdrop-filter: var(--hb-modal-panel-blur, none) !important;
+    -webkit-backdrop-filter: var(--hb-modal-panel-blur, none) !important;
     padding: 0 !important;
-    box-shadow:
-        0 1px 2px color-mix(in srgb, color-mix(in srgb, #000 28%, transparent) 50%, transparent),
-        0 20px 54px color-mix(in srgb, #000 28%, transparent) !important;
+    box-shadow: var(--hb-modal-shadow, 0 20px 54px color-mix(in srgb, #000 28%, transparent)) !important;
 }
 
 .admin-channel-modal-root .admin-channel-modal.workspace-modal .ant-modal-container {
-    border: 1px solid var(--admin-card-border) !important;
-    background: var(--admin-layer-1) !important;
+    border: var(--hb-modal-border, 1px solid var(--admin-card-border)) !important;
+    background: var(--hb-modal-bg, var(--admin-layer-1)) !important;
 }
 
 :is(.admin-modal-root, .admin-channel-modal-root) .ant-modal-header {
@@ -9996,8 +9996,8 @@
     min-height: 60px;
     align-items: center;
     margin: 0;
-    border-bottom: 1px solid var(--admin-divider);
-    background: var(--admin-layer-1);
+    border-bottom: 1px solid var(--hb-modal-divider, var(--admin-divider)) !important;
+    background: var(--hb-modal-header-bg, var(--admin-layer-1)) !important;
     padding: 16px 56px 16px 24px;
 }
 
@@ -10013,17 +10013,20 @@
     right: 16px;
     width: 32px;
     height: 32px;
-    border-radius: 8px;
-    color: var(--admin-text-muted);
+    border-radius: var(--hb-modal-close-radius, 10px) !important;
+    border: 1px solid var(--hb-modal-close-border, transparent) !important;
+    background: var(--hb-modal-close-bg, transparent) !important;
+    color: var(--hb-modal-close-color, var(--admin-text-muted)) !important;
 }
 
 :is(.admin-modal-root, .admin-channel-modal-root) .ant-modal-close:hover {
-    background: var(--admin-layer-2);
-    color: var(--admin-text-primary);
+    border-color: var(--hb-modal-close-hover-border, transparent) !important;
+    background: var(--hb-modal-close-hover-bg, var(--admin-layer-2)) !important;
+    color: var(--hb-modal-close-hover-color, var(--admin-text-primary)) !important;
 }
 
 :is(.admin-modal-root, .admin-channel-modal-root) .ant-modal-body {
-    background: var(--admin-layer-1);
+    background: transparent !important;
     padding: 20px 24px 4px;
     scrollbar-gutter: stable;
 }
@@ -10031,8 +10034,8 @@
 :is(.admin-modal-root, .admin-channel-modal-root) .ant-modal-footer {
     min-height: 64px;
     margin: 0;
-    border-top: 1px solid var(--admin-divider);
-    background: var(--admin-layer-2);
+    border-top: 1px solid var(--hb-modal-divider, var(--admin-divider)) !important;
+    background: var(--hb-modal-footer-bg, var(--admin-layer-2)) !important;
     padding: 16px 24px;
 }
 

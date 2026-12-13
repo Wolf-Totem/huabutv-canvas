@@ -112,7 +112,7 @@ export function TeamSpaceDirectoryHost({ userId }: { userId: string }) {
     const spaces = creditsEnabled ? overview.data && creditRows(overview.data) : list.data;
     return (
         <ShadcnDialog open={open} onOpenChange={setOpen}>
-            <ShadcnDialogContent className="w-[min(92vw,560px)]">
+            <ShadcnDialogContent className="max-w-[560px]">
                 <ShadcnDialogTitle className="text-base font-semibold">切换空间</ShadcnDialogTitle>
                 <ShadcnDialogDescription className="sr-only">搜索并切换个人空间、公司或小组</ShadcnDialogDescription>
                 <div className="space-directory mt-4">

@@ -1319,12 +1319,17 @@
 }
 
 .admin-drawer .ant-drawer-content,
-.admin-secondary-drawer .ant-drawer-content,
-.admin-modal-root .ant-modal-content,
-.admin-channel-modal-root .ant-modal-content {
+.admin-secondary-drawer .ant-drawer-content {
     background: var(--admin-surface) !important;
     color: var(--admin-text) !important;
     box-shadow: var(--admin-shadow-overlay);
+}
+
+.admin-modal-root .ant-modal-content,
+.admin-channel-modal-root .ant-modal-content {
+    background: var(--hb-modal-bg, var(--admin-surface)) !important;
+    color: var(--admin-text) !important;
+    box-shadow: var(--hb-modal-shadow, var(--admin-shadow-overlay));
 }
 
 .admin-drawer .ant-drawer-header,
@@ -1332,28 +1337,38 @@
 .admin-drawer .ant-drawer-body,
 .admin-secondary-drawer .ant-drawer-header,
 .admin-secondary-drawer .ant-drawer-footer,
-.admin-secondary-drawer .ant-drawer-body,
-.admin-modal-root .ant-modal-header,
-.admin-modal-root .ant-modal-body,
-.admin-modal-root .ant-modal-footer,
-.admin-channel-modal-root .ant-modal-header,
-.admin-channel-modal-root .ant-modal-body,
-.admin-channel-modal-root .ant-modal-footer {
+.admin-secondary-drawer .ant-drawer-body {
     background: var(--admin-surface) !important;
     color: var(--admin-text);
 }
 
-.admin-drawer .ant-drawer-header,
-.admin-secondary-drawer .ant-drawer-header,
 .admin-modal-root .ant-modal-header,
 .admin-channel-modal-root .ant-modal-header {
+    background: var(--hb-modal-header-bg, var(--admin-surface)) !important;
+    color: var(--admin-text);
+    border-bottom: 1px solid var(--hb-modal-divider, var(--admin-border));
+}
+
+.admin-modal-root .ant-modal-body,
+.admin-channel-modal-root .ant-modal-body {
+    background: transparent !important;
+    color: var(--admin-text);
+}
+
+.admin-modal-root .ant-modal-footer,
+.admin-channel-modal-root .ant-modal-footer {
+    background: var(--hb-modal-footer-bg, var(--admin-surface)) !important;
+    color: var(--admin-text);
+    border-top: 1px solid var(--hb-modal-divider, var(--admin-border));
+}
+
+.admin-drawer .ant-drawer-header,
+.admin-secondary-drawer .ant-drawer-header {
     border-bottom: 1px solid var(--admin-border);
 }
 
 .admin-drawer .ant-drawer-footer,
-.admin-secondary-drawer .ant-drawer-footer,
-.admin-modal-root .ant-modal-footer,
-.admin-channel-modal-root .ant-modal-footer {
+.admin-secondary-drawer .ant-drawer-footer {
     border-top: 1px solid var(--admin-border);
 }
 
@@ -1365,22 +1380,19 @@
     font-weight: 600;
 }
 
-:root:not(.dark) :is(.admin-drawer, .admin-secondary-drawer) .ant-drawer-content,
-:root:not(.dark) :is(.admin-modal-root, .admin-channel-modal-root) .ant-modal-container {
+:root:not(.dark) :is(.admin-drawer, .admin-secondary-drawer) .ant-drawer-content {
     border: 0 !important;
     box-shadow:
         0 1px 2px color-mix(in srgb, rgb(15 23 42 / 0.1) 50%, transparent),
         0 16px 40px rgb(15 23 42 / 0.1) !important;
 }
 
-:root:not(.dark) :is(.admin-drawer, .admin-secondary-drawer) :is(.ant-drawer-header, .ant-drawer-footer),
-:root:not(.dark) :is(.admin-modal-root, .admin-channel-modal-root) :is(.ant-modal-header, .ant-modal-footer) {
+:root:not(.dark) :is(.admin-drawer, .admin-secondary-drawer) :is(.ant-drawer-header, .ant-drawer-footer) {
     border-color: transparent !important;
     background: var(--admin-surface) !important;
 }
 
-:root:not(.dark) :is(.admin-drawer, .admin-secondary-drawer) .ant-drawer-body,
-:root:not(.dark) :is(.admin-modal-root, .admin-channel-modal-root) .ant-modal-body {
+:root:not(.dark) :is(.admin-drawer, .admin-secondary-drawer) .ant-drawer-body {
     background: var(--admin-surface) !important;
 }
 

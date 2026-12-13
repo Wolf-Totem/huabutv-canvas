@@ -677,3 +677,48 @@ func TestPluginsAndBuiltinSkillsFollowDynamicBrandName(t *testing.T) {
 		t.Fatalf("OutboundUserAgent(legacy slug + cors fallback) = %q", got)
 	}
 }
+
+func TestAppearanceModalStyleDefaultsAndValidation(t *testing.T) {
+	svc, _, _, admin := newAppearanceTestService(t)
+
+	initial, err := svc.Appearance()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if initial.ModalStyle != defaultAppearanceModalStyle {
+		t.Fatalf("default ModalStyle = %q, want %q", initial.ModalStyle, defaultAppearanceModalStyle)
+	}
+
+	for _, style := range []string{"frost", "obsidian", "velvet", "nebula"} {
+		updated, err := svc.UpdateAppearance(admin, AppearanceSetting{
+			BrandName:     defaultAppearanceBrandName,
+			BrandSlug:     defaultAppearanceBrandSlug,
+			AuthHeroTitle: defaultAppearanceHeroTitle,
+			SkinID:        defaultAppearanceSkinID,
+			ModalStyle:    style,
+		})
+		if err != nil {
+			t.Fatalf("UpdateAppearance(%s) error: %v", style, err)
+		}
+		if updated.ModalStyle != style || updated.Public.ModalStyle != style {
+			t.Fatalf("saved ModalStyle = (%q, %q), want %q", updated.ModalStyle, updated.Public.ModalStyle, style)
+		}
+		pub, err := svc.Appearance()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if pub.ModalStyle != style {
+			t.Fatalf("public Appearance().ModalStyle = %q, want %q", pub.ModalStyle, style)
+		}
+	}
+
+	if _, err := svc.UpdateAppearance(admin, AppearanceSetting{
+		BrandName:     defaultAppearanceBrandName,
+		BrandSlug:     defaultAppearanceBrandSlug,
+		AuthHeroTitle: defaultAppearanceHeroTitle,
+		SkinID:        defaultAppearanceSkinID,
+		ModalStyle:    "neon-invalid",
+	}); err == nil {
+		t.Fatal("expected invalid modalStyle to be rejected")
+	}
+}

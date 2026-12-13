@@ -1,0 +1,593 @@
+/* ==========================================================================
+   画布 APP · 全站统一弹窗设计系统（4 套高阶风格，后台「站点及外观 → 皮肤与弹窗」可随时切换）
+   默认风格：方案 D · 冰青流光画布（data-modal-style="nebula"）
+   支持：
+     - nebula   方案 D：冰青流光画布（默认）
+     - frost    方案 A：极光轻雾玻璃
+     - obsidian 方案 B：曜石精工双环
+     - velvet   方案 C：静谧浮雕画室
+   覆盖全站全部弹窗：ShadcnDialog、AppModal、AdminModal、系统公告、更新日志、切换空间、团队邀请、确认弹窗等。
+   ========================================================================== */
+
+/* 1. 默认（方案 D：冰青流光画布 · 浅色模式基础值） */
+:root,
+html[data-modal-style="nebula"] {
+    --hb-modal-backdrop: rgba(10, 18, 32, 0.42);
+    --hb-modal-backdrop-blur: blur(10px);
+    --hb-modal-radius: 20px;
+    --hb-modal-bg: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    --hb-modal-panel-blur: none;
+    --hb-modal-border: 1px solid rgba(14, 165, 233, 0.24);
+    --hb-modal-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 24px 64px -16px rgba(15, 23, 42, 0.2), 0 0 32px -12px rgba(14, 165, 233, 0.16);
+    --hb-modal-header-bg: linear-gradient(180deg, rgba(14, 165, 233, 0.055) 0%, transparent 100%);
+    --hb-modal-footer-bg: rgba(241, 245, 249, 0.65);
+    --hb-modal-divider: rgba(15, 23, 42, 0.08);
+    --hb-modal-close-radius: 10px;
+    --hb-modal-close-bg: rgba(15, 23, 42, 0.045);
+    --hb-modal-close-border: rgba(15, 23, 42, 0.1);
+    --hb-modal-close-color: rgba(15, 23, 42, 0.6);
+    --hb-modal-close-hover-bg: rgba(14, 165, 233, 0.12);
+    --hb-modal-close-hover-border: rgba(14, 165, 233, 0.35);
+    --hb-modal-close-hover-color: #0f172a;
+    --hb-modal-rim-line: linear-gradient(90deg, transparent, rgba(14, 165, 233, 0.68), rgba(125, 211, 252, 0.92), rgba(14, 165, 233, 0.68), transparent);
+    --hb-modal-rim-opacity: 1;
+    --hb-modal-enter-anim: hb-modal-pop-nebula 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 方案 D · 冰青流光画布（暗黑模式） */
+html.dark,
+html.dark[data-modal-style="nebula"] {
+    --hb-modal-backdrop: rgba(3, 6, 12, 0.72);
+    --hb-modal-backdrop-blur: blur(12px);
+    --hb-modal-radius: 20px;
+    --hb-modal-bg: linear-gradient(180deg, #161c28 0%, #10151f 100%);
+    --hb-modal-panel-blur: none;
+    --hb-modal-border: 1px solid rgba(125, 211, 252, 0.26);
+    --hb-modal-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.78), 0 30px 84px -14px rgba(0, 0, 0, 0.92), 0 0 44px -14px rgba(56, 189, 248, 0.25);
+    --hb-modal-header-bg: linear-gradient(180deg, rgba(56, 189, 248, 0.08) 0%, transparent 100%);
+    --hb-modal-footer-bg: rgba(8, 12, 20, 0.48);
+    --hb-modal-divider: rgba(148, 163, 184, 0.15);
+    --hb-modal-close-radius: 10px;
+    --hb-modal-close-bg: rgba(148, 163, 184, 0.09);
+    --hb-modal-close-border: rgba(148, 163, 184, 0.18);
+    --hb-modal-close-color: rgba(224, 242, 254, 0.78);
+    --hb-modal-close-hover-bg: rgba(56, 189, 248, 0.18);
+    --hb-modal-close-hover-border: rgba(125, 211, 252, 0.44);
+    --hb-modal-close-hover-color: #ffffff;
+    --hb-modal-rim-line: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.78), rgba(224, 242, 254, 0.96), rgba(56, 189, 248, 0.78), transparent);
+    --hb-modal-rim-opacity: 1;
+    --hb-modal-enter-anim: hb-modal-pop-nebula 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 方案 A · 极光轻雾玻璃（Aero Frost） */
+html[data-modal-style="frost"] {
+    --hb-modal-backdrop: rgba(15, 23, 42, 0.32);
+    --hb-modal-backdrop-blur: blur(12px);
+    --hb-modal-radius: 22px;
+    --hb-modal-bg: linear-gradient(168deg, rgba(255, 255, 255, 0.9) 0%, rgba(246, 248, 252, 0.92) 100%);
+    --hb-modal-panel-blur: blur(28px) saturate(165%);
+    --hb-modal-border: 1px solid rgba(255, 255, 255, 0.85);
+    --hb-modal-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 0 0 1px rgba(15, 23, 42, 0.08), 0 28px 72px -18px rgba(15, 23, 42, 0.24);
+    --hb-modal-header-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, transparent 100%);
+    --hb-modal-footer-bg: rgba(241, 245, 249, 0.45);
+    --hb-modal-divider: rgba(15, 23, 42, 0.08);
+    --hb-modal-close-radius: 9999px;
+    --hb-modal-close-bg: rgba(15, 23, 42, 0.05);
+    --hb-modal-close-border: rgba(15, 23, 42, 0.09);
+    --hb-modal-close-color: rgba(15, 23, 42, 0.62);
+    --hb-modal-close-hover-bg: rgba(15, 23, 42, 0.1);
+    --hb-modal-close-hover-border: rgba(15, 23, 42, 0.16);
+    --hb-modal-close-hover-color: #0f172a;
+    --hb-modal-rim-opacity: 0;
+    --hb-modal-enter-anim: hb-modal-pop-frost 270ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.dark[data-modal-style="frost"] {
+    --hb-modal-backdrop: rgba(4, 6, 10, 0.56);
+    --hb-modal-backdrop-blur: blur(10px);
+    --hb-modal-radius: 22px;
+    --hb-modal-bg: linear-gradient(168deg, rgba(38, 43, 57, 0.88) 0%, rgba(22, 25, 35, 0.9) 100%);
+    --hb-modal-panel-blur: blur(28px) saturate(165%);
+    --hb-modal-border: 1px solid rgba(255, 255, 255, 0.18);
+    --hb-modal-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.55), 0 32px 84px -16px rgba(0, 0, 0, 0.85), 0 10px 28px -10px rgba(14, 165, 233, 0.14);
+    --hb-modal-header-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.01) 100%);
+    --hb-modal-footer-bg: rgba(255, 255, 255, 0.025);
+    --hb-modal-divider: rgba(255, 255, 255, 0.1);
+    --hb-modal-close-radius: 9999px;
+    --hb-modal-close-bg: rgba(255, 255, 255, 0.08);
+    --hb-modal-close-border: rgba(255, 255, 255, 0.13);
+    --hb-modal-close-color: rgba(244, 247, 255, 0.78);
+    --hb-modal-close-hover-bg: rgba(255, 255, 255, 0.16);
+    --hb-modal-close-hover-border: rgba(255, 255, 255, 0.24);
+    --hb-modal-close-hover-color: #ffffff;
+    --hb-modal-rim-opacity: 0;
+    --hb-modal-enter-anim: hb-modal-pop-frost 270ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 方案 B · 曜石精工双环（Obsidian Rim） */
+html[data-modal-style="obsidian"] {
+    --hb-modal-backdrop: rgba(10, 12, 18, 0.45);
+    --hb-modal-backdrop-blur: blur(6px);
+    --hb-modal-radius: 16px;
+    --hb-modal-bg: linear-gradient(180deg, #ffffff 0%, #f7f8fa 100%);
+    --hb-modal-panel-blur: none;
+    --hb-modal-border: 1px solid rgba(15, 23, 42, 0.14);
+    --hb-modal-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 0 0 6px rgba(15, 23, 42, 0.045), 0 0 0 7px rgba(15, 23, 42, 0.07), 0 24px 58px -12px rgba(15, 23, 42, 0.24);
+    --hb-modal-header-bg: rgba(15, 23, 42, 0.02);
+    --hb-modal-footer-bg: rgba(15, 23, 42, 0.03);
+    --hb-modal-divider: rgba(15, 23, 42, 0.08);
+    --hb-modal-close-radius: 8px;
+    --hb-modal-close-bg: rgba(15, 23, 42, 0.04);
+    --hb-modal-close-border: rgba(15, 23, 42, 0.11);
+    --hb-modal-close-color: rgba(15, 23, 42, 0.65);
+    --hb-modal-close-hover-bg: rgba(15, 23, 42, 0.09);
+    --hb-modal-close-hover-border: rgba(15, 23, 42, 0.18);
+    --hb-modal-close-hover-color: #0f172a;
+    --hb-modal-rim-opacity: 0;
+    --hb-modal-enter-anim: hb-modal-pop-obsidian 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+html.dark[data-modal-style="obsidian"] {
+    --hb-modal-backdrop: rgba(3, 4, 7, 0.74);
+    --hb-modal-backdrop-blur: blur(6px);
+    --hb-modal-radius: 16px;
+    --hb-modal-bg: linear-gradient(180deg, #1c1f27 0%, #14161c 100%);
+    --hb-modal-panel-blur: none;
+    --hb-modal-border: 1px solid rgba(255, 255, 255, 0.16);
+    --hb-modal-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.88), 0 0 0 6px rgba(255, 255, 255, 0.048), 0 0 0 7px rgba(255, 255, 255, 0.08), 0 28px 70px -12px rgba(0, 0, 0, 0.92);
+    --hb-modal-header-bg: rgba(255, 255, 255, 0.03);
+    --hb-modal-footer-bg: rgba(0, 0, 0, 0.22);
+    --hb-modal-divider: rgba(255, 255, 255, 0.09);
+    --hb-modal-close-radius: 8px;
+    --hb-modal-close-bg: rgba(255, 255, 255, 0.055);
+    --hb-modal-close-border: rgba(255, 255, 255, 0.13);
+    --hb-modal-close-color: rgba(226, 232, 240, 0.76);
+    --hb-modal-close-hover-bg: rgba(255, 255, 255, 0.14);
+    --hb-modal-close-hover-border: rgba(255, 255, 255, 0.22);
+    --hb-modal-close-hover-color: #ffffff;
+    --hb-modal-rim-opacity: 0;
+    --hb-modal-enter-anim: hb-modal-pop-obsidian 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 方案 C · 静谧浮雕画室（Velvet Studio） */
+html[data-modal-style="velvet"] {
+    --hb-modal-backdrop: rgba(15, 23, 42, 0.38);
+    --hb-modal-backdrop-blur: blur(8px);
+    --hb-modal-radius: 24px;
+    --hb-modal-bg: #fafbfe;
+    --hb-modal-panel-blur: none;
+    --hb-modal-border: 1px solid rgba(15, 23, 42, 0.1);
+    --hb-modal-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 24px 64px -14px rgba(15, 23, 42, 0.2), 0 6px 18px -4px rgba(15, 23, 42, 0.08);
+    --hb-modal-header-bg: transparent;
+    --hb-modal-footer-bg: #f1f4f9;
+    --hb-modal-divider: rgba(15, 23, 42, 0.07);
+    --hb-modal-close-radius: 12px;
+    --hb-modal-close-bg: #edf0f7;
+    --hb-modal-close-border: transparent;
+    --hb-modal-close-color: rgba(15, 23, 42, 0.62);
+    --hb-modal-close-hover-bg: #e2e7f0;
+    --hb-modal-close-hover-border: transparent;
+    --hb-modal-close-hover-color: #0f172a;
+    --hb-modal-rim-opacity: 0;
+    --hb-modal-enter-anim: hb-modal-pop-velvet 230ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+html.dark[data-modal-style="velvet"] {
+    --hb-modal-backdrop: rgba(5, 6, 9, 0.68);
+    --hb-modal-backdrop-blur: blur(8px);
+    --hb-modal-radius: 24px;
+    --hb-modal-bg: #20232d;
+    --hb-modal-panel-blur: none;
+    --hb-modal-border: 1px solid rgba(235, 240, 255, 0.13);
+    --hb-modal-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 26px 68px -12px rgba(0, 0, 0, 0.84), 0 8px 20px -4px rgba(0, 0, 0, 0.58);
+    --hb-modal-header-bg: transparent;
+    --hb-modal-footer-bg: #1a1d26;
+    --hb-modal-divider: rgba(255, 255, 255, 0.065);
+    --hb-modal-close-radius: 12px;
+    --hb-modal-close-bg: #2b2f3b;
+    --hb-modal-close-border: transparent;
+    --hb-modal-close-color: rgba(235, 240, 252, 0.78);
+    --hb-modal-close-hover-bg: #363c4b;
+    --hb-modal-close-hover-border: transparent;
+    --hb-modal-close-hover-color: #ffffff;
+    --hb-modal-rim-opacity: 0;
+    --hb-modal-enter-anim: hb-modal-pop-velvet 230ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+/* ==========================================================================
+   2. 顺滑开合关键帧（按风格定制手感）
+   ========================================================================== */
+@keyframes hb-modal-pop-nebula {
+    from {
+        opacity: 0;
+        transform: translate(-50%, calc(-50% + 12px)) scale(0.965);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+@keyframes hb-modal-pop-frost {
+    from {
+        opacity: 0;
+        transform: translate(-50%, calc(-50% + 14px)) scale(0.955);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+@keyframes hb-modal-pop-obsidian {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+@keyframes hb-modal-pop-velvet {
+    from {
+        opacity: 0;
+        transform: translate(-50%, calc(-50% + 10px)) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+/* AntD Modal 不使用 translate(-50%, -50%)，提供对应居中容器的顺滑入场动画 */
+@keyframes hb-ant-modal-pop {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root,
+    html[data-modal-style] {
+        --hb-modal-enter-anim: none;
+    }
+}
+
+/* ==========================================================================
+   3. 统一治理全站 ShadcnDialog 弹窗壳层
+   ========================================================================== */
+.hb-modal-overlay {
+    background: var(--hb-modal-backdrop) !important;
+    backdrop-filter: var(--hb-modal-backdrop-blur) !important;
+    -webkit-backdrop-filter: var(--hb-modal-backdrop-blur) !important;
+}
+
+.hb-modal-shell {
+    border-radius: var(--hb-modal-radius) !important;
+    border: var(--hb-modal-border) !important;
+    background: var(--hb-modal-bg) !important;
+    backdrop-filter: var(--hb-modal-panel-blur) !important;
+    -webkit-backdrop-filter: var(--hb-modal-panel-blur) !important;
+    box-shadow: var(--hb-modal-shadow) !important;
+}
+
+.hb-modal-shell[data-state="open"] {
+    animation: var(--hb-modal-enter-anim);
+}
+
+.hb-modal-shell::before {
+    content: "";
+    position: absolute;
+    left: 14%;
+    right: 14%;
+    top: -1px;
+    height: 1.5px;
+    border-radius: 999px;
+    background: var(--hb-modal-rim-line);
+    opacity: var(--hb-modal-rim-opacity);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.hb-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 24px 16px;
+    border-bottom: 1px solid var(--hb-modal-divider);
+    background: var(--hb-modal-header-bg);
+}
+
+.hb-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 24px;
+    border-top: 1px solid var(--hb-modal-divider);
+    background: var(--hb-modal-footer-bg);
+}
+
+.hb-modal-close {
+    border-radius: var(--hb-modal-close-radius) !important;
+    background: var(--hb-modal-close-bg) !important;
+    border: 1px solid var(--hb-modal-close-border) !important;
+    color: var(--hb-modal-close-color) !important;
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.hb-modal-close:hover {
+    background: var(--hb-modal-close-hover-bg) !important;
+    border-color: var(--hb-modal-close-hover-border) !important;
+    color: var(--hb-modal-close-hover-color) !important;
+}
+
+/* ==========================================================================
+   4. 统一治理全站 AntD Modal（AppModal / AdminModal / 系统公告 / 反馈 / 确认框等）
+      豁免 3 类特殊无框全屏/灯箱弹层：
+      - .workspace-wallet-fullscreen（100vw × 100vh 全屏充值剧场）
+      - .canvas-image-preview-modal（透明无框原图灯箱）
+      - .is-fullscreen（全屏剧本编辑器）
+   ========================================================================== */
+.ant-modal-root:not(.workspace-wallet-fullscreen) .ant-modal-mask {
+    background: var(--hb-modal-backdrop) !important;
+    backdrop-filter: var(--hb-modal-backdrop-blur) !important;
+    -webkit-backdrop-filter: var(--hb-modal-backdrop-blur) !important;
+}
+
+.ant-modal-root:not(.workspace-wallet-fullscreen):not(.canvas-image-preview-modal) .ant-modal:not(.canvas-image-preview-modal):not(.is-fullscreen) :is(.ant-modal-container, .ant-modal-content) {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--hb-modal-radius) !important;
+    border: var(--hb-modal-border) !important;
+    background: var(--hb-modal-bg) !important;
+    backdrop-filter: var(--hb-modal-panel-blur) !important;
+    -webkit-backdrop-filter: var(--hb-modal-panel-blur) !important;
+    box-shadow: var(--hb-modal-shadow) !important;
+    animation: hb-ant-modal-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ant-modal-root:not(.workspace-wallet-fullscreen):not(.canvas-image-preview-modal) .ant-modal:not(.canvas-image-preview-modal):not(.is-fullscreen) :is(.ant-modal-container, .ant-modal-content)::before {
+    content: "";
+    position: absolute;
+    left: 14%;
+    right: 14%;
+    top: 0;
+    height: 1.5px;
+    border-radius: 999px;
+    background: var(--hb-modal-rim-line);
+    opacity: var(--hb-modal-rim-opacity);
+    pointer-events: none;
+    z-index: 3;
+}
+
+.ant-modal-root:not(.workspace-wallet-fullscreen):not(.canvas-image-preview-modal) .ant-modal:not(.canvas-image-preview-modal):not(.is-fullscreen) .ant-modal-header {
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--hb-modal-divider) !important;
+    background: var(--hb-modal-header-bg) !important;
+}
+
+.ant-modal-root:not(.workspace-wallet-fullscreen):not(.canvas-image-preview-modal) .ant-modal:not(.canvas-image-preview-modal):not(.is-fullscreen) .ant-modal-body {
+    background: transparent !important;
+}
+
+.ant-modal-root:not(.workspace-wallet-fullscreen):not(.canvas-image-preview-modal) .ant-modal:not(.canvas-image-preview-modal):not(.is-fullscreen) .ant-modal-footer {
+    border-top: 1px solid var(--hb-modal-divider) !important;
+    background: var(--hb-modal-footer-bg) !important;
+}
+
+.ant-modal-root:not(.workspace-wallet-fullscreen):not(.canvas-image-preview-modal) .ant-modal:not(.canvas-image-preview-modal):not(.is-fullscreen) .ant-modal-close {
+    top: 14px !important;
+    inset-inline-end: 16px !important;
+    width: 32px !important;
+    height: 32px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: var(--hb-modal-close-radius) !important;
+    background: var(--hb-modal-close-bg) !important;
+    border: 1px solid var(--hb-modal-close-border) !important;
+    color: var(--hb-modal-close-color) !important;
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease;
+}
+
+.ant-modal-root:not(.workspace-wallet-fullscreen):not(.canvas-image-preview-modal) .ant-modal:not(.canvas-image-preview-modal):not(.is-fullscreen) .ant-modal-close:hover {
+    background: var(--hb-modal-close-hover-bg) !important;
+    border-color: var(--hb-modal-close-hover-border) !important;
+    color: var(--hb-modal-close-hover-color) !important;
+}
+
+/* ==========================================================================
+   5. 后台「全局弹窗风格」4 套微缩视觉预览卡样式
+   ========================================================================== */
+.hb-modal-thumb-stage {
+    position: relative;
+    display: flex;
+    height: 112px;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 10px;
+    padding: 12px;
+    background: radial-gradient(65% 55% at 50% 18%, rgba(56, 189, 248, 0.1), transparent 65%), radial-gradient(50% 45% at 15% 85%, rgba(168, 85, 247, 0.08), transparent 60%), #07080c;
+}
+
+.hb-modal-thumb-shell {
+    position: relative;
+    width: 100%;
+    max-width: 170px;
+    overflow: hidden;
+}
+
+.hb-modal-thumb-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 9px;
+}
+
+.hb-modal-thumb-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.hb-modal-thumb-title {
+    height: 6px;
+    width: 44px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    margin-right: auto;
+}
+
+.hb-modal-thumb-close {
+    display: inline-flex;
+    width: 15px;
+    height: 15px;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.hb-modal-thumb-body {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 9px;
+}
+
+.hb-modal-thumb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 7px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.hb-modal-thumb-row.is-active {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.hb-modal-thumb-bar {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.6);
+}
+
+/* 方案 D 微缩卡：冰青流光画布 */
+.hb-modal-thumb-stage[data-preview-style="nebula"] .hb-modal-thumb-shell {
+    border-radius: 12px;
+    background: linear-gradient(180deg, #161c28 0%, #10151f 100%);
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    box-shadow:
+        inset 0 1px 0 rgba(186, 230, 253, 0.28),
+        0 10px 26px -6px rgba(0, 0, 0, 0.9),
+        0 0 22px -6px rgba(56, 189, 248, 0.34);
+}
+.hb-modal-thumb-stage[data-preview-style="nebula"] .hb-modal-thumb-shell::before {
+    content: "";
+    position: absolute;
+    left: 14%;
+    right: 14%;
+    top: 0;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85), rgba(224, 242, 254, 1), rgba(56, 189, 248, 0.85), transparent);
+}
+.hb-modal-thumb-stage[data-preview-style="nebula"] .hb-modal-thumb-header {
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.1) 0%, transparent 100%);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+}
+.hb-modal-thumb-stage[data-preview-style="nebula"] .hb-modal-thumb-close {
+    border-radius: 5px;
+    background: rgba(148, 163, 184, 0.12);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+}
+.hb-modal-thumb-stage[data-preview-style="nebula"] .hb-modal-thumb-row.is-active {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.42);
+}
+
+/* 方案 A 微缩卡：极光轻雾玻璃 */
+.hb-modal-thumb-stage[data-preview-style="frost"] .hb-modal-thumb-shell {
+    border-radius: 13px;
+    background: linear-gradient(168deg, rgba(44, 50, 66, 0.9) 0%, rgba(24, 28, 38, 0.92) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        0 12px 26px -6px rgba(0, 0, 0, 0.85);
+}
+.hb-modal-thumb-stage[data-preview-style="frost"] .hb-modal-thumb-header {
+    background: rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.hb-modal-thumb-stage[data-preview-style="frost"] .hb-modal-thumb-close {
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* 方案 B 微缩卡：曜石精工双环 */
+.hb-modal-thumb-stage[data-preview-style="obsidian"] .hb-modal-thumb-shell {
+    border-radius: 10px;
+    background: linear-gradient(180deg, #1d2028 0%, #14161c 100%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 0 0 1px rgba(0, 0, 0, 0.85),
+        0 0 0 4px rgba(255, 255, 255, 0.055),
+        0 0 0 5px rgba(255, 255, 255, 0.09),
+        0 12px 24px -6px rgba(0, 0, 0, 0.92);
+}
+.hb-modal-thumb-stage[data-preview-style="obsidian"] .hb-modal-thumb-header {
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+.hb-modal-thumb-stage[data-preview-style="obsidian"] .hb-modal-thumb-close {
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* 方案 C 微缩卡：静谧浮雕画室 */
+.hb-modal-thumb-stage[data-preview-style="velvet"] .hb-modal-thumb-shell {
+    border-radius: 14px;
+    background: #232732;
+    border: 1px solid rgba(235, 240, 255, 0.14);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 12px 28px -6px rgba(0, 0, 0, 0.84);
+}
+.hb-modal-thumb-stage[data-preview-style="velvet"] .hb-modal-thumb-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.hb-modal-thumb-stage[data-preview-style="velvet"] .hb-modal-thumb-close {
+    border-radius: 6px;
+    background: #2f3442;
+}
+.hb-modal-thumb-stage[data-preview-style="velvet"] .hb-modal-thumb-row {
+    background: #171a23;
+    border-color: rgba(255, 255, 255, 0.05);
+}
+.hb-modal-thumb-stage[data-preview-style="velvet"] .hb-modal-thumb-row.is-active {
+    background: #2c313f;
+    border-color: rgba(255, 255, 255, 0.14);
+}

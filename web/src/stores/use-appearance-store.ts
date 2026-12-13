@@ -5,6 +5,7 @@ import { DEFAULT_UPDATE_ANNOUNCEMENT, normalizeUpdateAnnouncement } from "@/lib/
 import type { PublicAppearance } from "@/services/api/appearance";
 import { composeDocumentTitle } from "@/lib/document-title";
 import { applySkinTheme, DEFAULT_CLASSIC_SKIN, normalizeSkinDefinition } from "@/lib/skin-themes";
+import { applyModalStyle, DEFAULT_MODAL_STYLE, normalizeModalStyle } from "@/lib/modal-styles";
 import { applyThemeBrandVariables, applyThemePackCanvas } from "@/themes/apply";
 import { useDocumentTitleStore } from "@/stores/use-document-title-store";
 
@@ -24,6 +25,7 @@ export const DEFAULT_PUBLIC_APPEARANCE: PublicAppearance = {
     authVideoAutoplay: true,
     skinId: "classic",
     activeSkin: DEFAULT_CLASSIC_SKIN,
+    modalStyle: DEFAULT_MODAL_STYLE,
     seoTitle: "画布APP",
     seoDescription: "画布APP，面向 AI 影视与短剧创作的工作台。",
     seoKeywords: "",
@@ -104,6 +106,7 @@ export function normalizePublicAppearance(value?: Partial<PublicAppearance> | nu
         authVideoAutoplay: value?.authVideoAutoplay !== false,
         skinId: normalizeSkinDefinition(value?.activeSkin).id,
         activeSkin: normalizeSkinDefinition(value?.activeSkin),
+        modalStyle: normalizeModalStyle(value?.modalStyle),
         seoTitle,
         seoDescription,
         seoKeywords,
@@ -132,6 +135,7 @@ export function commitPublicAppearance(value?: Partial<PublicAppearance> | null)
     applyThemeBrandVariables(appearance.brandName);
     useAppearanceStore.getState().setAppearance(appearance);
     applySkinTheme(appearance.activeSkin, typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light");
+    applyModalStyle(appearance.modalStyle);
     applyAppearanceMetadata(appearance);
     return appearance;
 }

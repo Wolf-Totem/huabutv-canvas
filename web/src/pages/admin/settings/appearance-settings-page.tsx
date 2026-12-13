@@ -1,13 +1,15 @@
-import { commitPublicAppearance, DEFAULT_PUBLIC_APPEARANCE } from "@/stores/use-appearance-store";
+import { commitPublicAppearance, DEFAULT_PUBLIC_APPEARANCE, useAppearanceStore } from "@/stores/use-appearance-store";
 import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import { deleteAdminResources } from "@/services/api/admin-storage";
 import { AdminStatusBadge, SettingsSectionCard } from "@/pages/admin/components/admin-ui";
 import { AdminPageFrame } from "@/pages/admin/components/admin-shell";
-import { Palette, RefreshCw, Undo2, RotateCcw, Save, Sun, Moon, MonitorPlay, Globe2, Search, Copyright, Type, ShieldCheck } from "lucide-react";
+import { Palette, RefreshCw, Undo2, RotateCcw, Save, Sun, Moon, MonitorPlay, Globe2, Search, Copyright, Type, ShieldCheck, Layers2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/pages/admin/ui/controls";
 import { WelcomeSetting } from "@/pages/admin/settings/components/welcome-setting";
 import { SkinThemeEditor } from "@/pages/admin/settings/components/skin-theme-editor";
+import { ModalStyleSelector } from "@/pages/admin/settings/components/modal-style-selector";
+import { applyModalStyle, DEFAULT_MODAL_STYLE, modalStyleOption, normalizeModalStyle, type ModalStyleId } from "@/lib/modal-styles";
 import { CanvasAppearanceEditor } from "./components/canvas-appearance-editor";
 import { UpdateAnnouncementEditor } from "./components/update-announcement-editor";
 import { DEFAULT_UPDATE_ANNOUNCEMENT, normalizeUpdateAnnouncement, validateUpdateAnnouncement, type UpdateAnnouncement } from "@/lib/update-announcement";
@@ -174,6 +176,7 @@ export default function AppearanceSettingsPage() {
     const [logoFrameEnabled, setLogoFrameEnabled] = useState(true);
     const [skinId, setSkinId] = useState("classic");
     const [skinThemes, setSkinThemes] = useState<SkinDefinition[]>([DEFAULT_CLASSIC_SKIN]);
+    const [modalStyle, setModalStyle] = useState<ModalStyleId>(DEFAULT_MODAL_STYLE);
     const [seoTitle, setSeoTitle] = useState("");
     const [seoDescription, setSeoDescription] = useState("");
     const [seoKeywords, setSeoKeywords] = useState("");
@@ -209,6 +212,7 @@ export default function AppearanceSettingsPage() {
             logoFrameEnabled !== setting?.logoFrameEnabled ||
             skinId !== setting?.skinId ||
             JSON.stringify(skinThemes) !== JSON.stringify(setting?.skinThemes) ||
+            modalStyle !== normalizeModalStyle(setting?.modalStyle) ||
             normalizeSingleLine(seoTitle) !== setting?.seoTitle ||
             normalizeDraftCopy(seoDescription) !== setting?.seoDescription ||
             normalizeSingleLine(seoKeywords) !== setting?.seoKeywords ||
@@ -223,7 +227,8 @@ export default function AppearanceSettingsPage() {
     const applySetting = useCallback((value: AdminAppearance) => {
         const themes = value.skinThemes.length ? value.skinThemes.map((theme) => normalizeSkinDefinition(theme)) : [cloneSkinDefinition(DEFAULT_CLASSIC_SKIN)];
         const selectedID = themes.some((theme) => theme.id === value.skinId) ? value.skinId : "classic";
-        setSetting({ ...value, skinThemes: themes, skinId: selectedID });
+        const resolvedModalStyle = normalizeModalStyle(value.modalStyle);
+        setSetting({ ...value, skinThemes: themes, skinId: selectedID, modalStyle: resolvedModalStyle });
         setBrandName(value.brandName);
         setCanvas(value.canvas || DEFAULT_CANVAS_APPEARANCE);
         setUpdates(normalizeUpdateAnnouncement(value.updates));
@@ -234,6 +239,7 @@ export default function AppearanceSettingsPage() {
         setLogoFrameEnabled(value.logoFrameEnabled);
         setSkinThemes(themes);
         setSkinId(selectedID);
+        setModalStyle(resolvedModalStyle);
         setSeoTitle(value.seoTitle);
         setSeoDescription(value.seoDescription);
         setSeoKeywords(value.seoKeywords);
@@ -273,6 +279,7 @@ export default function AppearanceSettingsPage() {
         void load(true);
         return () => {
             requestVersionRef.current += 1;
+            applyModalStyle(useAppearanceStore.getState().appearance.modalStyle, document, false);
         };
     }, [load]);
 
@@ -346,6 +353,9 @@ export default function AppearanceSettingsPage() {
         setLogoFrameEnabled(setting.logoFrameEnabled);
         setSkinId(setting.skinId);
         setSkinThemes(setting.skinThemes.map((theme) => cloneSkinDefinition(theme)));
+        const savedModalStyle = normalizeModalStyle(setting.modalStyle);
+        setModalStyle(savedModalStyle);
+        applyModalStyle(savedModalStyle, document, false);
         setSeoTitle(setting.seoTitle);
         setSeoDescription(setting.seoDescription);
         setSeoKeywords(setting.seoKeywords);
@@ -514,6 +524,7 @@ export default function AppearanceSettingsPage() {
                 authVideoAutoplay,
                 skinId,
                 skinThemes,
+                modalStyle,
                 seoTitle: nextSeoTitle,
                 seoDescription: nextSeoDescription,
                 seoKeywords: nextSeoKeywords,
@@ -909,26 +920,46 @@ export default function AppearanceSettingsPage() {
                             },
                             {
                                 key: "skins",
-                                label: "皮肤主题",
+                                label: "皮肤与弹窗",
                                 children: (
-                                    <SettingsSectionCard
-                                        className="admin-appearance-section"
-                                        icon={<Type className="size-4" aria-hidden="true" />}
-                                        title="皮肤主题"
-                                        description="经典黑白采用黑白底色与紫蓝渐变主按钮；复制后可调整浅色、深色、按钮填充及控件参数，所有修改统一保存。"
-                                        status={<AdminStatusBadge label={selectedSkin.name} tone="info" />}
-                                    >
-                                        <SkinThemeEditor
-                                            themes={skinThemes}
-                                            selectedID={skinId}
-                                            disabled={saving || refreshing || restoring}
-                                            onSelect={setSkinId}
-                                            onCreate={() => duplicateSkin("classic")}
-                                            onDuplicate={duplicateSkin}
-                                            onDelete={deleteSkin}
-                                            onChange={changeSkin}
-                                        />
-                                    </SettingsSectionCard>
+                                    <div className="space-y-4">
+                                        <SettingsSectionCard
+                                            className="admin-appearance-section"
+                                            icon={<Layers2 className="size-4" aria-hidden="true" />}
+                                            title="全局弹窗风格"
+                                            description="统一全站所有弹窗的外壳材质、清晰边界与顺滑开合动效；支持 4 套高阶风格随时切换，默认采用方案 D（冰青流光画布）。"
+                                            status={<AdminStatusBadge label={`方案 ${modalStyleOption(modalStyle).code} · ${modalStyleOption(modalStyle).name}`} tone="info" />}
+                                        >
+                                            <div className="admin-appearance-section-form">
+                                                <ModalStyleSelector
+                                                    value={modalStyle}
+                                                    disabled={saving || refreshing || restoring}
+                                                    onChange={(next) => {
+                                                        setModalStyle(next);
+                                                        applyModalStyle(next, document, false);
+                                                    }}
+                                                />
+                                            </div>
+                                        </SettingsSectionCard>
+                                        <SettingsSectionCard
+                                            className="admin-appearance-section"
+                                            icon={<Type className="size-4" aria-hidden="true" />}
+                                            title="皮肤主题"
+                                            description="经典黑白采用黑白底色与紫蓝渐变主按钮；复制后可调整浅色、深色、按钮填充及控件参数，所有修改统一保存。"
+                                            status={<AdminStatusBadge label={selectedSkin.name} tone="info" />}
+                                        >
+                                            <SkinThemeEditor
+                                                themes={skinThemes}
+                                                selectedID={skinId}
+                                                disabled={saving || refreshing || restoring}
+                                                onSelect={setSkinId}
+                                                onCreate={() => duplicateSkin("classic")}
+                                                onDuplicate={duplicateSkin}
+                                                onDelete={deleteSkin}
+                                                onChange={changeSkin}
+                                            />
+                                        </SettingsSectionCard>
+                                    </div>
                                 ),
                             },
                             { key: "canvas", label: "画布配置", children: <CanvasAppearanceEditor value={canvas} onChange={setCanvas} disabled={saving || refreshing || restoring || canvasUploading} onUploading={setCanvasUploading} /> },

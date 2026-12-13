@@ -43,14 +43,15 @@ const (
 )
 
 const (
-	defaultAppearanceBrandName = "画布APP"
-	defaultAppearanceBrandSlug = "huabu-app"
-	defaultAppearanceSkinID    = "classic"
-	defaultAppearanceLogoURL   = "/logo.svg"
-	defaultAppearanceVideoURL  = "https://boss-shjd.biliapi.net/updream/aniforge/video/video_bbcb00bd-650d-4249-9346-5cd21fd2484c_m1hc-u0-1pu13x-3v1s.mp4"
-	defaultAppearancePosterURL = "https://i0.hdslb.com/bfs/aitool/aniforge/image/02933f26-5f1b-49ff-a811-b7f95ee5e5b8_m1hc-u0-sau.jpg"
-	defaultAppearanceHeroTitle = "让一个故事，\n从文字走向银幕。"
-	defaultRedeemPurchaseURL   = "" // 默认不配置购买链接，前端为空时不展示入口
+	defaultAppearanceBrandName  = "画布APP"
+	defaultAppearanceBrandSlug  = "huabu-app"
+	defaultAppearanceSkinID     = "classic"
+	defaultAppearanceModalStyle = "nebula"
+	defaultAppearanceLogoURL    = "/logo.svg"
+	defaultAppearanceVideoURL   = "https://boss-shjd.biliapi.net/updream/aniforge/video/video_bbcb00bd-650d-4249-9346-5cd21fd2484c_m1hc-u0-1pu13x-3v1s.mp4"
+	defaultAppearancePosterURL  = "https://i0.hdslb.com/bfs/aitool/aniforge/image/02933f26-5f1b-49ff-a811-b7f95ee5e5b8_m1hc-u0-sau.jpg"
+	defaultAppearanceHeroTitle  = "让一个故事，\n从文字走向银幕。"
+	defaultRedeemPurchaseURL    = "" // 默认不配置购买链接，前端为空时不展示入口
 )
 
 type AppearanceSetting struct {
@@ -69,6 +70,7 @@ type AppearanceSetting struct {
 	AuthVideoAutoplay         bool                  `json:"authVideoAutoplay"`
 	SkinID                    string                `json:"skinId"`
 	SkinThemes                []AppearanceSkinTheme `json:"skinThemes"`
+	ModalStyle                string                `json:"modalStyle,omitempty"`
 	SEOTitle                  string                `json:"seoTitle"`
 	SEODescription            string                `json:"seoDescription"`
 	SEOKeywords               string                `json:"seoKeywords"`
@@ -94,6 +96,7 @@ type PublicAppearanceSetting struct {
 	AuthVideoAutoplay         bool                `json:"authVideoAutoplay"`
 	SkinID                    string              `json:"skinId"`
 	ActiveSkin                AppearanceSkinTheme `json:"activeSkin"`
+	ModalStyle                string              `json:"modalStyle"`
 	SEOTitle                  string              `json:"seoTitle"`
 	SEODescription            string              `json:"seoDescription"`
 	SEOKeywords               string              `json:"seoKeywords"`
@@ -130,6 +133,7 @@ func defaultAppearanceSetting() AppearanceSetting {
 		LogoFrameEnabled:  true,
 		SkinID:            defaultAppearanceSkinID,
 		SkinThemes:        defaultAppearanceSkinThemes(),
+		ModalStyle:        defaultAppearanceModalStyle,
 		RedeemPurchaseURL: defaultRedeemPurchaseURL,
 	}
 }
@@ -216,6 +220,10 @@ func (s *Service) UpdateAppearance(actor *model.User, value AppearanceSetting) (
 		value.SkinThemes = defaultAppearanceSkinThemes()
 	}
 	value.SkinThemes = normalizeAppearanceSkinThemes(value.SkinThemes)
+	value.ModalStyle = strings.ToLower(strings.TrimSpace(value.ModalStyle))
+	if value.ModalStyle == "" {
+		value.ModalStyle = defaultAppearanceModalStyle
+	}
 	value.SEOTitle = normalizeAppearanceSingleLine(value.SEOTitle)
 	value.SEODescription = normalizeAppearanceCopy(value.SEODescription)
 	value.SEOKeywords = normalizeAppearanceSingleLine(value.SEOKeywords)
@@ -478,6 +486,7 @@ func (s *Service) readAppearance() (*model.SystemSetting, AppearanceSetting, err
 	if storedSchemaVersion < appearanceThemePackLibraryVersion {
 		value.SkinThemes = appendMissingAppearanceThemePackSkins(value.SkinThemes)
 	}
+	value.ModalStyle = normalizeAppearanceModalStyle(value.ModalStyle)
 	value.SEOTitle = normalizeAppearanceSingleLine(value.SEOTitle)
 	value.SEODescription = normalizeAppearanceCopy(value.SEODescription)
 	value.SEOKeywords = normalizeAppearanceSingleLine(value.SEOKeywords)
@@ -547,6 +556,9 @@ func validateAppearanceSetting(value AppearanceSetting) error {
 	if err := validateAppearanceSkinThemes(value.SkinThemes, value.SkinID); err != nil {
 		return err
 	}
+	if !validAppearanceModalStyle(value.ModalStyle) {
+		return BadAuthRequest("全局弹窗风格无效，请选择冰青流光、极光轻雾、曜石双环或静谧画室")
+	}
 	for _, field := range []struct {
 		value string
 		label string
@@ -588,6 +600,24 @@ func normalizeAppearanceCopy(value string) string {
 
 func normalizeAppearanceSingleLine(value string) string {
 	return strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(value, "\r\n", " "), "\r", " "))
+}
+
+func validAppearanceModalStyle(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "", "nebula", "frost", "obsidian", "velvet":
+		return true
+	default:
+		return false
+	}
+}
+
+func normalizeAppearanceModalStyle(value string) string {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "nebula", "frost", "obsidian", "velvet":
+		return strings.ToLower(strings.TrimSpace(value))
+	default:
+		return defaultAppearanceModalStyle
+	}
 }
 
 func validAppearanceBrandSlug(value string) bool {
@@ -751,6 +781,7 @@ func publicAppearanceSetting(setting *model.SystemSetting, value AppearanceSetti
 		AuthVideoAutoplay:   value.AuthVideoAutoplay,
 		SkinID:              value.SkinID,
 		ActiveSkin:          activeAppearanceSkin(value.SkinThemes, value.SkinID),
+		ModalStyle:          normalizeAppearanceModalStyle(value.ModalStyle),
 		SEOTitle:            effectiveAppearanceSEOTitle(value),
 		SEODescription:      effectiveAppearanceSEODescription(value),
 		SEOKeywords:         value.SEOKeywords,
