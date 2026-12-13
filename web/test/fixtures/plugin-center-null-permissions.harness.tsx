@@ -196,8 +196,8 @@ test("插件中心按协议上游筛选，缺省协议归入中转", async () =>
         ["官方", "Kling Video", "自定义视频请求协议"],
         ["中转", "自定义视频请求协议", "Kling Video"],
     ]) {
-        await act(async () => filter.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
-        const option = [...document.querySelectorAll<HTMLElement>(".ant-select-item-option")].find((item) => item.textContent?.trim() === label);
+        await act(async () => filter.click());
+        const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((item) => item.textContent?.trim() === label);
         expect(option).toBeDefined();
         await act(async () => option!.click());
         expect(host.querySelector(`button[aria-label="查看${visible}文档"]`)?.textContent).toContain(label);
