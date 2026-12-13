@@ -4,7 +4,6 @@ import { ShadcnButton } from "@/components/ui/shadcn";
 
 import { WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState, WorkspaceState } from "@/components/layout/workspace-state";
-import { refreshFeatureAvailability } from "@/lib/user-session";
 import { useUserStore } from "@/stores/use-user-store";
 
 type FeatureKey = "shortDramaEnabled" | "taskCenterEnabled" | "creditsEnabled" | "teamsEnabled" | "frontendModelsEnabled" | "pluginCenterEnabled" | "imageWorkbenchEnabled" | "videoWorkbenchEnabled";
@@ -30,7 +29,8 @@ export function RequireFeature({ feature, children }: { feature: FeatureKey; chi
     useEffect(() => {
         let cancelled = false;
         setError("");
-        refreshFeatureAvailability()
+        import("@/lib/user-session")
+            .then(({ refreshFeatureAvailability }) => refreshFeatureAvailability())
             .catch((reason) => {
                 if (!cancelled) setError(reason instanceof Error ? reason.message : "读取功能开放状态失败");
             })

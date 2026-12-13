@@ -4,7 +4,6 @@ import { deleteRemoteAssets, deleteRemoteCanvasProject, applyRemoteCanvasOperati
 import type { CanvasOperation, CanvasOperationsRequest } from "@/services/api/user-data";
 import { ApiError } from "@/services/api/request";
 import { canvasContentHash, sameCanvasContent } from "@/lib/canvas/canvas-content";
-import { rebaseCanvasLocalEdits } from "@/lib/canvas/canvas-sync-rebase";
 import { fenceRejectedTaskTimestampMutation, repairLegacyTaskIdFence } from "@/lib/canvas/canvas-task-mutation";
 import { getActiveUserScope } from "@/lib/user-scope";
 import { localForageStorageForScope } from "@/lib/localforage-storage";
@@ -247,9 +246,23 @@ async function persistConfirmedCanvasBaselines() {
     await localForageStorageForScope(getActiveUserScope()).setItem(confirmedCanvasBaselineKey, JSON.stringify([...acknowledgedProjects.values()]));
 }
 
-function rebaseCanvas(baseline: CanvasProject | undefined, remote: CanvasProject, local: CanvasProject) {
+type RebaseCanvasLocalEditsFn = typeof import("@/lib/canvas/canvas-sync-rebase").rebaseCanvasLocalEdits;
+let cachedRebaseCanvasLocalEdits: RebaseCanvasLocalEditsFn | null = null;
+let loadingRebaseCanvasLocalEdits: Promise<RebaseCanvasLocalEditsFn> | null = null;
+
+async function loadRebaseCanvasLocalEdits(): Promise<RebaseCanvasLocalEditsFn> {
+    if (cachedRebaseCanvasLocalEdits) return cachedRebaseCanvasLocalEdits;
+    loadingRebaseCanvasLocalEdits ??= import("@/lib/canvas/canvas-sync-rebase").then((module) => {
+        cachedRebaseCanvasLocalEdits = module.rebaseCanvasLocalEdits;
+        return module.rebaseCanvasLocalEdits;
+    });
+    return loadingRebaseCanvasLocalEdits;
+}
+
+async function rebaseCanvas(baseline: CanvasProject | undefined, remote: CanvasProject, local: CanvasProject) {
     if (sameCanvasContent(local, remote)) return { ...remote, viewport: local.viewport };
     if (!baseline) throw new Error("缺少可信的画布同步基线，已保留本地草稿并暂停提交");
+    const rebaseCanvasLocalEdits = await loadRebaseCanvasLocalEdits();
     return rebaseCanvasLocalEdits(baseline, remote, local);
 }
 
@@ -362,6 +375,7 @@ export async function loadCanvasProjectForEditing(id: string, options: { onLoad?
             const baseline = acknowledgedProjects.get(id) ?? pendingCanvasMutations.get(id)?.baseline;
             let merged: CanvasProject;
             try {
+                const rebaseCanvasLocalEdits = await loadRebaseCanvasLocalEdits();
                 if (!baseline) {
                     if (incrementalSession && !verifiedProjects.has(id)) {
                         const storage = localForageStorageForScope(scope);
@@ -465,6 +479,8 @@ export async function refreshCanvasAfterAgent(id: string, source: "sync" | "agen
             }
             try {
                 if (!baseline || (cachedDirty && !baselineClean)) throw new Error("缺少画布合并基线");
+                const rebaseCanvasLocalEdits = await loadRebaseCanvasLocalEdits();
+                if (epoch !== sessionEpoch) throw new Error("账号已切换");
                 projected = rebaseCanvasLocalEdits(baseline, project, current);
             } catch (error) {
                 await preserveAgentConflict(current);
@@ -1459,6 +1475,8 @@ async function reconcileCanvasLocalEdits(id: string, rejected?: PendingCanvasMut
     await loadReferencedAssets(collectCanvasLoadAssetIds(remote));
     const hash = await canvasContentHash(remote);
     ensureSession();
+    const rebaseCanvasLocalEdits = await loadRebaseCanvasLocalEdits();
+    ensureSession();
     const local = useCanvasStore.getState().openProject(id);
     if (!local) throw new Error("画布已关闭");
     const baseline = rejected?.baseline ?? acknowledgedProjects.get(id);
@@ -1727,6 +1745,8 @@ async function saveRemoteUserDataBatch(uploaded: Map<string, string>, options: {
                 // The replacement journal commits before the projected cache.
                 // A reload in that gap still has the pre-merge draft. Reapply
                 // its staged projection once, preserving later local input.
+                const rebaseCanvasLocalEdits = await loadRebaseCanvasLocalEdits();
+                requireCurrentSession();
                 const projected = rebaseCanvasLocalEdits(staged.rebaseSource, staged.localPrepared, current);
                 for (const listener of agentCanvasListeners) listener(projected, current, "sync");
                 useCanvasStore.setState((state) => ({ projects: state.projects.map((item) => (item.id === source.id ? projected : item)) }));
@@ -1813,7 +1833,8 @@ async function saveRemoteUserDataBatch(uploaded: Map<string, string>, options: {
             if (sameCanvasContent(latest, preparedForMutation)) {
                 projected = acknowledged;
             } else {
-                projected = { ...rebaseCanvas(preparedForMutation, acknowledged, latest), remoteContentHash: remoteHash };
+                projected = { ...(await rebaseCanvas(preparedForMutation, acknowledged, latest)), remoteContentHash: remoteHash };
+                requireCurrentSession();
             }
             if (!sameCanvasContent(latest, projected)) {
                 for (const listener of agentCanvasListeners) listener(projected, latest, "sync");
