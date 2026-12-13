@@ -79,10 +79,17 @@ ShadcnTooltipContent.displayName = "ShadcnTooltipContent";
 
 export function ShadcnSimpleTooltip({ title, side = "top", delayDuration = 240, children }: { title?: React.ReactNode; side?: "top" | "right" | "bottom" | "left"; delayDuration?: number; children: React.ReactElement }) {
     if (!title) return children;
+    const safeDirect = typeof children.type === "string" || (children.type as { displayName?: string } | null)?.displayName === "ShadcnButton" || (children.type as { displayName?: string } | null)?.displayName === "IconButton";
     return (
         <TooltipPrimitive.Provider delayDuration={delayDuration}>
             <TooltipPrimitive.Root>
-                <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+                {safeDirect ? (
+                    <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+                ) : (
+                    <TooltipPrimitive.Trigger asChild>
+                        <span className="inline-flex">{children}</span>
+                    </TooltipPrimitive.Trigger>
+                )}
                 <ShadcnTooltipContent side={side}>{title}</ShadcnTooltipContent>
             </TooltipPrimitive.Root>
         </TooltipPrimitive.Provider>

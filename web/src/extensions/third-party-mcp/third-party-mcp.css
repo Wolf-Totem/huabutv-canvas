@@ -451,11 +451,150 @@
 
 .huabu-mcp-tutorial-head {
     display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.huabu-mcp-tutorial-title-row {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 10px;
+}
+
+.huabu-mcp-tutorial-guide-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--jm-accent, #38bdf8) 14%, var(--jm-surface-elevated));
+    border: 1px solid color-mix(in srgb, var(--jm-accent, #38bdf8) 38%, transparent);
+    color: var(--user-ink);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.huabu-mcp-tutorial-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+@media (max-width: 1024px) {
+    .huabu-mcp-tutorial-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .huabu-mcp-tutorial-nav {
+        grid-template-columns: 1fr;
+    }
+}
+
+.huabu-mcp-tutorial-tab {
+    appearance: none;
+    position: relative;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 13px 15px;
+    border-radius: 14px;
+    border: 1px solid var(--jm-border-strong, var(--jm-border));
+    background: var(--jm-surface-elevated);
+    color: var(--user-ink);
+    cursor: pointer;
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease,
+        transform 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.huabu-mcp-tutorial-tab:hover {
+    border-color: color-mix(in srgb, var(--jm-accent, #38bdf8) 55%, var(--jm-border));
+    background: color-mix(in srgb, var(--jm-accent, #38bdf8) 8%, var(--jm-surface-elevated));
+    transform: translateY(-1px);
+}
+
+.huabu-mcp-tutorial-tab.is-active {
+    border-color: color-mix(in srgb, var(--jm-accent, #38bdf8) 78%, #ffffff 10%);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--jm-accent, #38bdf8) 20%, var(--jm-surface-elevated)), color-mix(in srgb, var(--jm-accent-2, #60a5fa) 10%, var(--jm-surface-elevated)));
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--jm-accent, #38bdf8) 32%, transparent),
+        0 10px 24px -14px color-mix(in srgb, var(--jm-accent, #38bdf8) 55%, transparent);
+}
+
+.huabu-mcp-tutorial-tab-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.huabu-mcp-tutorial-tab-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--user-ink) 8%, transparent);
+    color: var(--user-ink-muted);
+    flex-shrink: 0;
+    transition:
+        background-color 160ms ease,
+        color 160ms ease;
+}
+
+.huabu-mcp-tutorial-tab.is-active .huabu-mcp-tutorial-tab-icon {
+    background: var(--jm-btn-primary-bg);
+    color: var(--jm-btn-primary-fg);
+}
+
+.huabu-mcp-tutorial-tab-step {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--user-ink-soft);
+}
+
+.huabu-mcp-tutorial-tab.is-active .huabu-mcp-tutorial-tab-step {
+    color: var(--user-ink);
+}
+
+.huabu-mcp-tutorial-tab-pill {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--jm-btn-primary-bg);
+    color: var(--jm-btn-primary-fg);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.huabu-mcp-tutorial-tab-title {
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--user-ink);
+}
+
+.huabu-mcp-tutorial-tab-desc {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--user-ink-muted);
+}
+
+.huabu-mcp-tutorial-tab.is-active .huabu-mcp-tutorial-tab-desc {
+    color: color-mix(in srgb, var(--user-ink) 82%, transparent);
 }
 
 .huabu-mcp-steps-grid {

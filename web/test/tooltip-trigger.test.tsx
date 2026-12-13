@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { forwardRef, useImperativeHandle } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Plus } from "lucide-react";
 
@@ -27,4 +28,17 @@ test("tooltip preserves explicit tab order and disabled controls", () => {
     );
     expect(disabled).toMatch(/<button[^>]*disabled/);
     expect(disabled).not.toContain('tabindex="0"');
+});
+
+test("tooltip wraps imperative-handle third-party controls in a DOM span to prevent React #185 ref loops", () => {
+    const ImperativeInput = forwardRef<{ focus: () => void }, { label: string }>(function ImperativeInput({ label }, ref) {
+        useImperativeHandle(ref, () => ({ focus: () => {} }));
+        return <input aria-label={label} defaultValue="1" />;
+    });
+    const markup = renderToStaticMarkup(
+        <Tooltip title="文本生成份数">
+            <ImperativeInput label="份数" />
+        </Tooltip>,
+    );
+    expect(markup).toMatch(/<span class="inline-flex"[^>]*><input aria-label="份数"/);
 });

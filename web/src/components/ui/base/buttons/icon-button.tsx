@@ -62,3 +62,4 @@ export function IconButton({ variant, size, icon: Icon, loading = false, active 
         </button>
     );
 }
+IconButton.displayName = "IconButton";

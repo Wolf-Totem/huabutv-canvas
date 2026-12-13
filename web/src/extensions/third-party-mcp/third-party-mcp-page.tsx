@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowRight, BookOpen, Check, Clapperboard, Copy, Image as ImageIcon, KeyRound, Layers, Pencil, Plug, RefreshCw, ShieldCheck, Sparkles, Trash2, Zap } from "lucide-react";
+import { Activity, ArrowRight, BookOpen, Check, Clapperboard, Copy, HelpCircle, Image as ImageIcon, KeyRound, Layers, ListChecks, Pencil, Plug, RefreshCw, ShieldCheck, Sparkles, Trash2, Wrench, Zap } from "lucide-react";
 
 import { WorkspacePage } from "@/components/layout/workspace-page";
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
@@ -496,22 +496,64 @@ export default function ThirdPartyMcpPage() {
                 {activeTab === "guide" ? (
                     <section className="huabu-mcp-card huabu-mcp-tab-panel" role="tabpanel" aria-label="教程与工具速查">
                         <div className="huabu-mcp-tutorial-head">
-                            <div>
-                                <h2 className="huabu-mcp-section-title">新手使用教程与工具速查</h2>
-                                <p className="huabu-mcp-step-hint">3 分钟跑通外部 AI 接入，生图、生视频、读写资产库和短剧制作都能直接通过对话完成。</p>
+                            <div className="huabu-mcp-tutorial-title-row">
+                                <div>
+                                    <h2 className="huabu-mcp-section-title">新手使用教程与工具速查</h2>
+                                    <p className="huabu-mcp-step-hint">3 分钟跑通外部 AI 接入，生图、生视频、读写资产库和短剧制作都能直接通过对话完成。</p>
+                                </div>
+                                <span className="huabu-mcp-tutorial-guide-badge">共 4 个内容板块 · 点击下方卡片切换</span>
                             </div>
-                            <SegmentedControl<TutorialSubTab>
-                                size="sm"
-                                ariaLabel="教程分页"
-                                value={tutorialTab}
-                                onChange={setTutorialTab}
-                                options={[
-                                    { value: "steps", label: "4 步上手" },
-                                    { value: "tools", label: `${MCP_TOOL_DIRECTORY.length} 个工具` },
-                                    { value: "prompts", label: "示例与能力" },
-                                    { value: "faq", label: "常见问题" },
-                                ]}
-                            />
+
+                            <div className="huabu-mcp-tutorial-nav" role="tablist" aria-label="教程分页">
+                                {(
+                                    [
+                                        {
+                                            value: "steps" as const,
+                                            step: "01",
+                                            label: "4 步上手",
+                                            subtitle: "新手照着走，3 分钟完成接入",
+                                            icon: ListChecks,
+                                        },
+                                        {
+                                            value: "tools" as const,
+                                            step: "02",
+                                            label: `${MCP_TOOL_DIRECTORY.length} 个工具`,
+                                            subtitle: "生图、生视频、资产与短剧全清单",
+                                            icon: Wrench,
+                                        },
+                                        {
+                                            value: "prompts" as const,
+                                            step: "03",
+                                            label: "示例与能力",
+                                            subtitle: "复制现成话术发给 AI 直接试跑",
+                                            icon: Sparkles,
+                                        },
+                                        {
+                                            value: "faq" as const,
+                                            step: "04",
+                                            label: "常见问题",
+                                            subtitle: "连接排障、权限与防烧钱说明",
+                                            icon: HelpCircle,
+                                        },
+                                    ] as const
+                                ).map((item) => {
+                                    const Icon = item.icon;
+                                    const active = tutorialTab === item.value;
+                                    return (
+                                        <button key={item.value} type="button" role="tab" aria-selected={active} className={`huabu-mcp-tutorial-tab ${active ? "is-active" : ""}`} onClick={() => setTutorialTab(item.value)}>
+                                            <div className="huabu-mcp-tutorial-tab-top">
+                                                <span className="huabu-mcp-tutorial-tab-icon" aria-hidden="true">
+                                                    <Icon className="size-4" />
+                                                </span>
+                                                <span className="huabu-mcp-tutorial-tab-step">{item.step}</span>
+                                                {active ? <span className="huabu-mcp-tutorial-tab-pill">当前查看</span> : null}
+                                            </div>
+                                            <div className="huabu-mcp-tutorial-tab-title">{item.label}</div>
+                                            <div className="huabu-mcp-tutorial-tab-desc">{item.subtitle}</div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         </div>
 
                         {tutorialTab === "steps" ? (

@@ -17,7 +17,9 @@ if (typeof window !== "undefined" && "happyDOM" in window) {
  *
  * - API 兼容 8 向 placement（top / topLeft / topRight / bottom / bottomLeft / bottomRight / left / right），title 为空时不渲染浮层。
  * - 样式消费语义 token：bg-surface-strong + text-foreground + border-border hairline。
- * - 启用的原生/自定义交互控件直接作为唯一聚焦目标（保留显式 tabIndex，未指定时补齐 tabIndex={0}）；禁用/纯展示内容用无焦点 span 承接悬停。
+ * - 仅对确定把 ref 透传给真实 DOM 节点的原生交互控件或白名单按钮使用 `asChild` 直接透传；
+ *   对第三方复合控件（如 AntD InputNumber/Select 等使用 useImperativeHandle 返回新对象的组件）统一用真实 DOM span 承接，
+ *   从根源杜绝 React 19 + Radix composeRefs 触发无限 setState 循环（React error #185）。
  */
 
 export type TooltipPlacement = "top" | "topLeft" | "topRight" | "bottom" | "bottomLeft" | "bottomRight" | "left" | "right";
@@ -38,6 +40,18 @@ const PLACEMENT_MAP: Record<TooltipPlacement, RadixPlacement> = {
     right: { side: "right", align: "center" },
 };
 
+const NATIVE_FOCUSABLE_TAGS = new Set(["button", "a", "input", "select", "textarea", "summary"]);
+const SAFE_DIRECT_TRIGGER_DISPLAY_NAMES = new Set(["IconButton", "ShadcnButton"]);
+
+function canAttachDomRefDirectly(child: React.ReactElement<{ disabled?: boolean; loading?: boolean; tabIndex?: number }>): boolean {
+    if (child.type === Fragment || child.props.disabled || child.props.loading) return false;
+    if (typeof child.type === "string") {
+        return NATIVE_FOCUSABLE_TAGS.has(child.type) || child.props.tabIndex !== undefined;
+    }
+    const displayName = (child.type as { displayName?: string } | null)?.displayName;
+    return typeof displayName === "string" && SAFE_DIRECT_TRIGGER_DISPLAY_NAMES.has(displayName);
+}
+
 export interface TooltipProps {
     title?: ReactNode;
     placement?: TooltipPlacement;
@@ -50,14 +64,13 @@ export interface TooltipProps {
 export function Tooltip({ title, placement = "top", delay = 500, className, children }: TooltipProps) {
     if (!title) return <>{children}</>;
     const child = isValidElement<{ disabled?: boolean; loading?: boolean; tabIndex?: number }>(children) ? children : null;
-    const directTrigger =
-        child && child.type !== Fragment && !child.props.disabled && !child.props.loading && (typeof child.type !== "string" || ["button", "a", "input", "select", "textarea", "summary"].includes(child.type) || child.props.tabIndex !== undefined);
+    const directTrigger = child ? canAttachDomRefDirectly(child) : false;
     const position = PLACEMENT_MAP[placement];
 
     return (
         <TooltipPrimitive.Provider delayDuration={delay} skipDelayDuration={300}>
             <TooltipPrimitive.Root>
-                {directTrigger ? (
+                {directTrigger && child ? (
                     <TooltipPrimitive.Trigger asChild tabIndex={child.props.tabIndex ?? 0}>
                         {child}
                     </TooltipPrimitive.Trigger>
