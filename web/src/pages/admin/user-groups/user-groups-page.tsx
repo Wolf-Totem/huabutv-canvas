@@ -40,7 +40,7 @@ export default function UserGroupsPage() {
         void load();
     }, [load]);
 
-    const channelNames = useMemo(() => new Map(references.channels.map((channel) => [channel.id, channel.name])), [references.channels]);
+    const channelNames = useMemo(() => new Map((references.channels ?? []).map((channel) => [channel.id, channel.name])), [references.channels]);
 
     const remove = useCallback(
         async (group: UserGroup) => {
@@ -107,31 +107,36 @@ export default function UserGroupsPage() {
                 key: "channels",
                 title: "可用渠道",
                 width: 200,
-                render: (_, group) =>
-                    group.allChannels ? (
+                render: (_, group) => {
+                    const channelIds = group.channelIds ?? [];
+                    return group.allChannels ? (
                         <AdminFieldTag>全部系统渠道</AdminFieldTag>
-                    ) : group.channelIds.length ? (
-                        <span className="text-xs" title={group.channelIds.map((id) => channelNames.get(id) || id).join("、")}>
-                            {group.channelIds
+                    ) : channelIds.length ? (
+                        <span className="text-xs" title={channelIds.map((id) => channelNames.get(id) || id).join("、")}>
+                            {channelIds
                                 .slice(0, 2)
                                 .map((id) => channelNames.get(id) || id)
                                 .join("、")}
-                            {group.channelIds.length > 2 ? ` 等 ${group.channelIds.length} 个` : ""}
+                            {channelIds.length > 2 ? ` 等 ${channelIds.length} 个` : ""}
                         </span>
                     ) : (
                         <AdminStatusBadge label="未绑定渠道" tone="warning" />
-                    ),
+                    );
+                },
             },
             {
                 key: "overrides",
                 title: "模型倍率",
                 width: 100,
                 align: "center",
-                render: (_, group) => (
-                    <span className="tabular-nums" title={group.modelOverrides.map((item) => item.modelKey).join("\n")}>
-                        {group.modelOverrides.length ? `${group.modelOverrides.length} 项` : "—"}
-                    </span>
-                ),
+                render: (_, group) => {
+                    const overrides = group.modelOverrides ?? [];
+                    return (
+                        <span className="tabular-nums" title={overrides.map((item) => item.modelKey).join("\n")}>
+                            {overrides.length ? `${overrides.length} 项` : "—"}
+                        </span>
+                    );
+                },
             },
             {
                 key: "actions",

@@ -1,7 +1,7 @@
-import { Button, Spin } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Mic, Square, X } from "lucide-react";
+import { LoaderCircle, Mic, Square, X } from "lucide-react";
 
+import { ShadcnButton } from "@/components/ui/shadcn";
 import { useSpeechRecognition } from "@/hooks/use-speech-recognition";
 import { canvasThemes } from "@/lib/canvas-theme";
 import { useActiveTheme } from "@/stores/canvas/use-canvas-theme-store";
@@ -81,11 +81,15 @@ export function VoiceRecordingInline({ onTranscribed, onCancel }: VoiceRecording
                     <span className="min-w-0 flex-1 truncate text-xs" role="alert" style={{ color: "var(--status-error)" }}>
                         {displayError}
                     </span>
-                    {supported ? <Button type="text" size="small" icon={<Mic className="size-3.5" />} aria-label="重试语音识别" onClick={retry} /> : null}
+                    {supported ? (
+                        <ShadcnButton variant="ghost" size="icon" className="h-7 w-7" aria-label="重试语音识别" onClick={retry}>
+                            <Mic className="size-3.5" />
+                        </ShadcnButton>
+                    ) : null}
                 </>
             ) : transcribing ? (
                 <span role="status" className="flex items-center gap-2 text-xs">
-                    <Spin size="small" />
+                    <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
                     正在整理语音…
                 </span>
             ) : (
@@ -95,10 +99,14 @@ export function VoiceRecordingInline({ onTranscribed, onCancel }: VoiceRecording
                     <span className="font-mono text-xs tabular-nums">
                         {Math.floor(duration / 60)}:{String(duration % 60).padStart(2, "0")}
                     </span>
-                    <Button type="text" size="small" icon={<Square className="size-3.5" />} aria-label="停止并转写" disabled={!listening} onClick={() => void finish()} />
+                    <ShadcnButton variant="ghost" size="icon" className="h-7 w-7" aria-label="停止并转写" disabled={!listening} onClick={() => void finish()}>
+                        <Square className="size-3.5" />
+                    </ShadcnButton>
                 </>
             )}
-            <Button type="text" size="small" icon={<X className="size-3.5" />} aria-label="取消语音输入" onClick={close} />
+            <ShadcnButton variant="ghost" size="icon" className="h-7 w-7" aria-label="取消语音输入" onClick={close}>
+                <X className="size-3.5" />
+            </ShadcnButton>
         </div>
     );
 }

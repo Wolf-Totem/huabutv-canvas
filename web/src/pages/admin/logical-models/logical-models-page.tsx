@@ -422,7 +422,7 @@ export default function LogicalModelsPage() {
                                         className="mb-4"
                                         type="warning"
                                         showIcon
-                                        message={editingModel.configurationError ? "当前供应线路无法覆盖全部创作端能力" : "当前供应线路暂不可结算"}
+                                        title={editingModel.configurationError ? "当前供应线路无法覆盖全部创作端能力" : "当前供应线路暂不可结算"}
                                         description={editingModel.configurationError || editingModel.availabilityError}
                                     />
                                 ) : null}

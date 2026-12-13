@@ -55,8 +55,8 @@ export default function AdminFeedbacksPage() {
                 page,
                 limit,
             });
-            setList(res.list);
-            setTotal(res.total);
+            setList(Array.isArray(res?.list) ? res.list : []);
+            setTotal(Number.isFinite(res?.total) ? res.total : 0);
         } catch (error) {
             message.error(error instanceof Error ? error.message : "获取反馈列表失败");
         } finally {

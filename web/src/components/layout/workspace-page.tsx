@@ -137,15 +137,18 @@ export function PaginationBar({
 }) {
     const { t } = useTranslation();
     const [jump, setJump] = useState("");
+    const safeTotal = Number.isFinite(total) && total > 0 ? total : 0;
+    const safePageSize = Number.isFinite(pageSize) && pageSize > 0 ? pageSize : 20;
+    const safeCurrent = Number.isFinite(current) && current > 0 ? current : 1;
     const item = itemLabel ?? t("account.layout.pagination.item");
-    if (!alwaysShow && total <= pageSize && current === 1) return null;
-    const pages = Math.max(1, Math.ceil(total / pageSize));
-    const start = total === 0 ? 0 : (current - 1) * pageSize + 1;
-    const end = total === 0 ? 0 : Math.min(total, current * pageSize);
-    const items = pageItems(current, pages);
+    if (!alwaysShow && safeTotal <= safePageSize && safeCurrent === 1) return null;
+    const pages = Math.max(1, Math.ceil(safeTotal / safePageSize));
+    const start = safeTotal === 0 ? 0 : (safeCurrent - 1) * safePageSize + 1;
+    const end = safeTotal === 0 ? 0 : Math.min(safeTotal, safeCurrent * safePageSize);
+    const items = pageItems(safeCurrent, pages);
     const go = (page: number) => {
         const next = Math.min(pages, Math.max(1, page));
-        if (next !== current) onChange(next, pageSize);
+        if (next !== safeCurrent) onChange(next, safePageSize);
     };
     const submitJump = () => {
         const page = Number.parseInt(jump, 10);
@@ -155,10 +158,10 @@ export function PaginationBar({
     return (
         <nav className={cn("app-pagination-bar", className)} aria-label={t("account.layout.pagination.label")}>
             <span className="app-pagination-total" aria-live="polite" aria-atomic="true">
-                {total === 0 ? (
+                {safeTotal === 0 ? (
                     <Trans i18nKey="account.layout.pagination.totalEmpty" values={{ item }} components={{ b: <b /> }} />
                 ) : (
-                    <Trans i18nKey="account.layout.pagination.totalRange" values={{ start, end, total: total.toLocaleString(currentLocale()), item }} components={{ b: <b /> }} />
+                    <Trans i18nKey="account.layout.pagination.totalRange" values={{ start, end, total: safeTotal.toLocaleString(currentLocale()), item }} components={{ b: <b /> }} />
                 )}
             </span>
             <div className="app-pagination-controls">

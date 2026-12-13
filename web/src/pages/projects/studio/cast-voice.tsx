@@ -291,8 +291,8 @@ export function CastBatchVoiceDialog({ projectId, casts, restyle, onClose, onCha
             title="批量生成角色音色"
             onCancel={running ? undefined : onClose}
             closable={!running}
-            maskClosable={!running}
-            destroyOnClose
+            mask={{ closable: !running }}
+            destroyOnHidden
             footer={
                 running
                     ? null

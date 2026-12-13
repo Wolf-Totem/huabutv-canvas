@@ -2541,6 +2541,7 @@
 }
 
 /* Changelog Modal Styles */
+.app-changelog-modal,
 .app-changelog-modal .ant-modal-container {
     display: flex;
     flex-direction: column;
@@ -2554,6 +2555,7 @@
     max-height: min(84vh, 780px);
 }
 
+.app-changelog-modal-header,
 .app-changelog-modal .ant-modal-header {
     margin-bottom: 0;
     padding: 20px 24px 16px;

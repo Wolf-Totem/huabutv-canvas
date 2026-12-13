@@ -570,7 +570,7 @@ export function CanvasPromptOptimizerDrawer({ open, children, prompt, generation
                     <div className="canvas-prompt-optimizer-message-meta">
                         <span>提示词助手</span>
                         {result.modelProfile ? (
-                            <Tag color="blue" bordered={false}>
+                            <Tag color="blue" variant="filled">
                                 已按 {result.modelProfile.label} 适配
                             </Tag>
                         ) : null}

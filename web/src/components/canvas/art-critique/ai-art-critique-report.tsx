@@ -209,7 +209,7 @@ export function IssueDetailView({
                 <div className="flex items-center gap-2 text-sm font-semibold">
                     <span className="size-2 rounded-full" style={{ background: severityColor }} aria-hidden="true" />
                     <span>{t("canvasA.artCritique.issueDetail")}</span>
-                    <Tag bordered={false} className="ml-auto text-[var(--fs-label)]" style={{ color: severityColor }}>
+                    <Tag variant="filled" className="ml-auto text-[var(--fs-label)]" style={{ color: severityColor }}>
                         {artCritiqueSeverityLabel(issue.severity)}
                     </Tag>
                 </div>

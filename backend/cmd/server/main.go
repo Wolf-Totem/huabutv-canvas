@@ -78,8 +78,11 @@ func run(ctx context.Context) error {
 	svc := service.New(repo, dataDir)
 	service.SetDefaultOutboundUserAgentResolver(svc.OutboundUserAgent)
 	defer service.SetDefaultOutboundUserAgentResolver(nil)
-	if updaterToken := strings.TrimSpace(os.Getenv("CANVAS_UPDATER_TOKEN")); updaterToken != "" {
-		svc.ConfigureUpdateManager(updaterclient.New(env("CANVAS_UPDATER_SOCKET", "/run/open-ai-canvas-updater/updater.sock"), updaterToken))
+	enableHostUpdater, _ := envBool("CANVAS_ENABLE_HOST_UPDATER", false)
+	if enableHostUpdater {
+		if updaterToken := strings.TrimSpace(os.Getenv("CANVAS_UPDATER_TOKEN")); updaterToken != "" {
+			svc.ConfigureUpdateManager(updaterclient.New(env("CANVAS_UPDATER_SOCKET", "/run/open-ai-canvas-updater/updater.sock"), updaterToken))
+		}
 	}
 	defer svc.Close()
 	if err := svc.ValidateRuntime(); err != nil {

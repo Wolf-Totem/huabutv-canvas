@@ -368,18 +368,22 @@ function mergePlugins(remote: BackendPlugin[]): AdminPluginItem[] {
             },
         });
     }
-    for (const plugin of remote) byId.set(plugin.manifest.id, plugin);
+    for (const plugin of remote) {
+        if (plugin?.manifest?.id) byId.set(plugin.manifest.id, plugin);
+    }
     return [...byId.values()].sort((left, right) => managementOrder(left.management) - managementOrder(right.management) || left.manifest.name.localeCompare(right.manifest.name, "zh-CN"));
 }
 
-function managementOrder(value: PluginManagement) {
+function managementOrder(value?: PluginManagement) {
+    if (!value) return 3;
     if (value.kind === "application") return 0;
     if (value.kind === "payment") return 1;
     if (value.origin === "official") return 2;
     return 3;
 }
 
-function managementLabel(value: PluginManagement) {
+function managementLabel(value?: PluginManagement) {
+    if (!value) return "系统协议";
     if (value.origin === "uploaded") return "自定义插件";
     if (value.kind === "application") return "官方应用";
     return value.kind === "payment" ? "系统支付协议" : "系统协议";

@@ -170,9 +170,11 @@ test("admin navigation keeps one sidebar entry per page inside collapsible group
     expect(compacted).toContain('className="admin-nav-group-toggle" aria-expanded={expanded}');
     // 不再用页头页签合并页面：页签入口不易发现，切换时还会触发懒加载白屏。
     expect(compacted).not.toContain("admin-page-tabs");
-    for (const path of ["/admin/logs", "/admin/login-logs", "/admin/users", "/admin/user-groups", "/admin/agent-lessons", "/admin/settings/system-update"]) {
+    for (const path of ["/admin/logs", "/admin/login-logs", "/admin/users", "/admin/user-groups", "/admin/agent-lessons"]) {
         expect(compacted).toContain(`path: "${path}"`);
     }
+    expect(compacted).not.toContain('path: "/admin/settings/system-update"');
+    expect(router).toContain('{ path: "settings/system-update", element: <Navigate to="/admin/settings/runtime-policy" replace /> }');
     // 后台页面保持按路由懒加载，进入后台时不预取全部页面代码。
     expect(compacted).not.toContain("preloadAdminPages();");
     expect(router).toContain('const LogsPage = lazyAdminPage(() => import("@/pages/admin/logs/logs-page"));');

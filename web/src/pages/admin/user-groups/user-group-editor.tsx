@@ -36,7 +36,7 @@ export function UserGroupEditor({ open, group, onClose, onSaved }: { open: boole
 
     const channelOptions = useMemo(
         () =>
-            references.channels.map((channel) => ({
+            (references.channels ?? []).map((channel) => ({
                 value: channel.id,
                 label: `${channel.name}${channel.enabled ? "" : "（已停用）"}`,
             })),
@@ -47,9 +47,9 @@ export function UserGroupEditor({ open, group, onClose, onSaved }: { open: boole
     const modelOptions = useMemo(() => {
         const selected = new Set(channelIds || []);
         const keys = new Set<string>();
-        for (const channel of references.channels) {
+        for (const channel of references.channels ?? []) {
             if (!allChannels && !selected.has(channel.id)) continue;
-            channel.models.forEach((key) => keys.add(key));
+            (channel.models ?? []).forEach((key) => keys.add(key));
         }
         return [...keys].sort().map((key) => ({ value: key, label: key }));
     }, [allChannels, channelIds, references.channels]);

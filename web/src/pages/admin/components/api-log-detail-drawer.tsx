@@ -253,7 +253,7 @@ function LogDetail({ log, providerRequestId, videoURL, resultText, querying, onP
                                     </Button>
                                 )}
                             </div>
-                            {resultText ? <Alert className="api-log-recovery-result" type={resultText.includes("失败") || resultText.includes("错误") || resultText.includes("请") ? "error" : "success"} showIcon message={resultText} /> : null}
+                            {resultText ? <Alert className="api-log-recovery-result" type={resultText.includes("失败") || resultText.includes("错误") || resultText.includes("请") ? "error" : "success"} showIcon title={resultText} /> : null}
                         </div>
                     </section>
                 ) : null}
@@ -291,9 +291,7 @@ function LogDetail({ log, providerRequestId, videoURL, resultText, querying, onP
                                     转存并回写
                                 </Button>
                             </div>
-                            {resultText ? (
-                                <Alert className="api-log-recovery-result" type={resultText.includes("失败") || resultText.includes("错误") ? "error" : resultText.includes("生成中") ? "warning" : "success"} showIcon message={resultText} />
-                            ) : null}
+                            {resultText ? <Alert className="api-log-recovery-result" type={resultText.includes("失败") || resultText.includes("错误") ? "error" : resultText.includes("生成中") ? "warning" : "success"} showIcon title={resultText} /> : null}
                         </div>
                     </section>
                 ) : null}

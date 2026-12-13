@@ -2289,6 +2289,7 @@ function CanvasViewportPage() {
                             setConnections,
                             setRunningNodeId,
                             setDialogNodeId,
+                            notify: message,
                         });
                     }}
                 />

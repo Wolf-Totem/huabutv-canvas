@@ -78,7 +78,7 @@ export function MembershipCardsPanel({ products, loading, defaultCurrency, reloa
             setBusy(false);
         }
     }
-    if (status.error || groups.error) return <Alert type="error" message={(status.error || groups.error)?.message} />;
+    if (status.error || groups.error) return <Alert type="error" title={(status.error || groups.error)?.message} />;
     if (!status.data || !groups.data) return <Spin />;
     return (
         <div aria-busy={loading}>

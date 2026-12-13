@@ -6,17 +6,15 @@ export type AppDrawerProps = DrawerProps & {
     flush?: boolean;
 };
 
-export function AppDrawer({ flush = false, destroyOnHidden = true, styles, className, rootClassName, ...props }: AppDrawerProps) {
+export function AppDrawer({ flush = false, destroyOnHidden = true, width, size, styles, className, rootClassName, ...props }: AppDrawerProps) {
     const mergeResolvedStyles = (resolved: unknown) => {
         const base = resolved && typeof resolved === "object" ? (resolved as Record<string, unknown>) : {};
         if (!flush) return base;
         const body = base.body && typeof base.body === "object" ? (base.body as CSSProperties) : {};
         return { ...base, body: { ...body, padding: 0 } };
     };
-    const mergedStyles =
-        typeof styles === "function"
-            ? (info: { props: DrawerProps }) => mergeResolvedStyles(styles(info))
-            : mergeResolvedStyles(styles);
+    const mergedStyles = typeof styles === "function" ? (info: { props: DrawerProps }) => mergeResolvedStyles(styles(info)) : mergeResolvedStyles(styles);
+    const resolvedSize = size ?? width;
 
-    return <Drawer destroyOnHidden={destroyOnHidden} className={className} rootClassName={rootClassName} {...props} styles={mergedStyles as DrawerProps["styles"]} />;
+    return <Drawer destroyOnHidden={destroyOnHidden} size={resolvedSize} className={className} rootClassName={rootClassName} {...props} styles={mergedStyles as DrawerProps["styles"]} />;
 }

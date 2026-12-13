@@ -38,7 +38,6 @@ import {
     PersonStanding,
     PlugZap,
     RadioTower,
-    RefreshCw,
     Rows3,
     Settings2,
     Shapes,
@@ -174,7 +173,6 @@ const adminNavigation: AdminNavigationGroup[] = [
             { path: "/admin/settings/email", keywords: "邮件 SMTP 发信 邮箱 系统设置", label: "邮件服务", shortLabel: "邮件", icon: <Mail className="size-4" /> },
             { path: "/admin/settings/runtime-policy", keywords: "资源 策略 并发 限流 配额 worker 系统设置", label: "资源与策略", shortLabel: "策略", icon: <Settings2 className="size-4" /> },
             { path: "/admin/settings/third-party", keywords: "第三方 参数 配置 密钥 LibTV 系统设置", label: "第三方参数配置", shortLabel: "三方", icon: <KeyRound className="size-4" /> },
-            { path: "/admin/settings/system-update", keywords: "系统 更新 升级 版本 部署 系统设置", label: "系统更新", shortLabel: "更新", icon: <RefreshCw className="size-4" /> },
         ],
     },
 ];

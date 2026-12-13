@@ -15,7 +15,7 @@ const PAGE_SIZE = 20;
 export default function AdminReferralPage() {
     const { message } = App.useApp();
     const queryClient = useQueryClient();
-    const setting = useQuery({ queryKey: ["admin", "referral", "setting"], queryFn: async () => (await getAdminReferralSetting()).setting });
+    const setting = useQuery({ queryKey: ["admin", "referral", "setting"], queryFn: async () => (await getAdminReferralSetting()).setting ?? null });
     const [draft, setDraft] = useState<ReferralSetting | null>(null);
     const [saving, setSaving] = useState(false);
     const [page, setPage] = useState(1);

@@ -30,13 +30,14 @@ function mergeFlushStyles(resolved: unknown, flush: boolean, kind: "drawer" | "m
     };
 }
 
-export function AdminDrawer({ flush = false, detail = false, destroyOnHidden = true, styles, className, rootClassName, ...props }: AdminDrawerProps) {
+export function AdminDrawer({ flush = false, detail = false, destroyOnHidden = true, width, size, styles, className, rootClassName, ...props }: AdminDrawerProps) {
     const mergedStyles = typeof styles === "function" ? (info: { props: DrawerProps }) => mergeFlushStyles(styles(info), flush, "drawer") : mergeFlushStyles(styles, flush, "drawer");
+    const resolvedSize = size ?? (width !== undefined ? width : detail ? "var(--admin-detail-width)" : undefined);
 
     return (
         <Drawer
             destroyOnHidden={destroyOnHidden}
-            size={detail ? "var(--admin-detail-width)" : undefined}
+            size={resolvedSize}
             closable={detail ? { placement: "end" } : undefined}
             className={cn("admin-drawer-panel", className)}
             rootClassName={cn("admin-drawer", detail && "admin-record-drawer", rootClassName)}
