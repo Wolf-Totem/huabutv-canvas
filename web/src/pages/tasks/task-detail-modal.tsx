@@ -1,11 +1,10 @@
-import { App, Button } from "antd";
-import { AlertCircle, Bug, Copy, Maximize2, RefreshCw, RotateCcw, X } from "lucide-react";
+import { AlertCircle, Bug, Copy, Loader2, Maximize2, RefreshCw, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MediaPreview } from "@/components/media-preview";
-import { AppModal } from "@/components/ui/product/app-modal";
 import { RelativeTime } from "@/components/ui/product/relative-time";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, useShadcnFeedback } from "@/components/ui/shadcn";
 import { currentLocale, translate } from "@/i18n";
 import { generationErrorMessage } from "@/lib/generation-error";
 import { formatTaskKind, generationTaskShowsProgress, generationTaskStageLabel, generationTaskStatusLabel, mediaDeliverySummary } from "@/lib/generation-task-display";
@@ -35,7 +34,7 @@ type TaskDetailModalProps = {
  */
 export function TaskDetailModal({ task, loading, logs, logsLoading, actingId, canvasName, modelName, creditsEnabled, onClose, onRetry, onQueryProvider, onExportDiagnostics, onPreviewMedia }: TaskDetailModalProps) {
     const { t } = useTranslation();
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const copyText = async (value: string) => {
         try {
             await navigator.clipboard.writeText(value);
@@ -46,27 +45,30 @@ export function TaskDetailModal({ task, loading, logs, logsLoading, actingId, ca
     };
 
     return (
-        <AppModal open={Boolean(task)} onCancel={onClose} footer={null} title={null} closable={false} centered width="min(1080px, calc(100vw - 32px))" rootClassName="task-detail-modal-root" flush>
-            {task ? (
-                <TaskDetailContent
-                    key={task.id}
-                    task={task}
-                    loading={loading}
-                    logs={logs}
-                    logsLoading={logsLoading}
-                    acting={actingId === task.id}
-                    canvasName={canvasName}
-                    modelName={modelName}
-                    creditsEnabled={creditsEnabled}
-                    onClose={onClose}
-                    onRetry={() => onRetry(task)}
-                    onQueryProvider={() => onQueryProvider(task)}
-                    onExportDiagnostics={() => onExportDiagnostics(task)}
-                    onPreviewMedia={onPreviewMedia}
-                    onCopy={(value) => void copyText(value)}
-                />
-            ) : null}
-        </AppModal>
+        <ShadcnDialog open={Boolean(task)} onOpenChange={(nextOpen) => (!nextOpen ? onClose() : undefined)}>
+            <ShadcnDialogContent hideClose className="task-detail-modal-root w-[min(1080px,calc(100vw-32px))] max-w-none overflow-hidden p-0">
+                <ShadcnDialogTitle className="sr-only">{task?.prompt || t("library.tasks.row.untitled")}</ShadcnDialogTitle>
+                {task ? (
+                    <TaskDetailContent
+                        key={task.id}
+                        task={task}
+                        loading={loading}
+                        logs={logs}
+                        logsLoading={logsLoading}
+                        acting={actingId === task.id}
+                        canvasName={canvasName}
+                        modelName={modelName}
+                        creditsEnabled={creditsEnabled}
+                        onClose={onClose}
+                        onRetry={() => onRetry(task)}
+                        onQueryProvider={() => onQueryProvider(task)}
+                        onExportDiagnostics={() => onExportDiagnostics(task)}
+                        onPreviewMedia={onPreviewMedia}
+                        onCopy={(value) => void copyText(value)}
+                    />
+                ) : null}
+            </ShadcnDialogContent>
+        </ShadcnDialog>
     );
 }
 
@@ -260,25 +262,31 @@ function TaskDetailContent({
                 </button>
                 <div className="task-detail-actions">
                     {failed ? (
-                        <Button icon={<Bug className="size-4" />} onClick={onExportDiagnostics}>
+                        <ShadcnButton variant="outline" size="sm" onClick={onExportDiagnostics}>
+                            <Bug className="size-4" />
                             {t("library.tasks.detail.exportDiagnostics")}
-                        </Button>
+                        </ShadcnButton>
                     ) : null}
                     {canQueryFailedVideoProviderTask(task) ? (
-                        <Button icon={<RefreshCw className="size-4" />} loading={acting} onClick={onQueryProvider}>
+                        <ShadcnButton variant="outline" size="sm" disabled={acting} onClick={onQueryProvider}>
+                            {acting ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
                             {t("library.tasks.detail.queryProvider")}
-                        </Button>
+                        </ShadcnButton>
                     ) : null}
                     {task.canRecoverMedia ? (
-                        <Button type="primary" icon={<RefreshCw className="size-4" />} loading={acting} onClick={onRetry}>
+                        <ShadcnButton variant="primary" size="sm" disabled={acting} onClick={onRetry}>
+                            {acting ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
                             {t("library.tasks.row.retrySave")}
-                        </Button>
+                        </ShadcnButton>
                     ) : failed && !retryBlocked ? (
-                        <Button type="primary" icon={<RotateCcw className="size-4" />} loading={acting} onClick={onRetry}>
+                        <ShadcnButton variant="primary" size="sm" disabled={acting} onClick={onRetry}>
+                            {acting ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}
                             {t("library.tasks.row.retryTask")}
-                        </Button>
+                        </ShadcnButton>
                     ) : null}
-                    <Button onClick={onClose}>{t("common.close")}</Button>
+                    <ShadcnButton variant="default" size="sm" onClick={onClose}>
+                        {t("common.close")}
+                    </ShadcnButton>
                 </div>
             </footer>
         </div>

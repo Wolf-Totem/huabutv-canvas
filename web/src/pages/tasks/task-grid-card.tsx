@@ -1,7 +1,7 @@
-import { Button } from "antd";
 import { useTranslation } from "react-i18next";
 import { Tooltip } from "@/components/ui/base/tooltip";
-import { AlertCircle, RotateCcw } from "lucide-react";
+import { ShadcnButton } from "@/components/ui/shadcn";
+import { AlertCircle, Loader2, RotateCcw } from "lucide-react";
 
 import { MediaPreview } from "@/components/media-preview";
 import { generationTaskShowsProgress, generationTaskStageLabel } from "@/lib/generation-task-display";
@@ -50,14 +50,16 @@ export function TaskGridCard({ task, effectiveConfig, actingId, onOpen, onRetry 
                 {/* 审核失败的任务无法自动重试：卡片上不放按钮，原因写在标题下方，详情里也有说明。 */}
                 {failed && !retryBlocked ? (
                     <Tooltip title={task.canRecoverMedia ? t("library.tasks.row.retrySaveHint") : t("library.tasks.row.retryTask")}>
-                        <Button
-                            className="task-center-card-retry"
-                            size="small"
-                            icon={<RotateCcw className="size-3.5" />}
+                        <ShadcnButton
+                            variant="default"
+                            size="icon"
+                            className="task-center-card-retry size-7"
                             aria-label={task.canRecoverMedia ? t("library.tasks.row.retrySave") : t("library.tasks.row.retryTask")}
-                            loading={actingId === task.id}
+                            disabled={actingId === task.id}
                             onClick={onRetry}
-                        />
+                        >
+                            {actingId === task.id ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}
+                        </ShadcnButton>
                     </Tooltip>
                 ) : null}
             </div>

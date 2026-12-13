@@ -1,3 +1,4 @@
+import { canvasNodeRegistry } from "@/modules/canvas/node-registry";
 import { CanvasNodeType, type CanvasConnection, type CanvasNodeData, type Position } from "@/types/canvas";
 import { canvasNodeBounds } from "@/lib/canvas/canvas-spatial-index";
 
@@ -341,10 +342,7 @@ export function spreadCanvasNodes(nodes: CanvasNodeData[], options?: { scale?: n
 }
 
 export function canvasLayoutLane(node: CanvasNodeData): CanvasLayoutLane {
-    if (node.type === CanvasNodeType.Video) return "video";
-    if (node.type === CanvasNodeType.Audio) return "audio";
-    if (node.type === CanvasNodeType.Image || node.type === CanvasNodeType.Drawing || node.type === CanvasNodeType.Panorama || node.type === CanvasNodeType.ColorGrade) return "image";
-    return "text";
+    return canvasNodeRegistry.getLayoutLane(node.type);
 }
 
 export function alignCanvasNodes(nodes: CanvasNodeData[], mode: CanvasAlignmentMode) {

@@ -3,10 +3,9 @@ package app
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
-	"strings"
 	"time"
 
+	"huabutv/backend/internal/billing"
 	"huabutv/backend/internal/model"
 
 	"gorm.io/gorm"
@@ -14,39 +13,17 @@ import (
 
 const creditPolicySettingKey = "credit_policy"
 
-type CreditPolicy struct {
-	SignupBonusMicrocredits  int64            `json:"signupBonusMicrocredits"`
-	CheckinBonusMicrocredits int64            `json:"checkinBonusMicrocredits"`
-	DefaultMultiplierBPS     int64            `json:"defaultMultiplierBasisPoints"`
-	ModelMultiplierBPS       map[string]int64 `json:"modelMultiplierBasisPoints"`
-}
-
-type PublicCreditPolicy struct {
-	SignupBonusMicrocredits  int64 `json:"signupBonusMicrocredits"`
-	CheckinBonusMicrocredits int64 `json:"checkinBonusMicrocredits"`
-	CheckedInToday           bool  `json:"checkedInToday"`
-}
+type (
+	CreditPolicy       = billing.CreditPolicy
+	PublicCreditPolicy = billing.PublicCreditPolicy
+)
 
 func defaultCreditPolicy() CreditPolicy {
-	return CreditPolicy{SignupBonusMicrocredits: 0, CheckinBonusMicrocredits: 0, DefaultMultiplierBPS: 10_000, ModelMultiplierBPS: map[string]int64{}}
+	return billing.DefaultCreditPolicy()
 }
 
 func validateCreditPolicy(policy CreditPolicy) error {
-	if policy.SignupBonusMicrocredits < 0 || policy.CheckinBonusMicrocredits < 0 {
-		return BadAuthRequest("注册和签到奖励不能小于 0")
-	}
-	if policy.SignupBonusMicrocredits > 1_000_000*CreditScale || policy.CheckinBonusMicrocredits > 100_000*CreditScale {
-		return BadAuthRequest("积分奖励超出允许范围")
-	}
-	if policy.DefaultMultiplierBPS <= 0 || policy.DefaultMultiplierBPS > 1_000_000 {
-		return BadAuthRequest("默认模型倍率必须在 0.0001-100 之间")
-	}
-	for modelKey, multiplier := range policy.ModelMultiplierBPS {
-		if strings.TrimSpace(modelKey) == "" || multiplier <= 0 || multiplier > 1_000_000 {
-			return BadAuthRequest("模型倍率配置无效")
-		}
-	}
-	return nil
+	return billing.ValidateCreditPolicy(policy)
 }
 
 // 积分策略直接读取数据库，避免关闭赠送后其他实例继续沿用旧额度。
@@ -150,21 +127,6 @@ func (s *Service) publicCreditPolicy(userID string) (PublicCreditPolicy, error) 
 	return PublicCreditPolicy{SignupBonusMicrocredits: policy.SignupBonusMicrocredits, CheckinBonusMicrocredits: policy.CheckinBonusMicrocredits, CheckedInToday: checked}, err
 }
 
-// 单价、数量和倍率全程使用整数并向上取整，避免浮点误差造成少扣积分。
 func creditAmount(unitPrice int64, quantity int64, multiplierBPS int64) (int64, error) {
-	if unitPrice < 0 || quantity <= 0 || multiplierBPS <= 0 {
-		return 0, errors.New("积分计费参数无效")
-	}
-	if unitPrice > (1<<63-1)/quantity {
-		return 0, errors.New("积分计费金额溢出")
-	}
-	base := unitPrice * quantity
-	if base > ((1<<63-1)-9_999)/multiplierBPS {
-		return 0, errors.New("积分计费金额溢出")
-	}
-	amount := (base*multiplierBPS + 9_999) / 10_000
-	if amount < 0 {
-		return 0, fmt.Errorf("积分计费金额无效：%d", amount)
-	}
-	return amount, nil
+	return billing.CreditAmount(unitPrice, quantity, multiplierBPS)
 }

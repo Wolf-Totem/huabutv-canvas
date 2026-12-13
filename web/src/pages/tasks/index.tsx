@@ -1,10 +1,21 @@
-import { CollectionToolbar } from "@/components/layout/collection-toolbar";
 import { agentCommandRef } from "@/lib/agent-page-controls";
-import { App, Button, Form, Input } from "antd";
 import { Switch } from "@/components/ui/base/switch";
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
-import { AppModal } from "@/components/ui/product/app-modal";
-import { LayoutGrid, List, Plus } from "lucide-react";
+import {
+    ShadcnButton,
+    ShadcnDialog,
+    ShadcnDialogContent,
+    ShadcnDialogTitle,
+    ShadcnDropdownMenu,
+    ShadcnDropdownMenuContent,
+    ShadcnDropdownMenuItem,
+    ShadcnDropdownMenuTrigger,
+    ShadcnInput,
+    ShadcnLabel,
+    ShadcnTextarea,
+    useShadcnFeedback,
+} from "@/components/ui/shadcn";
+import { Check, ChevronDown, LayoutGrid, List, Loader2, Plus, RotateCcw } from "lucide-react";
 import { ListSearchInput } from "@/components/ui/base/list-search-input";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,18 +30,7 @@ import { formatTaskKind, operationOptions } from "@/lib/generation-task-display"
 import { buildVideoOperationPrompt } from "@/lib/prompts";
 import { backendProviderConfig, logicalModelIDForConfig } from "@/services/api/generation-task";
 
-import {
-    createGenerationTask,
-    listGenerationTasks,
-    listTaskLogs,
-    queryFailedVideoProviderTask,
-    queryGenerationTask,
-    retryGenerationTask,
-    recoverGenerationTaskMedia,
-    type CreateTaskInput,
-    type GenerationTask,
-    type TaskLog,
-} from "@/services/api/task-center";
+import { createGenerationTask, listGenerationTasks, listTaskLogs, queryFailedVideoProviderTask, queryGenerationTask, retryGenerationTask, recoverGenerationTaskMedia, type GenerationTask, type TaskLog } from "@/services/api/task-center";
 import { syncGenerationTaskToCanvasStore } from "@/lib/canvas/canvas-generation-task-sync";
 import { useCanvasStore } from "@/stores/canvas/use-canvas-store";
 import { resolveModelRequestConfig, useConfigStore, useEffectiveConfig } from "@/stores/use-config-store";
@@ -42,9 +42,59 @@ import { TaskGroupHeader, type TaskGroup } from "./task-group-header";
 import { TaskListRow } from "./task-list-row";
 import { formatModelName, getTaskCanvasContext, isTaskFailed, taskMediaKind } from "./task-shared";
 import { TaskStatusFilterBar, type TaskStatusFilter } from "./task-status-filter";
-import { Select } from "@/components/ui/base/select";
+import { cn } from "@/lib/utils";
 
 import "./tasks-page.css";
+
+type TaskSelectOption = { label: string; value: string };
+
+function TaskSelectDropdown({
+    value,
+    options,
+    placeholder,
+    className,
+    allowClear = false,
+    onChange,
+}: {
+    value: string;
+    options: readonly TaskSelectOption[];
+    placeholder?: string;
+    className?: string;
+    allowClear?: boolean;
+    onChange: (value: string) => void;
+}) {
+    const selected = options.find((item) => item.value === value);
+    return (
+        <ShadcnDropdownMenu>
+            <ShadcnDropdownMenuTrigger asChild>
+                <button
+                    type="button"
+                    className={cn(
+                        "inline-flex h-9 items-center justify-between gap-2 rounded-xl border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] px-3 text-xs font-medium text-[var(--user-ink)] transition hover:border-[var(--jm-border-strong)] hover:bg-[var(--jm-surface-hover)] cursor-pointer",
+                        className,
+                    )}
+                >
+                    <span className={cn("truncate", !selected && "text-[var(--user-ink-soft)]")}>{selected?.label ?? placeholder ?? ""}</span>
+                    <ChevronDown className="size-3.5 shrink-0 text-[var(--user-ink-muted)]" />
+                </button>
+            </ShadcnDropdownMenuTrigger>
+            <ShadcnDropdownMenuContent align="start" className="max-h-72 min-w-[200px] overflow-y-auto">
+                {allowClear ? (
+                    <ShadcnDropdownMenuItem onSelect={() => onChange("")}>
+                        <span className="flex-1 truncate text-[var(--user-ink-muted)]">{placeholder || "不关联画布"}</span>
+                        {!value ? <Check className="size-3.5 text-[var(--jm-accent)]" /> : null}
+                    </ShadcnDropdownMenuItem>
+                ) : null}
+                {options.map((option) => (
+                    <ShadcnDropdownMenuItem key={option.value} onSelect={() => onChange(option.value)}>
+                        <span className="flex-1 truncate">{option.label}</span>
+                        {option.value === value ? <Check className="size-3.5 shrink-0 text-[var(--jm-accent)]" /> : null}
+                    </ShadcnDropdownMenuItem>
+                ))}
+            </ShadcnDropdownMenuContent>
+        </ShadcnDropdownMenu>
+    );
+}
 
 type TaskKindFilter = "all" | "text" | "image" | "video";
 type TaskViewMode = "list" | "grid";
@@ -76,7 +126,7 @@ function taskStatusFilter(value: string | null): TaskStatusFilter {
 }
 
 export default function TasksPage() {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
@@ -85,7 +135,11 @@ export default function TasksPage() {
     const projects = useCanvasStore((state) => state.projects);
     const shortDramaEnabled = useUserStore((state) => state.features.shortDramaEnabled);
     const creditsEnabled = useUserStore((state) => state.features.creditsEnabled);
-    const [form] = Form.useForm<CreateTaskInput & { operation: string }>();
+    const [createOperation, setCreateOperation] = useState("text_to_video");
+    const [createPrompt, setCreatePrompt] = useState("");
+    const [createProjectId, setCreateProjectId] = useState("");
+    const [createModel, setCreateModel] = useState("");
+    const [createFormError, setCreateFormError] = useState("");
     const { view: viewPreferenceKey, group: groupPreferenceKey } = preferenceKeys();
     const [domainProjects, setDomainProjects] = useState<ProjectSummary[]>([]);
     const [loading, setLoading] = useState(false);
@@ -366,7 +420,21 @@ export default function TasksPage() {
     };
 
     const submitTask = async () => {
-        const values = await form.validateFields();
+        if (!createOperation.trim()) {
+            setCreateFormError(t("library.tasks.create.operationRequired"));
+            return;
+        }
+        if (!createPrompt.trim()) {
+            setCreateFormError(t("library.tasks.create.promptRequired"));
+            return;
+        }
+        setCreateFormError("");
+        const values = {
+            operation: createOperation.trim(),
+            prompt: createPrompt.trim(),
+            projectId: createProjectId.trim() || undefined,
+            model: createModel.trim() || undefined,
+        };
         setCreating(true);
         try {
             {
@@ -397,7 +465,11 @@ export default function TasksPage() {
             setStatusFilter("active");
             setPage(1);
             setCreateOpen(false);
-            form.resetFields();
+            setCreateOperation("text_to_video");
+            setCreatePrompt("");
+            setCreateProjectId("");
+            setCreateModel("");
+            setCreateFormError("");
             message.success(t("library.tasks.page.created"));
         } catch (error) {
             message.error(error instanceof Error ? error.message : t("library.tasks.page.createFailed"));
@@ -437,9 +509,10 @@ export default function TasksPage() {
                             </span>
                         }
                         actions={
-                            <Button ref={agentCommandRef("taskForm")} type="primary" icon={<Plus className="size-3.5" />} onClick={() => setCreateOpen(true)}>
+                            <ShadcnButton ref={agentCommandRef("taskForm")} variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+                                <Plus className="size-3.5" />
                                 {t("library.tasks.page.newTask")}
-                            </Button>
+                            </ShadcnButton>
                         }
                     />
                     {/* 第一行：状态切换和视图；第二行：搜索与筛选。分两行排，窄屏不会把控件挤成一团。 */}
@@ -471,52 +544,62 @@ export default function TasksPage() {
                             />
                         </div>
                     </div>
-                    <CollectionToolbar active={filtersActive} onReset={resetFilters}>
-                        <ListSearchInput
-                            id="task-search"
-                            name="taskSearch"
-                            className="app-list-search task-center-search"
-                            aria-label={t("library.tasks.page.searchPlaceholder")}
-                            value={keyword}
-                            placeholder={t("library.tasks.page.searchPlaceholder")}
-                            onValueChange={(value) => {
-                                setKeyword(value);
-                                setPage(1);
-                            }}
-                        />
-                        <Select
-                            className="task-center-filter is-wide"
-                            value={projectFilter}
-                            onChange={(value) => {
-                                setProjectFilter(value);
-                                setPage(1);
-                            }}
-                            options={[{ label: t("library.tasks.page.allCanvases"), value: "all" }, ...projectOptions]}
-                        />
-                        <Select
-                            className="task-center-filter"
-                            value={kindFilter}
-                            onChange={(value) => {
-                                setKindFilter(value as TaskKindFilter);
-                                setPage(1);
-                            }}
-                            options={[
-                                { label: t("library.tasks.page.allKinds"), value: "all" },
-                                { label: t("library.tasks.page.kindText"), value: "text" },
-                                { label: t("library.tasks.page.kindImage"), value: "image" },
-                                { label: t("library.tasks.page.kindVideo"), value: "video" },
-                            ]}
-                        />
-                        <Select
-                            className="task-center-filter is-wide"
-                            value={modelFilter}
-                            onChange={(value) => {
-                                setModelFilter(value);
-                                setPage(1);
-                            }}
-                            options={[{ label: t("library.tasks.page.allModels"), value: "all" }, ...modelOptions.map((model) => ({ label: model, value: model }))]}
-                        />
-                    </CollectionToolbar>
+                    <section className="collection-toolbar" aria-label={t("account.layout.list.searchAndFilter")}>
+                        <div className="collection-toolbar-controls">
+                            <ListSearchInput
+                                id="task-search"
+                                name="taskSearch"
+                                className="app-list-search task-center-search"
+                                aria-label={t("library.tasks.page.searchPlaceholder")}
+                                value={keyword}
+                                placeholder={t("library.tasks.page.searchPlaceholder")}
+                                onValueChange={(value) => {
+                                    setKeyword(value);
+                                    setPage(1);
+                                }}
+                            />
+                            <TaskSelectDropdown
+                                className="task-center-filter is-wide"
+                                value={projectFilter}
+                                onChange={(value) => {
+                                    setProjectFilter(value);
+                                    setPage(1);
+                                }}
+                                options={[{ label: t("library.tasks.page.allCanvases"), value: "all" }, ...projectOptions]}
+                            />
+                            <TaskSelectDropdown
+                                className="task-center-filter"
+                                value={kindFilter}
+                                onChange={(value) => {
+                                    setKindFilter(value as TaskKindFilter);
+                                    setPage(1);
+                                }}
+                                options={[
+                                    { label: t("library.tasks.page.allKinds"), value: "all" },
+                                    { label: t("library.tasks.page.kindText"), value: "text" },
+                                    { label: t("library.tasks.page.kindImage"), value: "image" },
+                                    { label: t("library.tasks.page.kindVideo"), value: "video" },
+                                ]}
+                            />
+                            <TaskSelectDropdown
+                                className="task-center-filter is-wide"
+                                value={modelFilter}
+                                onChange={(value) => {
+                                    setModelFilter(value);
+                                    setPage(1);
+                                }}
+                                options={[{ label: t("library.tasks.page.allModels"), value: "all" }, ...modelOptions.map((model) => ({ label: model, value: model }))]}
+                            />
+                        </div>
+                        <div className="collection-toolbar-actions">
+                            {filtersActive ? (
+                                <ShadcnButton variant="ghost" size="sm" onClick={resetFilters}>
+                                    <RotateCcw className="size-3.5" />
+                                    {t("account.layout.list.reset")}
+                                </ShadcnButton>
+                            ) : null}
+                        </div>
+                    </section>
                 </div>
 
                 <div className="collection-content task-center-content">
@@ -545,9 +628,10 @@ export default function TasksPage() {
                             title={taskEmptyState(statusFilter).title}
                             description={taskEmptyState(statusFilter).description}
                             action={
-                                <Button className="library-primary-action" type="primary" icon={<Plus className="size-3.5" />} onClick={() => setCreateOpen(true)}>
+                                <ShadcnButton className="library-primary-action" variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+                                    <Plus className="size-3.5" />
                                     {t("library.tasks.page.newTask")}
-                                </Button>
+                                </ShadcnButton>
                             }
                         />
                     )}
@@ -565,22 +649,61 @@ export default function TasksPage() {
                     ) : null}
                 </div>
             </WorkspacePage>
-            <AppModal className="library-modal" title={t("library.tasks.create.title")} open={createOpen} onCancel={() => setCreateOpen(false)} onOk={submitTask} confirmLoading={creating} okText={t("library.tasks.create.submit")} destroyOnHidden={false}>
-                <Form form={form} layout="vertical" initialValues={{ operation: "text_to_video" }}>
-                    <Form.Item name="operation" label={t("library.tasks.create.operation")} rules={[{ required: true, message: t("library.tasks.create.operationRequired") }]}>
-                        <Select options={operationOptions} />
-                    </Form.Item>
-                    <Form.Item name="prompt" label={t("library.tasks.create.prompt")} rules={[{ required: true, message: t("library.tasks.create.promptRequired") }]}>
-                        <Input.TextArea rows={5} placeholder={t("library.tasks.create.promptPlaceholder")} />
-                    </Form.Item>
-                    <Form.Item name="projectId" label={t("library.tasks.create.canvas")}>
-                        <Select allowClear showSearch optionFilterProp="label" options={projectOptions} placeholder={projectOptions.length ? t("library.tasks.create.canvasPlaceholder") : t("library.tasks.create.noCanvas")} />
-                    </Form.Item>
-                    <Form.Item name="model" label={t("library.tasks.create.model")}>
-                        <Input placeholder={t("library.tasks.create.modelPlaceholder")} />
-                    </Form.Item>
-                </Form>
-            </AppModal>
+            <ShadcnDialog open={createOpen} onOpenChange={setCreateOpen}>
+                <ShadcnDialogContent className="library-modal max-w-lg">
+                    <ShadcnDialogTitle className="text-base font-semibold">{t("library.tasks.create.title")}</ShadcnDialogTitle>
+                    <form
+                        className="mt-4 grid gap-4"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            void submitTask();
+                        }}
+                    >
+                        <div className="grid gap-1.5">
+                            <ShadcnLabel>{t("library.tasks.create.operation")}</ShadcnLabel>
+                            <TaskSelectDropdown className="w-full" value={createOperation} options={operationOptions} onChange={setCreateOperation} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <ShadcnLabel htmlFor="task-create-prompt">{t("library.tasks.create.prompt")}</ShadcnLabel>
+                            <ShadcnTextarea
+                                id="task-create-prompt"
+                                rows={5}
+                                value={createPrompt}
+                                placeholder={t("library.tasks.create.promptPlaceholder")}
+                                onChange={(event) => {
+                                    setCreatePrompt(event.target.value);
+                                    if (createFormError) setCreateFormError("");
+                                }}
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <ShadcnLabel>{t("library.tasks.create.canvas")}</ShadcnLabel>
+                            <TaskSelectDropdown
+                                className="w-full"
+                                allowClear
+                                value={createProjectId}
+                                options={projectOptions}
+                                placeholder={projectOptions.length ? t("library.tasks.create.canvasPlaceholder") : t("library.tasks.create.noCanvas")}
+                                onChange={setCreateProjectId}
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <ShadcnLabel htmlFor="task-create-model">{t("library.tasks.create.model")}</ShadcnLabel>
+                            <ShadcnInput id="task-create-model" value={createModel} placeholder={t("library.tasks.create.modelPlaceholder")} onChange={(event) => setCreateModel(event.target.value)} />
+                        </div>
+                        {createFormError ? <p className="text-xs text-red-400">{createFormError}</p> : null}
+                        <div className="flex items-center justify-end gap-2 pt-2">
+                            <ShadcnButton type="button" variant="outline" size="sm" onClick={() => setCreateOpen(false)}>
+                                {t("common.cancel")}
+                            </ShadcnButton>
+                            <ShadcnButton type="submit" variant="primary" size="sm" disabled={creating}>
+                                {creating ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                                {t("library.tasks.create.submit")}
+                            </ShadcnButton>
+                        </div>
+                    </form>
+                </ShadcnDialogContent>
+            </ShadcnDialog>
             <TaskDetailModal
                 task={detailTask}
                 loading={detailLoading}
@@ -596,26 +719,23 @@ export default function TasksPage() {
                 onExportDiagnostics={(task) => navigate(`/settings?section=diagnostics&taskId=${encodeURIComponent(task.id)}${task.projectId ? `&projectId=${encodeURIComponent(task.projectId)}` : ""}`)}
                 onPreviewMedia={setMediaPreview}
             />
-            <AppModal
-                title={<span className="block truncate pr-8">{mediaPreview?.title || t("library.tasks.detail.previewTitle")}</span>}
-                open={Boolean(mediaPreview)}
-                onCancel={() => setMediaPreview(null)}
-                footer={null}
-                centered
-                width="min(1040px, calc(100vw - 32px))"
-                className="library-modal task-center-preview-modal"
-            >
-                {mediaPreview ? (
-                    <MediaPreview
-                        src={mediaPreview.url}
-                        kind={mediaPreview.kind}
-                        alt={mediaPreview.title}
-                        controls={mediaPreview.kind === "video"}
-                        className="max-h-[76vh] w-full bg-black object-contain"
-                        fallbackClassName="task-center-preview-unavailable"
-                    />
-                ) : null}
-            </AppModal>
+            <ShadcnDialog open={Boolean(mediaPreview)} onOpenChange={(nextOpen) => (!nextOpen ? setMediaPreview(null) : undefined)}>
+                <ShadcnDialogContent className="library-modal task-center-preview-modal w-[min(1040px,calc(100vw-32px))] max-w-none p-5">
+                    <ShadcnDialogTitle className="block truncate pr-8 text-sm font-semibold">{mediaPreview?.title || t("library.tasks.detail.previewTitle")}</ShadcnDialogTitle>
+                    {mediaPreview ? (
+                        <div className="task-center-preview-stage mt-3 overflow-hidden rounded-2xl">
+                            <MediaPreview
+                                src={mediaPreview.url}
+                                kind={mediaPreview.kind}
+                                alt={mediaPreview.title}
+                                controls={mediaPreview.kind === "video"}
+                                className="max-h-[76vh] w-full bg-black object-contain"
+                                fallbackClassName="task-center-preview-unavailable"
+                            />
+                        </div>
+                    ) : null}
+                </ShadcnDialogContent>
+            </ShadcnDialog>
         </>
     );
 }

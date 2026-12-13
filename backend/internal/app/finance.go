@@ -13,6 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"huabutv/backend/internal/billing"
 	"huabutv/backend/internal/imagebilling"
 	"huabutv/backend/internal/kernel"
 	"huabutv/backend/internal/model"
@@ -21,7 +22,7 @@ import (
 	"gorm.io/gorm"
 )
 
-const CreditScale int64 = 1_000_000
+const CreditScale int64 = billing.CreditScale
 
 type WalletSummary struct {
 	Account model.CreditAccount       `json:"account"`

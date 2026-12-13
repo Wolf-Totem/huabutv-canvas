@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"huabutv/backend/internal/canvas/layout"
+	"huabutv/backend/internal/cloudagent"
 	"huabutv/backend/internal/model"
 	"huabutv/backend/internal/repository"
 )
@@ -58,19 +59,7 @@ type cloudAgentArrangePlan struct {
 // cloudAgentLayoutLane 把节点类型映射到整理泳道（与前端 canvasLayoutLane 的语义一致：
 // 视频 / 音频 / 图片 / 文本，其余类型归文本泳道）。第二个返回值表示该类型是否参与整理。
 func cloudAgentLayoutLane(nodeType string) (string, bool) {
-	switch nodeType {
-	case "video":
-		return "video", true
-	case "audio":
-		return "audio", true
-	case "image":
-		return "image", true
-	case "text", "markdown", "script", "batch-table":
-		return "text", true
-	default:
-		// 背板 / 文件夹是容器，插件节点也不参与几何整理。
-		return "", false
-	}
+	return cloudagent.LayoutLane(nodeType)
 }
 
 // cloudAgentLayoutNodes 把画布文档投影成排布输入。parentID 用于判断顶层节点。

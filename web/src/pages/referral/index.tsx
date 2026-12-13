@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { App, Button, Input, Skeleton } from "antd";
-import { Copy, RefreshCw } from "lucide-react";
+import { Copy, Loader2, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { Navigate } from "react-router";
 import { PageHeader, PaginationBar, WorkspacePage } from "@/components/layout/workspace-page";
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
+import { ShadcnButton, ShadcnInput, useShadcnFeedback } from "@/components/ui/shadcn";
 import { ApiError } from "@/services/api/request";
 import { formatReferralCredits, formatReferralRate, formatReferralYuan, getReferralOverview, listReferralCommissions, listReferralInvitees, referralLink } from "@/services/api/referral";
 import { useUserStore } from "@/stores/use-user-store";
@@ -14,8 +14,18 @@ type RecordTab = "invitees" | "commissions";
 
 const PAGE_SIZE = 20;
 
+function ReferralSkeleton({ rows }: { rows: number }) {
+    return (
+        <div className="grid gap-2.5 py-2" aria-busy="true" aria-label="加载中">
+            {Array.from({ length: rows }).map((_, idx) => (
+                <div key={idx} className="h-4 animate-pulse rounded-md bg-white/[0.06]" style={{ width: idx === rows - 1 ? "62%" : "100%" }} />
+            ))}
+        </div>
+    );
+}
+
 export default function ReferralPage() {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const referralAvailable = useUserStore((state) => state.referralAvailable);
     const hydrated = useUserStore((state) => state.hydrated);
     const [tab, setTab] = useState<RecordTab>("invitees");
@@ -52,19 +62,22 @@ export default function ReferralPage() {
                 title="推广中心"
                 description="分享专属链接邀请新用户注册。被邀请用户在线充值积分后，你将按比例获得积分返佣。"
                 actions={
-                    <Button icon={<RefreshCw className="size-3.5" />} loading={overview.isFetching} onClick={refresh}>
+                    <ShadcnButton variant="outline" size="sm" disabled={overview.isFetching} onClick={refresh}>
+                        {overview.isFetching ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
                         刷新
-                    </Button>
+                    </ShadcnButton>
                 }
             />
             <div className="mt-4 grid gap-4">
                 {overview.isPending ? (
-                    <Skeleton active paragraph={{ rows: 4 }} />
+                    <ReferralSkeleton rows={4} />
                 ) : overview.error ? (
                     <div className="referral-page-link-card">
                         <p>{overview.error instanceof Error ? overview.error.message : "读取推广信息失败"}</p>
                         <div>
-                            <Button onClick={() => void overview.refetch()}>重试</Button>
+                            <ShadcnButton variant="outline" size="sm" onClick={() => void overview.refetch()}>
+                                重试
+                            </ShadcnButton>
                         </div>
                     </div>
                 ) : data ? (
@@ -72,16 +85,17 @@ export default function ReferralPage() {
                         <section className="referral-page-link-card" aria-label="我的推广链接">
                             <h2>我的推广链接</h2>
                             <div className="referral-page-link-row">
-                                <Input readOnly value={link} aria-label="推广链接" onFocus={(event) => event.currentTarget.select()} />
-                                <Button type="primary" icon={<Copy className="size-3.5" />} onClick={() => void copy(link, "推广链接")}>
+                                <ShadcnInput readOnly value={link} aria-label="推广链接" onFocus={(event) => event.currentTarget.select()} />
+                                <ShadcnButton variant="default" size="sm" onClick={() => void copy(link, "推广链接")}>
+                                    <Copy className="size-3.5" />
                                     复制链接
-                                </Button>
+                                </ShadcnButton>
                             </div>
                             <p>
                                 推广码 <span className="referral-page-code font-semibold">{data.code}</span>
-                                <Button type="link" size="small" onClick={() => void copy(data.code, "推广码")}>
+                                <ShadcnButton variant="ghost" size="sm" className="ml-1 h-auto px-1.5 py-0.5 text-xs" onClick={() => void copy(data.code, "推广码")}>
                                     复制
-                                </Button>
+                                </ShadcnButton>
                                 · 当前返佣比例 {formatReferralRate(data.commissionRateBasisPoints)}，按被邀请用户每笔积分充值到账数量计算，返佣以积分发放到你的账户。
                             </p>
                         </section>
@@ -109,7 +123,7 @@ export default function ReferralPage() {
                     />
                     <div className="mt-2">
                         {records.isPending ? (
-                            <Skeleton active paragraph={{ rows: 3 }} title={false} />
+                            <ReferralSkeleton rows={3} />
                         ) : records.error ? (
                             <div className="referral-page-empty">{records.error instanceof Error ? records.error.message : "读取记录失败"}</div>
                         ) : tab === "invitees" ? (

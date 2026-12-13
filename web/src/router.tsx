@@ -197,7 +197,7 @@ const routes: RouteObject[] = [
                 path: "/toolbox/image",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="imageWorkbenchEnabled">{legacyDeferred(<ImageWorkbenchPage />)}</RequireFeature>
+                        <RequireFeature feature="imageWorkbenchEnabled">{deferred(<ImageWorkbenchPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -205,7 +205,7 @@ const routes: RouteObject[] = [
                 path: "/toolbox/video",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="videoWorkbenchEnabled">{legacyDeferred(<VideoWorkbenchPage />)}</RequireFeature>
+                        <RequireFeature feature="videoWorkbenchEnabled">{deferred(<VideoWorkbenchPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -213,7 +213,7 @@ const routes: RouteObject[] = [
                 path: "/tasks",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="taskCenterEnabled">{legacyDeferred(<TasksPage />)}</RequireFeature>
+                        <RequireFeature feature="taskCenterEnabled">{deferred(<TasksPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -268,7 +268,7 @@ const routes: RouteObject[] = [
                 element: <RequireAuth>{null}</RequireAuth>,
             },
             { path: "/settings", element: <RequireAuth>{legacyDeferred(<SettingsPage />)}</RequireAuth> },
-            { path: "/referral", element: <RequireAuth>{legacyDeferred(<ReferralPage />)}</RequireAuth> },
+            { path: "/referral", element: <RequireAuth>{deferred(<ReferralPage />)}</RequireAuth> },
             {
                 path: "/projects",
                 element: (

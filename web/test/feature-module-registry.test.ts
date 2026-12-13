@@ -26,6 +26,10 @@ describe("frontend feature module registry & lazy i18n areas", () => {
         expect(legacyIds).not.toContain("create");
         expect(legacyIds).not.toContain("assets");
         expect(legacyIds).not.toContain("third-party-mcp");
+        expect(legacyIds).not.toContain("image-workbench");
+        expect(legacyIds).not.toContain("video-workbench");
+        expect(legacyIds).not.toContain("tasks");
+        expect(legacyIds).not.toContain("referral");
         expect(legacyIds).toContain("canvas");
     });
 

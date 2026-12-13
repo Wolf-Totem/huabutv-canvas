@@ -733,7 +733,8 @@
 }
 
 /* ---- 放大预览 ---- */
-.task-center-preview-modal .ant-modal-body {
+.task-center-preview-modal .ant-modal-body,
+.task-center-preview-stage {
     display: grid;
     min-height: 240px;
     place-items: center;

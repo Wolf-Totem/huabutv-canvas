@@ -6,6 +6,8 @@ import { CanvasGestureRenderWindow } from "./canvas-gesture-render-window";
 import { CanvasNodeResizeMotionProvider } from "@/components/canvas/canvas-node-resize-motion";
 import "@/lib/plugins/builtin/ai-art-critique";
 import "@/lib/plugins/builtin/media-conversion";
+import { useCanvasClipboardActions } from "./use-canvas-clipboard-actions";
+import { useCanvasAgentBridge } from "./use-canvas-agent-bridge";
 import { useCanvasImageLayerGroups } from "./use-canvas-image-layer-groups";
 import { useCanvasImageLayerMaterials } from "./use-canvas-image-layer-materials";
 import { isCanvasNodeGenerating } from "@/lib/canvas/canvas-node-task-state";
@@ -21,10 +23,9 @@ import { canvasAssetHandoffIds } from "@/lib/canvas/canvas-asset-handoff";
 import { useEffectiveConfig } from "@/stores/use-config-store";
 import { createCanvasGenerationLiveProjectAdapter, registerCanvasGenerationLiveProject } from "@/services/canvas-generation-consumer";
 import { getActiveUserScope } from "@/lib/user-scope";
-import { getResource, getResourceAccess, resolveResourceAccessURL, resourceFileUrl, resourceIdFromStorageKey, syncResourceToArkPrivateAsset } from "@/services/api/resources";
+import { getResource, resourceFileUrl, resourceIdFromStorageKey } from "@/services/api/resources";
 import { uploadImage } from "@/services/image-storage";
 import { imageMetadata } from "@/lib/canvas/canvas-generation-task-sync";
-import copyToClipboard from "copy-to-clipboard";
 import { saveAs } from "file-saver";
 import { serializeSrtEntries } from "@/lib/timeline/srt-parser";
 import { nanoid } from "nanoid";
@@ -33,7 +34,7 @@ import { canvasThemes, type CanvasBackgroundMode } from "@/lib/canvas-theme";
 import { filterCanvasDisplayConnections, persistCanvasHideNodeConnections, readCanvasHideNodeConnections } from "@/lib/canvas/canvas-connection-visibility";
 import { summarizeCanvasContext } from "@/lib/canvas/canvas-context-summary";
 import { refreshCanvasCharacterReferenceNodes } from "@/lib/canvas/canvas-character-reference";
-import { flushAssetStorePersistence, useAssetStore, type ImageAsset } from "@/stores/use-asset-store";
+import { flushAssetStorePersistence, useAssetStore } from "@/stores/use-asset-store";
 import { flushCanvasStorePersistence, useCanvasStore } from "@/stores/canvas/use-canvas-store";
 import { ensureCanvasNodeAsset } from "@/services/project-asset-sync";
 import { useCanvasThemeStore, useCanvasThemeScope } from "@/stores/canvas/use-canvas-theme-store";
@@ -47,7 +48,6 @@ import { CanvasConfigNodePanel } from "@/components/canvas/canvas-config-node-pa
 import { CanvasActiveTaskPanel } from "@/components/canvas/canvas-active-task-panel";
 import { CanvasDramaSidebar } from "@/components/canvas/canvas-drama-sidebar";
 import { CanvasDramaAdoptModal } from "@/components/canvas/canvas-drama-adopt-modal";
-import { canvasStoryboardToDramaSource } from "@/lib/canvas/drama-canvas-projection";
 import { CanvasProjectAssetModal } from "@/components/canvas/canvas-project-asset-modal";
 import { CanvasCharacterLibraryModal } from "@/components/canvas/canvas-character-library-modal";
 import { CanvasPoseLibraryModal } from "@/components/canvas/canvas-pose-library-modal";
@@ -324,7 +324,6 @@ function CanvasViewportPage() {
     const [jimengImportOpen, setJimengImportOpen] = useState(false);
     const [nodeSearchOpen, setNodeSearchOpen] = useState(false);
     const [toolbarNodeId, setToolbarNodeId] = useState<string | null>(null);
-    const [arkPrivateAssetUploadNodeId, setArkPrivateAssetUploadNodeId] = useState<string | null>(null);
     const [nodeImageSettingsOpen, setNodeImageSettingsOpen] = useState(false);
     const [dialogNodeId, setDialogNodeId] = useState<string | null>(null);
     const [videoDraftFinalNodeId, setVideoDraftFinalNodeId] = useState<string | null>(null);
@@ -1896,139 +1895,17 @@ function CanvasViewportPage() {
         setTitleEditing(false);
     }, [renameCurrentProject, titleDraft]);
 
-    const pasteAtPosition = useCallback(
-        (position: Position) => {
-            if (shouldPreferCopiedNodes() && pasteCopiedNodes(position)) return;
-            void (async () => {
-                try {
-                    // 标记写入成功时仍优先系统图片，兼容截图和从外部应用复制的媒体。
-                    const handled = await pasteSystemClipboard(position);
-                    if (!handled) pasteCopiedNodes(position);
-                } catch {
-                    if (!pasteCopiedNodes(position)) message.warning("无法读取剪贴板内容");
-                }
-            })();
-        },
-        [message, pasteCopiedNodes, pasteSystemClipboard, shouldPreferCopiedNodes],
-    );
-
-    const copyingNodeContentRef = useRef(false);
-    const copyNodeContentToClipboard = useCallback(
-        async (node: CanvasNodeData | null) => {
-            if (copyingNodeContentRef.current) return;
-            copyingNodeContentRef.current = true;
-            releaseCopiedNodesPastePriority();
-            if (!node) {
-                copyingNodeContentRef.current = false;
-                message.warning("没有可复制的内容");
-                return;
-            }
-
-            try {
-                const content = node.metadata?.content?.trim();
-                const resourceId = [CanvasNodeType.Image, CanvasNodeType.Video, CanvasNodeType.Audio].includes(node.type as CanvasNodeType) ? resourceIdFromStorageKey(node.metadata?.storageKey) : "";
-                // Resource-backed media must use the central access contract. This keeps
-                // copy operations on the configured CDN/OSS URL instead of copying the
-                // platform file endpoint or a stale URL persisted in canvas metadata.
-                const copySource = resourceId ? resolveResourceAccessURL((await getResourceAccess(`resource:${resourceId}`, "copy")).url) : content || "";
-                if (!copySource) throw new Error("没有可复制的内容");
-                if (node.type === CanvasNodeType.Image) {
-                    try {
-                        await copyImageToSystemClipboard(copySource, node.metadata?.storageKey);
-                        message.success("图片已复制到剪贴板");
-                        return;
-                    } catch (imageErr) {
-                        const fallbackUrl = new URL(copySource, window.location.href).toString();
-                        if (navigator.clipboard?.writeText) {
-                            await navigator.clipboard.writeText(fallbackUrl).catch(() => undefined);
-                            message.info("由于浏览器未获得焦点，已为您复制图片地址");
-                            return;
-                        }
-                        if (await copyToClipboard(fallbackUrl)) {
-                            message.info("由于浏览器未获得焦点，已为您复制图片地址");
-                            return;
-                        }
-                        throw imageErr;
-                    }
-                }
-
-                if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(copySource);
-                else if (!copyToClipboard(copySource)) throw new Error("当前浏览器不支持写入剪贴板");
-                message.success(node.type === CanvasNodeType.Text ? "文本已复制" : "内容链接已复制");
-            } catch (error) {
-                message.error(error instanceof Error ? error.message : "复制失败，请检查浏览器剪贴板权限");
-            } finally {
-                copyingNodeContentRef.current = false;
-            }
-        },
-        [message, releaseCopiedNodesPastePriority],
-    );
-
-    const copyNodeMediaUrlToClipboard = useCallback(
-        async (node: CanvasNodeData | null) => {
-            releaseCopiedNodesPastePriority();
-            try {
-                const storageKey = node?.metadata?.storageKey;
-                const content = node?.metadata?.content?.trim();
-                const resourceId = resourceIdFromStorageKey(storageKey);
-                const mediaPath = content && !content.startsWith("data:") && !content.startsWith("blob:") ? content : "";
-                const mediaURL = resourceId ? resolveResourceAccessURL((await getResourceAccess(`resource:${resourceId}`, "copy")).url) : mediaPath ? new URL(mediaPath, window.location.href).toString() : "";
-                if (!mediaURL) throw new Error("当前媒体只有本地内容，没有可复制的地址");
-                if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(mediaURL);
-                else if (!(await copyToClipboard(mediaURL))) throw new Error("当前浏览器不支持写入剪贴板");
-                message.success(node?.type === CanvasNodeType.Video ? "视频地址已复制" : "图片地址已复制");
-            } catch (error) {
-                message.error(error instanceof Error ? error.message : "媒体地址复制失败");
-            }
-        },
-        [message, releaseCopiedNodesPastePriority],
-    );
-
-    const uploadNodeImageToArkPrivateAsset = useCallback(
-        async (node: CanvasNodeData) => {
-            if (node.type !== CanvasNodeType.Image || !node.metadata?.content) {
-                message.warning("请选择一张可用图片后再上传");
-                return;
-            }
-            if (arkPrivateAssetUploadNodeId === node.id) return;
-            const feedbackKey = `ark-private-asset-${node.id}`;
-            setArkPrivateAssetUploadNodeId(node.id);
-            message.loading({ key: feedbackKey, content: "正在保存并上传到方舟素材库...", duration: 0 });
-            try {
-                let resourceID = resourceIdFromStorageKey(node.metadata.storageKey);
-                let persistedNode = node;
-                if (!resourceID) {
-                    const uploaded = await uploadImage(node.metadata.content);
-                    resourceID = resourceIdFromStorageKey(uploaded.storageKey);
-                    if (!resourceID) throw new Error("图片未能保存到系统素材库，请检查对象存储配置后重试");
-                    handleConfigNodeChange(node.id, imageMetadata(uploaded));
-                    persistedNode = { ...node, metadata: { ...node.metadata, ...imageMetadata(uploaded) } };
-                }
-                const asset = await ensureCanvasNodeAsset({ canvasId: projectId, domainProjectId: currentProject?.projectId, node: persistedNode, source: "canvas-manual" });
-                handleConfigNodeChange(node.id, { assetId: asset.assetId });
-                await syncResourceToArkPrivateAsset(resourceID);
-                message.success({ key: feedbackKey, content: "已同步到方舟素材库，Seedance 将自动复用该素材", duration: 4 });
-            } catch (error) {
-                message.error({ key: feedbackKey, content: error instanceof Error ? error.message : "上传到方舟素材库失败", duration: 5 });
-            } finally {
-                setArkPrivateAssetUploadNodeId((current) => (current === node.id ? null : current));
-            }
-        },
-        [arkPrivateAssetUploadNodeId, currentProject?.projectId, handleConfigNodeChange, message, projectId],
-    );
-
-    const confirmUploadNodeImageToArkPrivateAsset = useCallback(
-        (node: CanvasNodeData) => {
-            modal.confirm({
-                title: "上传到方舟素材库",
-                content: "仅可上传你拥有肖像、版权或其他合法使用权的图片。方舟审核通过后，Seedance 会使用受控素材标识生成视频。",
-                okText: "确认拥有使用权并上传",
-                cancelText: "取消",
-                onOk: () => uploadNodeImageToArkPrivateAsset(node),
-            });
-        },
-        [modal, uploadNodeImageToArkPrivateAsset],
-    );
+    const { pasteAtPosition, copyNodeContentToClipboard, copyNodeMediaUrlToClipboard, confirmUploadNodeImageToArkPrivateAsset } = useCanvasClipboardActions({
+        projectId,
+        domainProjectId: currentProject?.projectId,
+        message,
+        modal,
+        shouldPreferCopiedNodes,
+        pasteCopiedNodes,
+        pasteSystemClipboard,
+        releaseCopiedNodesPastePriority,
+        handleConfigNodeChange,
+    });
 
     const handleCanvasContextMenu = useCallback(
         (event: ReactMouseEvent) => {
@@ -2775,45 +2652,49 @@ function CanvasViewportPage() {
         if (batchRoot && isHiddenBatchChild(target, currentNodes) && !batchRoot.metadata?.imageBatchExpanded) toggleBatchExpanded(batchRoot.id);
         focusCanvasNode(nodeId);
     };
-    const handleAgentFocusNode = useCallback((nodeId: string) => agentFocusNodeRef.current(nodeId), []);
-    const changeCanvasView = useCallback(
-        (view: CanvasProjectView) => {
-            setSearchParams(
-                (current) => {
-                    const next = new URLSearchParams(current);
-                    if (view === "assets") next.set("view", "assets");
-                    else next.delete("view");
-                    return next;
-                },
-                { replace: true },
-            );
-            if (view !== "assets") return;
-            // 资产视图覆盖画布，节点浮层和菜单不能悬在它上面。
-            setContextMenu(null);
-            setDialogNodeId(null);
-            setToolbarNodeId(null);
-            setHoveredNodeId(null);
-        },
-        [setDialogNodeId, setSearchParams],
-    );
-    const locateAssetNode = useCallback(
-        (nodeId: string) => {
-            changeCanvasView("canvas");
-            const selection = new Set([nodeId]);
-            selectedNodeIdsRef.current = selection;
-            setSelectedNodeIds(selection);
-            setSelectedConnectionId(null);
-            agentFocusNodeRef.current(nodeId);
-        },
-        [changeCanvasView],
-    );
-    const editAssetNode = useCallback(
-        (nodeId: string) => {
-            locateAssetNode(nodeId);
-            setDialogNodeId(nodeId);
-        },
-        [locateAssetNode],
-    );
+    const {
+        handleAgentFocusNode,
+        changeCanvasView,
+        locateAssetNode,
+        editAssetNode,
+        createDramaFromStoryboard,
+        renameAssetNodes,
+        promoteAssetVersion,
+        insertAgentFiles,
+        insertAgentText,
+        insertAgentMarkdown,
+        insertAgentAssets,
+        insertAgentImageAsset,
+        discardAgentNodes,
+    } = useCanvasAgentBridge({
+        projectId,
+        projectTitle: currentProject?.title,
+        domainProjectId: currentProject?.projectId,
+        nodesRef,
+        connectionsRef,
+        selectedNodeIdsRef,
+        agentFocusNodeRef,
+        setNodes,
+        setSelectedNodeIds,
+        setSelectedConnectionId,
+        setSearchParams,
+        setContextMenu,
+        setDialogNodeId,
+        setToolbarNodeId,
+        setHoveredNodeId,
+        message,
+        navigate,
+        getCanvasCenter,
+        createCanvasNode,
+        createFileNode,
+        handleAssetsInsert,
+        createImageAssetNode,
+        handleNodeTitleChange,
+        setBatchPrimary,
+        adoptNodeMediaVersion,
+        setPrimaryVersion,
+        deleteNodes,
+    });
     // 短剧投送或定位后：切回画布视图，选中这些节点并把视口移过去。
     dramaFocusRef.current = (nodeIds: string[]) => {
         const byId = new Map(nodesRef.current.map((node) => [node.id, node]));
@@ -2830,99 +2711,6 @@ function CanvasViewportPage() {
         setContextMenu(null);
         fitCanvasSelection();
     };
-    const createDramaFromStoryboard = useCallback(
-        (node: CanvasNodeData) => {
-            const source = canvasStoryboardToDramaSource(node);
-            if (!source) {
-                message.warning("分镜脚本里还没有可转录的镜头");
-                return;
-            }
-            // 未关联项目的画布在作品创建后关联到新短剧，成为它的精修画布；已关联的画布保持原关联。
-            navigate("/projects/new", { state: { prefill: { name: node.title || currentProject?.title || "画布分镜", sourceFormat: "storyboard", text: source.text, canvasId: currentProject?.projectId ? undefined : projectId } } });
-        },
-        [currentProject?.projectId, currentProject?.title, message, navigate, projectId],
-    );
-    const renameAssetNodes = useCallback(
-        (updates: Array<{ nodeId: string; title: string }>) => {
-            updates.forEach(({ nodeId, title }) => handleNodeTitleChange(nodeId, title));
-        },
-        [handleNodeTitleChange],
-    );
-    const promoteAssetVersion = useCallback(
-        (version: CanvasAssetVersion) => {
-            const node = nodesRef.current.find((item) => item.id === version.nodeId);
-            if (!node) {
-                message.info("该节点已删除或尚未同步到画布");
-                return;
-            }
-            if (version.source === "batch") {
-                setBatchPrimary(node);
-                message.success(`已将${version.label}设为主图`);
-                return;
-            }
-            if (version.mediaVersionId && !adoptNodeMediaVersion(node.id, version.mediaVersionId)) return;
-            // 跨节点版本组里，节点内历史版本成为主版本时，承载节点也要成为组内主版本。
-            if (node.metadata?.versionOfNodeId && !node.metadata.versionPrimary) setPrimaryVersion(node.id);
-        },
-        [adoptNodeMediaVersion, message, nodesRef, setBatchPrimary, setPrimaryVersion],
-    );
-    // Agent 输入框的附件放到画布中心附近（按 3 列网格排开），不改选区、不弹全局进度；上传状态写在节点上。
-    const insertAgentFiles = useCallback(
-        (files: File[], onError?: (nodeId: string, details: string) => void) => {
-            const center = getCanvasCenter();
-            const columns = Math.min(files.length, 3);
-            return files.map((file, index) => {
-                const nodeId = `upload-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-                const position = { x: center.x + ((index % 3) - (columns - 1) / 2) * 380, y: center.y + Math.floor(index / 3) * 300 };
-                void createFileNode(file, position, undefined, { quiet: { nodeId, onError: onError ? (details) => onError(nodeId, details) : undefined } });
-                return nodeId;
-            });
-        },
-        [createFileNode, getCanvasCenter],
-    );
-    const insertAgentText = useCallback(
-        (text: string, title: string) => {
-            const node = { ...createCanvasNode(CanvasNodeType.Text, getCanvasCenter(), { content: text, prompt: text, status: "success" }), title };
-            setNodes((current) => [...current, node]);
-            return node.id;
-        },
-        [getCanvasCenter, setNodes],
-    );
-    const insertAgentMarkdown = useCallback(
-        (markdown: string, title: string) => {
-            const node = { ...createCanvasNode(CanvasNodeType.Text, getCanvasCenter(), { content: markdown, textFormat: "markdown", status: "success" }), title, width: 420, height: 360 };
-            setNodes((current) => [...current, node]);
-            return node.id;
-        },
-        [getCanvasCenter, setNodes],
-    );
-    const insertAgentAssets = useCallback(
-        async (payloads: InsertAssetPayload[]): Promise<AgentInsertedNode[]> =>
-            (await handleAssetsInsert(payloads)).map((node) => ({
-                nodeId: node.id,
-                title: node.title || "素材",
-                kind: node.type === CanvasNodeType.Image ? "image" : node.type === CanvasNodeType.Video ? "video" : node.type === CanvasNodeType.Audio ? "audio" : "text",
-                previewUrl: node.type === CanvasNodeType.Image ? node.metadata?.content : undefined,
-            })),
-        [handleAssetsInsert],
-    );
-    const insertAgentImageAsset = useCallback(
-        async (assetId: string) => {
-            const asset = useAssetStore.getState().assets.find((item): item is ImageAsset => item.kind === "image" && item.id === assetId);
-            if (!asset) return null;
-            return createImageAssetNode(asset, undefined, { quiet: true });
-        },
-        [createImageAssetNode],
-    );
-    // 只删除没有连线的节点：用户已经把它接到别的节点上，说明它不再只是这条消息的附件。
-    const discardAgentNodes = useCallback(
-        (nodeIds: string[]) => {
-            const linked = new Set(connectionsRef.current.flatMap((connection) => [connection.fromNodeId, connection.toNodeId]));
-            const removable = nodeIds.filter((id) => !linked.has(id) && nodesRef.current.some((node) => node.id === id));
-            if (removable.length) deleteNodes(new Set(removable));
-        },
-        [deleteNodes, nodesRef],
-    );
     // 平台唯一的 Agent 面板挂在布局上；画布只发布自己的上下文。画布加载完成前不发布，避免以未保存画布绑定运行。
     const publishAgentCanvas = useGlobalAgentStore((state) => state.setCanvas);
     useEffect(() => {

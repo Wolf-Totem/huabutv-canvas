@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 
+	"huabutv/backend/internal/cloudagent"
 	mcpintegration "huabutv/backend/internal/integrations/mcp"
 )
 
@@ -19,15 +20,15 @@ import (
 //
 // 分类只进事件载荷，不参与任何放行或拒绝判定：拒绝逻辑仍然在各自的校验点。
 const (
-	cloudAgentToolErrorInvalidModelOutput = "invalid_model_output"
-	cloudAgentToolErrorSchemaError        = "schema_error"
-	cloudAgentToolErrorStateConflict      = "state_conflict"
-	cloudAgentToolErrorPermission         = "permission_violation"
-	cloudAgentToolErrorUpstream           = "upstream_failure"
-	cloudAgentToolErrorAdmission          = "admission_failure"
-	cloudAgentToolErrorApprovalDeferred   = "approval_deferred"
-	cloudAgentToolErrorExternalUncertain  = "external_result_uncertain"
-	cloudAgentToolErrorUnknown            = "tool_error"
+	cloudAgentToolErrorInvalidModelOutput = cloudagent.ToolErrorInvalidModelOutput
+	cloudAgentToolErrorSchemaError        = cloudagent.ToolErrorSchemaError
+	cloudAgentToolErrorStateConflict      = cloudagent.ToolErrorStateConflict
+	cloudAgentToolErrorPermission         = cloudagent.ToolErrorPermission
+	cloudAgentToolErrorUpstream           = cloudagent.ToolErrorUpstream
+	cloudAgentToolErrorAdmission          = cloudagent.ToolErrorAdmission
+	cloudAgentToolErrorApprovalDeferred   = cloudagent.ToolErrorApprovalDeferred
+	cloudAgentToolErrorExternalUncertain  = cloudagent.ToolErrorExternalUncertain
+	cloudAgentToolErrorUnknown            = cloudagent.ToolErrorUnknown
 )
 
 // cloudAgentToolErrorClass 返回 (errorClass, retryable, requiredAction)。

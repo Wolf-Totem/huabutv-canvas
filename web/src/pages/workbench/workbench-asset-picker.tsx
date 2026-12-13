@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { AssetLibraryPickerModal, type AssetLibraryPickerItem } from "@/components/assets/asset-library-picker-modal";
+import { LegacyAntdScope } from "@/components/layout/legacy-antd-scope";
 import { ASSET_CATEGORY_LABELS, normalizeAssetCategory } from "@/lib/asset-category";
 import { resourceIdFromStorageKey } from "@/services/api/resources";
 import { getImageBlob, uploadImage } from "@/services/image-storage";
@@ -56,33 +57,35 @@ export function WorkbenchAssetPicker({ open, accept, maxCount, slotName, onClose
     );
     const onlyImages = accept.length === 1 && accept[0] === "image";
     return (
-        <AssetLibraryPickerModal
-            remoteLibrary
-            acceptRemoteItems
-            remoteKind={onlyImages ? "image" : undefined}
-            remoteItemDisabledReason={(asset) => disabledReason(asset, accept)}
-            mediaKinds={[...accept]}
-            multiple={maxCount > 1}
-            open={open}
-            items={items}
-            categoryLabels={CATEGORY_LABELS}
-            title={slotName ? `从素材库选择「${slotName}」` : "从素材库选择参考素材"}
-            eyebrow="商品素材"
-            confirmLabel={(count) => (count ? `使用 ${count} 个素材` : "使用所选素材")}
-            emptyDescription="先在素材库中上传商品图，之后可以在这里直接选用。"
-            footerNote={maxCount > 1 ? `最多再选 ${maxCount} 个，超出部分不会添加` : "选择一个素材"}
-            onClose={onClose}
-            onConfirm={async (ids, pickedItems) => {
-                const pool = new Map([...items, ...(pickedItems || [])].map((item) => [item.id, item]));
-                const chosen = ids
-                    .map((id) => pool.get(id))
-                    .filter((item): item is AssetLibraryPickerItem => Boolean(item))
-                    .slice(0, Math.max(1, maxCount));
-                if (!chosen.length) throw new Error("请选择素材");
-                const resolved = await Promise.all(chosen.map(pickedResource));
-                onPick(resolved);
-                onClose();
-            }}
-        />
+        <LegacyAntdScope workspace>
+            <AssetLibraryPickerModal
+                remoteLibrary
+                acceptRemoteItems
+                remoteKind={onlyImages ? "image" : undefined}
+                remoteItemDisabledReason={(asset) => disabledReason(asset, accept)}
+                mediaKinds={[...accept]}
+                multiple={maxCount > 1}
+                open={open}
+                items={items}
+                categoryLabels={CATEGORY_LABELS}
+                title={slotName ? `从素材库选择「${slotName}」` : "从素材库选择参考素材"}
+                eyebrow="商品素材"
+                confirmLabel={(count) => (count ? `使用 ${count} 个素材` : "使用所选素材")}
+                emptyDescription="先在素材库中上传商品图，之后可以在这里直接选用。"
+                footerNote={maxCount > 1 ? `最多再选 ${maxCount} 个，超出部分不会添加` : "选择一个素材"}
+                onClose={onClose}
+                onConfirm={async (ids, pickedItems) => {
+                    const pool = new Map([...items, ...(pickedItems || [])].map((item) => [item.id, item]));
+                    const chosen = ids
+                        .map((id) => pool.get(id))
+                        .filter((item): item is AssetLibraryPickerItem => Boolean(item))
+                        .slice(0, Math.max(1, maxCount));
+                    if (!chosen.length) throw new Error("请选择素材");
+                    const resolved = await Promise.all(chosen.map(pickedResource));
+                    onPick(resolved);
+                    onClose();
+                }}
+            />
+        </LegacyAntdScope>
     );
 }

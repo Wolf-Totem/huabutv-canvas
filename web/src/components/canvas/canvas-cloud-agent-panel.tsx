@@ -1,32 +1,16 @@
 import { hasSkillLibraryAccess, useSkillLibraryAccess } from "@/lib/skill-access";
 import { createClientUUID } from "@/lib/client-id";
-import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent as ReactDragEvent } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { App, Button } from "antd";
 import { createPortal } from "react-dom";
 import { appQueryClient } from "@/lib/query-client";
 import { AGENT_CHANNELS_CHANGED, dramaAgentDestination, dramaProjectDestination, workspaceAgentDestination, sameAgentRequestTarget, type AgentRequestTarget } from "@/lib/agent-page-context";
-import { dramaKeys } from "@/lib/drama/drama-query-keys";
 import { useLocation, useNavigate } from "react-router";
 import { applyAgentPageControl, prepareBrowserFormApproval, type AgentPageControlApplyResult, type PreparedAgentFormAction } from "@/lib/agent-page-controls";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { EyeOff, FileText, ImagePlus, MoveDiagonal2, X } from "lucide-react";
-import { canvasNodeMentionToken } from "@/lib/canvas/canvas-resource-references";
 import { observeCanvasGestureActive } from "@/lib/canvas/canvas-live-viewport";
-import { CANVAS_IMAGE_ASSET_DND_TYPE } from "@/lib/canvas/canvas-asset-dnd";
-import {
-    AGENT_ATTACHMENT_MAX,
-    agentAttachmentFileKey,
-    agentAttachmentStatusKey,
-    appendAgentNodeReferences,
-    checkAgentAttachmentFiles,
-    mergeAgentFocusNodeIds,
-    parseAgentAttachmentStatus,
-    removeAgentNodeReference,
-    replaceAgentPastedText,
-} from "@/lib/canvas/agent-composer-attachments";
-import type { InsertAssetPayload } from "@/components/canvas/asset-picker-modal";
-import type { CloudAgentChatAttachment } from "./canvas-cloud-agent-attachments";
-import { useAssetStore } from "@/stores/use-asset-store";
+import { appendAgentNodeReferences, mergeAgentFocusNodeIds } from "@/lib/canvas/agent-composer-attachments";
 import { selectAppearanceAgentName, useAppearanceStore } from "@/stores/use-appearance-store";
 import { saveAs } from "file-saver";
 import { buildAgentDebugExport } from "@/lib/canvas/agent-debug-export";
@@ -145,90 +129,14 @@ import "./canvas-cloud-agent.css";
 import { appendAgentError, appendUniqueMessage, applyAgentEvent, positiveNumber, type ApprovalState } from "./canvas-cloud-agent-events";
 import { AgentContextRing, AgentConversation, AgentHeader, AgentHistory, AgentLauncher, ComposerControls } from "./canvas-cloud-agent-panel-parts";
 import { ModelPicker } from "@/components/model-picker";
-import { useGlobalAgentStore, type AgentInsertedNode } from "@/stores/use-global-agent-store";
+import { useGlobalAgentStore } from "@/stores/use-global-agent-store";
+import { DRAMA_MUTATION_TOOLS, agentPageActivityDescriptor, approvalStateFromRun, currentAgentTarget, finishPageActivityAfterVisible, invalidateDramaQueriesAfterAgentMutation, waitForPageNavigation } from "./canvas-cloud-agent-page-activity";
+import { useAgentDraftAttachments, type ComposerExtras } from "./use-agent-draft-attachments";
 
 type AgentPanelView = "chat" | "history" | "settings";
 // 素材库弹窗只在用户点「从素材库选择」时加载，不进面板首包。
 const AgentAssetPickerModal = lazy(() => import("@/components/canvas/asset-picker-modal").then((module) => ({ default: module.AssetPickerModal })));
-/**
- * 输入框草稿的附件：都是画布节点；createdHere 表示由这个输入框新建，移除时可一起从画布删除。
- * file 只留在内存里，用于上传失败后重试；sourceText 是长文本转节点前的原文，移除卡片时放回正文。
- */
-type AgentDraftAttachment = {
-    nodeId: string;
-    name: string;
-    url: string;
-    objectUrl?: boolean;
-    kind: "image" | "text" | "video" | "audio";
-    canvasId: string;
-    createdHere: boolean;
-    fileKey?: string;
-    file?: File;
-    failure?: string;
-    sourceText?: string;
-};
-/** 来自输入框的消息额外带上的内容：附件节点引用（排在选区前作为重点），以及是否不带选区。 */
-type ComposerExtras = { attachmentNodeIds: string[]; excludeSelection: boolean };
 type AgentDraftPresentation = CloudAgentMessagePresentation & { requiresVision?: boolean; target?: AgentRequestTarget };
-
-function currentAgentTarget(): AgentRequestTarget {
-    const { canvas, page } = useGlobalAgentStore.getState();
-    return canvas ? { canvasId: canvas.canvasId } : { canvasId: "", ...(page ? { pageContext: { ...page.context } } : {}) };
-}
-
-const AGENT_PAGE_NAVIGATION_TOOLS = new Set(["workspace_open", "workspace_canvas_create", "drama_open_view", "drama_project_create"]);
-const AGENT_PAGE_READING_TOOLS = new Set(["workspace_read", "admin_channel_read", "drama_model_list", "drama_studio_read", "drama_shot_read", "drama_chapter_read"]);
-const AGENT_PAGE_CONTROL_TOOLS = new Set(["workspace_page_control", "workspace_form_action", "admin_channel_update", "drama_settings_update", "drama_shot_update", "drama_episode_create", "drama_chapter_update"]);
-const DRAMA_MUTATION_TOOLS = new Set(["drama_settings_update", "drama_shot_update", "drama_episode_create", "drama_chapter_update", "drama_adopt_canvas_media"]);
-const PAGE_ACTIVITY_MIN_DURATION = 280;
-const PAGE_NAVIGATION_TIMEOUT = 3000;
-const PAGE_NAVIGATION_POLL_INTERVAL = 50;
-
-function agentPageActivityDescriptor(tool: string) {
-    if (tool === "drama_project_create") return { kind: "navigation" as const, label: "创建短剧" };
-    if (AGENT_PAGE_NAVIGATION_TOOLS.has(tool)) return { kind: "navigation" as const, label: "打开页面" };
-    if (AGENT_PAGE_READING_TOOLS.has(tool)) return { kind: "reading" as const, label: "读取页面" };
-    if (AGENT_PAGE_CONTROL_TOOLS.has(tool)) return { kind: "control" as const, label: "处理页面" };
-    return null;
-}
-
-function finishPageActivityAfterVisible(id: string, status: "success" | "failed") {
-    window.setTimeout(() => useGlobalAgentStore.getState().finishPageActivity(id, status), PAGE_ACTIVITY_MIN_DURATION);
-}
-
-function waitForPageNavigation(route: string, onReached: () => void, onTimeout: () => void) {
-    const deadline = Date.now() + PAGE_NAVIGATION_TIMEOUT;
-    const currentRoute = () => `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    const check = () => {
-        if (currentRoute() === route) {
-            onReached();
-            return;
-        }
-        if (Date.now() >= deadline) {
-            onTimeout();
-            return;
-        }
-        window.setTimeout(check, PAGE_NAVIGATION_POLL_INTERVAL);
-    };
-    check();
-}
-
-function invalidateDramaQueriesAfterAgentMutation(projectId: string, episodeId?: string) {
-    void appQueryClient.invalidateQueries({ queryKey: dramaKeys.summary(projectId), exact: true });
-    void appQueryClient.invalidateQueries({ queryKey: dramaKeys.episodes(projectId) });
-    void appQueryClient.invalidateQueries({ queryKey: dramaKeys.chapters(projectId) });
-    void appQueryClient.invalidateQueries({ queryKey: ["drama", projectId, "chapter"] });
-    void appQueryClient.invalidateQueries({ queryKey: dramaKeys.jobs(projectId) });
-    void appQueryClient.invalidateQueries({ queryKey: ["drama", projectId, "takes"] });
-    void appQueryClient.invalidateQueries({ queryKey: dramaKeys.cast(projectId) });
-    if (episodeId) void appQueryClient.invalidateQueries({ queryKey: dramaKeys.episode(projectId, episodeId) });
-}
-
-function approvalStateFromRun(nextRun: AgentRun | null): ApprovalState | null {
-    const approval = nextRun?.approval;
-    if (!approval?.approvalId || approval.decision) return null;
-    return { approvalId: approval.approvalId, detail: approval, reason: approval.reason || "" };
-}
 
 const EMPTY_IDS: string[] = [];
 const CONVERSATION_AUTOSAVE_DELAY_MS = 600;
@@ -391,56 +299,42 @@ export const CanvasCloudAgentPanel = memo(function CanvasCloudAgentPanel() {
     const [presetApplyingId, setPresetApplyingId] = useState("");
     const presetApplyingRef = useRef<string | null>(null);
     // 连接器条默认展示，关闭后本次会话内不再显示。
-    // ---- 输入框附件、选区与长文本（P0-2）----
-    const selectionCount = useGlobalAgentStore((state) => (canvasId && state.canvas?.canvasId === canvasId ? state.canvas.selectedNodeIds.length : 0));
-    const insertAgentFiles = useGlobalAgentStore((state) => (canvasId && state.canvas?.canvasId === canvasId ? state.canvas.insertAgentFiles : undefined));
-    const insertAgentText = useGlobalAgentStore((state) => (canvasId && state.canvas?.canvasId === canvasId ? state.canvas.insertAgentText : undefined));
-    const insertAgentAssets = useGlobalAgentStore((state) => (canvasId && state.canvas?.canvasId === canvasId ? state.canvas.insertAgentAssets : undefined));
-    const insertAgentImageAsset = useGlobalAgentStore((state) => (canvasId && state.canvas?.canvasId === canvasId ? state.canvas.insertAgentImageAsset : undefined));
-    const discardAgentNodes = useGlobalAgentStore((state) => state.canvas?.discardAgentNodes);
-    const [draftAttachments, setDraftAttachments] = useState<AgentDraftAttachment[]>([]);
-    const draftAttachmentsRef = useRef(draftAttachments);
-    draftAttachmentsRef.current = draftAttachments;
-    const seenAttachmentNodesRef = useRef(new Set<string>());
-    const attachmentIdsCsv = draftAttachments.map((item) => item.nodeId).join(",");
-    // 只订阅附件节点的上传状态签名：画布拖动、编辑不会让面板重渲染。
-    const attachmentStatusKey = useGlobalAgentStore((state) => agentAttachmentStatusKey(state.canvas?.canvasNodes, attachmentIdsCsv));
-    const attachmentStates = useMemo(() => parseAgentAttachmentStatus(attachmentStatusKey), [attachmentStatusKey]);
-    const [selectionExcluded, setSelectionExcluded] = useState(false);
-    const [longTextOffer, setLongTextOffer] = useState<{ text: string } | null>(null);
-    const [assetPickerOpen, setAssetPickerOpen] = useState(false);
-    const [dropActive, setDropActive] = useState(false);
-    const dropDepthRef = useRef(0);
+    // ---- 输入框附件、选区与长文本（已拆入 useAgentDraftAttachments Hook）----
+    const {
+        notOnCanvasReason,
+        selectionCount,
+        insertAgentFiles,
+        insertAgentText,
+        insertAgentAssets,
+        selectionExcluded,
+        setSelectionExcluded,
+        longTextOffer,
+        setLongTextOffer,
+        longTextVisible,
+        convertLongText,
+        assetPickerOpen,
+        setAssetPickerOpen,
+        dropActive,
+        panelDropHandlers,
+        composerAttachments,
+        readyAttachmentIds,
+        attachmentBlockReason,
+        currentComposerExtras,
+        consumeDraftAttachments,
+        addComposerFiles,
+        retryDraftAttachment,
+        pickAssets,
+        removeDraftAttachment,
+        referenceSelection,
+    } = useAgentDraftAttachments({
+        canvasId,
+        view,
+        prompt,
+        setPrompt,
+        appMessage,
+    });
     const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine !== false);
     const [retryingRun, setRetryingRun] = useState(false);
-    const releaseAttachmentUrls = (items: readonly AgentDraftAttachment[]) => {
-        for (const item of items) if (item.objectUrl) URL.revokeObjectURL(item.url);
-    };
-    // 消息发出或入队：附件的引用已经写进正文，草稿里的附件、「不带选区」和长文本提示一起清掉。
-    const consumeDraftAttachments = () => {
-        releaseAttachmentUrls(draftAttachmentsRef.current);
-        draftAttachmentsRef.current = [];
-        setDraftAttachments([]);
-        setSelectionExcluded(false);
-        setLongTextOffer(null);
-    };
-    useEffect(() => {
-        attachmentStates.forEach((state, id) => {
-            if (state.status !== "pending") seenAttachmentNodesRef.current.add(id);
-        });
-    }, [attachmentStates]);
-    // 离开或切换画布：附件节点留在原画布上，草稿里不再带它们。
-    useEffect(() => {
-        const stale = draftAttachmentsRef.current.filter((item) => item.canvasId !== canvasId);
-        if (stale.length) {
-            releaseAttachmentUrls(stale);
-            draftAttachmentsRef.current = draftAttachmentsRef.current.filter((item) => item.canvasId === canvasId);
-            setDraftAttachments(draftAttachmentsRef.current);
-        }
-        setSelectionExcluded(false);
-        setLongTextOffer(null);
-    }, [canvasId]);
-    useEffect(() => () => releaseAttachmentUrls(draftAttachmentsRef.current), []);
     useEffect(() => {
         const update = () => setOnline(navigator.onLine !== false);
         window.addEventListener("online", update);
@@ -2371,146 +2265,6 @@ export const CanvasCloudAgentPanel = memo(function CanvasCloudAgentPanel() {
     const interjectable = agentRunAcceptsInterjection(run) && connectionStatus === "connected" && !otherAgentRunning && !stopping;
 
     // ---- 输入框附件：图片、素材、长文本都先放到画布上，再以节点引用随消息发出 ----
-    const composerAttachments: CloudAgentChatAttachment[] = draftAttachments.map((item) => {
-        const state = attachmentStates.get(item.nodeId);
-        const seen = seenAttachmentNodesRef.current.has(item.nodeId);
-        // 占位节点没建出来就失败（failure），或节点出现过又不见了（被删除）。
-        const status = state?.status === "pending" ? (item.failure && !seen ? "error" : seen ? "missing" : "pending") : (state?.status ?? "pending");
-        const error = status === "error" ? state?.error || item.failure : undefined;
-        const failed = status === "error" || status === "local_only" || status === "missing";
-        return { id: item.nodeId, nodeId: item.nodeId, name: item.name, url: item.url, kind: item.kind, status, progress: state?.progress, error, retryable: failed && Boolean(item.file) };
-    });
-    const readyAttachmentIds = composerAttachments.flatMap((item) => (item.status === "ready" && item.nodeId ? [item.nodeId] : []));
-    const attachmentBlockReason = composerAttachments.some((item) => item.status === "uploading" || item.status === "pending")
-        ? "图片还在上传，传完再发送"
-        : composerAttachments.some((item) => item.status === "error" || item.status === "local_only" || item.status === "missing")
-          ? "有附件没传到服务器或已从画布删除，Agent 看不到；移除它再发送"
-          : null;
-    const currentComposerExtras = (): ComposerExtras => ({ attachmentNodeIds: readyAttachmentIds, excludeSelection: selectionExcluded });
-    const notOnCanvasReason = "进入画布后可以添加图片和素材：它们会先放到画布上，再引用给 Agent";
-    const appendDraftAttachments = (added: readonly AgentDraftAttachment[]) => {
-        if (!added.length) return;
-        draftAttachmentsRef.current = [...draftAttachmentsRef.current, ...added];
-        setDraftAttachments(draftAttachmentsRef.current);
-    };
-    const appendInsertedNodes = (nodes: readonly AgentInsertedNode[]) => appendDraftAttachments(nodes.map((node) => ({ nodeId: node.nodeId, name: node.title, url: node.previewUrl || "", kind: node.kind, canvasId, createdHere: true })));
-    const addComposerFiles = (input: FileList | File[] | null) => {
-        const files = Array.from(input ?? []);
-        if (!files.length) return;
-        if (!insertAgentFiles) {
-            void appMessage.warning(notOnCanvasReason);
-            return;
-        }
-        const existing = draftAttachmentsRef.current;
-        const maxBytes = Math.max(1, useUserStore.getState().runtimeLimits.resourceUploadMB || 50) * 1024 * 1024;
-        const check = checkAgentAttachmentFiles(files, { existingCount: existing.length, existingKeys: new Set(existing.flatMap((item) => (item.fileKey ? [item.fileKey] : []))), maxBytes });
-        if (check.problems.length) void appMessage.warning(check.problems.join("；"));
-        if (!check.accepted.length) return;
-        const nodeIds = insertAgentFiles(check.accepted, markAttachmentFailure);
-        appendDraftAttachments(
-            check.accepted.map((file, index) => ({
-                nodeId: nodeIds[index],
-                name: file.name || `图片${existing.length + index + 1}`,
-                url: URL.createObjectURL(file),
-                objectUrl: true,
-                kind: "image" as const,
-                canvasId,
-                createdHere: true,
-                fileKey: agentAttachmentFileKey(file),
-                file,
-            })),
-        );
-        if (check.hasGif) void appMessage.info("GIF 图片 Agent 只看第一帧");
-    };
-    // 占位节点建出来之前就失败：原因写在卡片上，可以重试或移除。
-    const markAttachmentFailure = (nodeId: string, details: string) => {
-        if (!draftAttachmentsRef.current.some((item) => item.nodeId === nodeId)) return;
-        draftAttachmentsRef.current = draftAttachmentsRef.current.map((item) => (item.nodeId === nodeId ? { ...item, failure: details || "图片读取失败" } : item));
-        setDraftAttachments(draftAttachmentsRef.current);
-    };
-    // 重试：换一个新节点重新上传同一个文件；失败的旧节点（这次新建、没连线的）从画布删掉，正文里的引用换成新节点。
-    const retryDraftAttachment = (nodeId: string) => {
-        const target = draftAttachmentsRef.current.find((item) => item.nodeId === nodeId);
-        if (!target?.file || !insertAgentFiles || target.canvasId !== canvasId) return;
-        const [nextId] = insertAgentFiles([target.file], markAttachmentFailure);
-        if (!nextId) return;
-        if (target.createdHere) discardAgentNodes?.([nodeId]);
-        draftAttachmentsRef.current = draftAttachmentsRef.current.map((item) => (item.nodeId === nodeId ? { ...item, nodeId: nextId, failure: undefined, createdHere: true } : item));
-        setDraftAttachments(draftAttachmentsRef.current);
-        setPrompt((current) => current.split(canvasNodeMentionToken(nodeId)).join(canvasNodeMentionToken(nextId)));
-    };
-    const pickAssets = async (payloads: InsertAssetPayload[]) => {
-        setAssetPickerOpen(false);
-        if (!insertAgentAssets || !payloads.length) return;
-        const room = AGENT_ATTACHMENT_MAX - draftAttachmentsRef.current.length;
-        if (room <= 0) {
-            void appMessage.warning(`每条消息最多 ${AGENT_ATTACHMENT_MAX} 个附件`);
-            return;
-        }
-        if (payloads.length > room) void appMessage.warning(`每条消息最多 ${AGENT_ATTACHMENT_MAX} 个附件，只添加了前 ${room} 个`);
-        try {
-            appendInsertedNodes(await insertAgentAssets(payloads.slice(0, room)));
-        } catch {
-            // 画布已经提示了失败原因。
-        }
-    };
-    const addDraggedAsset = async (assetId: string) => {
-        if (!insertAgentImageAsset) {
-            void appMessage.warning(notOnCanvasReason);
-            return;
-        }
-        if (draftAttachmentsRef.current.length >= AGENT_ATTACHMENT_MAX) {
-            void appMessage.warning(`每条消息最多 ${AGENT_ATTACHMENT_MAX} 个附件`);
-            return;
-        }
-        const asset = useAssetStore.getState().assets.find((item) => item.id === assetId);
-        const nodeId = await insertAgentImageAsset(assetId);
-        if (!nodeId) {
-            void appMessage.warning("素材不存在或已不可用");
-            return;
-        }
-        appendInsertedNodes([{ nodeId, title: asset?.title || "素材图片", kind: "image", previewUrl: asset?.coverUrl }]);
-    };
-    const removeDraftAttachment = (nodeId: string) => {
-        const target = draftAttachmentsRef.current.find((item) => item.nodeId === nodeId);
-        if (!target) return;
-        releaseAttachmentUrls([target]);
-        draftAttachmentsRef.current = draftAttachmentsRef.current.filter((item) => item.nodeId !== nodeId);
-        setDraftAttachments(draftAttachmentsRef.current);
-        const token = canvasNodeMentionToken(nodeId);
-        // 长文本转成的节点：原文放回正文里引用所在的位置，不丢内容。
-        setPrompt((current) => (target.sourceText && current.includes(token) ? current.split(token).join(target.sourceText) : removeAgentNodeReference(current, nodeId)));
-        // 这次添加时新建、还没连线的节点一起从画布删掉（进撤销栈）。
-        if (target.createdHere && target.canvasId === canvasId) discardAgentNodes?.([nodeId]);
-    };
-    const referenceSelection = () => {
-        const liveCanvas = useGlobalAgentStore.getState().canvas;
-        if (!canvasId || liveCanvas?.canvasId !== canvasId || !liveCanvas.selectedNodeIds.length) return;
-        setPrompt((current) => {
-            const tokens = liveCanvas.selectedNodeIds
-                .slice(0, 16)
-                .map(canvasNodeMentionToken)
-                .filter((token) => !current.includes(token));
-            if (!tokens.length) return current;
-            return current.trim() ? `${current.replace(/\s+$/u, "")} ${tokens.join(" ")} ` : `${tokens.join(" ")} `;
-        });
-    };
-    const longTextVisible = Boolean(longTextOffer && insertAgentText && prompt.replace(/\r\n?/gu, "\n").includes(longTextOffer.text.replace(/\r\n?/gu, "\n").trim().slice(0, 200)));
-    const convertLongText = () => {
-        const offer = longTextOffer;
-        if (!offer || !insertAgentText) return;
-        if (draftAttachmentsRef.current.length >= AGENT_ATTACHMENT_MAX) {
-            void appMessage.warning(`每条消息最多 ${AGENT_ATTACHMENT_MAX} 个附件`);
-            return;
-        }
-        const title = `粘贴文本（${agentTextLength(offer.text).toLocaleString()} 字）`;
-        const nodeId = insertAgentText(offer.text, title);
-        const replaced = replaceAgentPastedText(prompt, offer.text, canvasNodeMentionToken(nodeId));
-        if (replaced !== null) setPrompt(replaced);
-        else void appMessage.info("已放到画布上，发送时会带上这个文本节点；没找到刚才粘贴的原文，请手动删掉");
-        appendDraftAttachments([{ nodeId, name: title, url: "", kind: "text", canvasId, createdHere: true, ...(replaced !== null ? { sourceText: offer.text } : {}) }]);
-        setLongTextOffer(null);
-    };
     const visionMissing = composerAttachments.some((item) => item.kind === "image") && Boolean(selectedModel) && !modelSupportsImageInspection(config, selectedModel);
     const visionCandidate = visionMissing ? selectImageInspectionModel(config, selectedModel) : "";
     const contextBar =
@@ -2560,42 +2314,6 @@ export const CanvasCloudAgentPanel = memo(function CanvasCloudAgentPanel() {
                 ) : null}
             </>
         ) : null;
-    // 拖进面板：文件和素材托盘的图片都接住，面板范围内的拖放一律拦下，避免浏览器打开文件。
-    const acceptsPanelDrop = (event: ReactDragEvent) => {
-        const types = Array.from(event.dataTransfer.types);
-        return types.includes("Files") || types.includes(CANVAS_IMAGE_ASSET_DND_TYPE);
-    };
-    const panelDropHandlers = {
-        onDragEnter: (event: ReactDragEvent) => {
-            if (!acceptsPanelDrop(event)) return;
-            event.preventDefault();
-            dropDepthRef.current += 1;
-            setDropActive(true);
-        },
-        onDragOver: (event: ReactDragEvent) => {
-            if (!acceptsPanelDrop(event)) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = insertAgentFiles ? "copy" : "none";
-        },
-        onDragLeave: (event: ReactDragEvent) => {
-            if (!acceptsPanelDrop(event)) return;
-            dropDepthRef.current = Math.max(0, dropDepthRef.current - 1);
-            if (!dropDepthRef.current) setDropActive(false);
-        },
-        onDrop: (event: ReactDragEvent) => {
-            if (!acceptsPanelDrop(event)) return;
-            event.preventDefault();
-            dropDepthRef.current = 0;
-            setDropActive(false);
-            if (view !== "chat") return;
-            const assetId = event.dataTransfer.getData(CANVAS_IMAGE_ASSET_DND_TYPE);
-            if (assetId) {
-                void addDraggedAsset(assetId);
-                return;
-            }
-            addComposerFiles(Array.from(event.dataTransfer.files));
-        },
-    };
     // 失败的这一轮可以原样重试：新的幂等键、当前设置，会重新计费。
     const retryableErrorId = run?.status === "failed" && run.userPrompt && !running && !busy && !otherAgentRunning && !pendingNow?.request ? `terminal-${run.id}` : null;
     const retryFailedRun = async () => {
