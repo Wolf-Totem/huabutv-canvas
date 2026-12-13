@@ -302,7 +302,7 @@
             .ant-cascader-menu-item-active:not(.ant-cascader-menu-item-disabled),
             .ant-mentions-dropdown-menu-item-active
         ) {
-        background: var(--workspace-overlay-hover) !important;
+        background: var(--workspace-overlay-hover);
     }
 
     body.app-spatial-overlays :where(.ant-dropdown-menu-item-selected, .ant-select-item-option-selected:not(.ant-select-item-option-disabled), .ant-cascader-menu-item-active) {
@@ -395,11 +395,11 @@
     }
 
     .app-spatial-workspace .workspace-signal-icon path {
-        stroke: var(--workspace-accent) !important;
+        stroke: var(--workspace-accent);
     }
 
     .app-spatial-workspace .workspace-signal-icon circle {
-        fill: color-mix(in srgb, var(--workspace-accent) 62%, transparent) !important;
+        fill: color-mix(in srgb, var(--workspace-accent) 62%, transparent);
     }
 
     .app-spatial-workspace .project-overview-focus,
@@ -427,7 +427,7 @@
     @media (max-width: 639px) {
         /* 窄屏下侧栏常驻，收缩到图标主轨，避免遮挡主内容 */
         .app-workspace-shell.is-spatial .app-workspace-sidebar.is-collapsed {
-            width: 0 !important;
+            width: 0;
         }
     }
 
@@ -437,8 +437,8 @@
         }
 
         .app-workspace-shell .app-workspace-sidebar {
-            width: 0 !important;
-            border: 0 !important;
+            width: 0;
+            border: 0;
             /* 折叠/展开不做宽度动画：宽度过渡会逐帧重排整个工作区。 */
             transition: none;
         }
@@ -447,7 +447,7 @@
             position: absolute;
             z-index: 40;
             inset: 6px auto 6px 6px;
-            width: min(264px, calc(100vw - 58px)) !important;
+            width: min(264px, calc(100vw - 58px));
             border: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent);
             border-radius: var(--r-xl);
             box-shadow:
@@ -582,7 +582,7 @@
     }
 
     .app-workspace-shell .app-workspace-sidebar.is-collapsed {
-        width: var(--workspace-sidebar-collapsed-width) !important;
+        width: var(--workspace-sidebar-collapsed-width);
     }
 
     .app-workspace-sidebar-nav {
@@ -704,7 +704,7 @@
     .canvas-topbar > .canvas-topbar-cluster {
         border: 1px solid color-mix(in srgb, currentColor 8%, transparent);
         border-radius: var(--r-2xl);
-        background: color-mix(in srgb, var(--dock-surface) 72%, transparent) !important;
+        background: color-mix(in srgb, var(--dock-surface) 72%, transparent);
         box-shadow:
             0 1px 2px color-mix(in srgb, color-mix(in srgb, black 16%, transparent) 50%, transparent),
             0 10px 28px color-mix(in srgb, black 16%, transparent);
@@ -724,7 +724,7 @@
     }
 
     .canvas-topbar-action:hover:not(:disabled) {
-        background: var(--dock-command-hover) !important;
+        background: var(--dock-command-hover);
     }
 
     .canvas-topbar-action:hover:not(:disabled) .app-workspace-credit-gift {
@@ -848,8 +848,8 @@
     .canvas-project-sidebar {
         --canvas-sidebar-surface: color-mix(in srgb, var(--background) 94%, var(--foreground) 6%);
         width: var(--canvas-sidebar-width);
-        border-color: color-mix(in srgb, var(--foreground) 9%, transparent) !important;
-        background: var(--canvas-sidebar-surface) !important;
+        border-color: color-mix(in srgb, var(--foreground) 9%, transparent);
+        background: var(--canvas-sidebar-surface);
         box-shadow: inset -1px 0 0 color-mix(in srgb, var(--foreground) 4%, transparent);
         backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
         -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
@@ -857,12 +857,12 @@
 
     .canvas-project-sidebar.is-collapsed {
         width: 48px;
-        background: color-mix(in srgb, var(--canvas-sidebar-surface) 96%, var(--foreground) 4%) !important;
+        background: color-mix(in srgb, var(--canvas-sidebar-surface) 96%, var(--foreground) 4%);
     }
 
     .canvas-project-sidebar-header {
         min-height: 56px;
-        border-color: color-mix(in srgb, var(--foreground) 8%, transparent) !important;
+        border-color: color-mix(in srgb, var(--foreground) 8%, transparent);
         padding-inline: 12px;
     }
 
@@ -893,7 +893,7 @@
     }
 
     .canvas-project-sidebar-assets {
-        border-color: color-mix(in srgb, var(--foreground) 8%, transparent) !important;
+        border-color: color-mix(in srgb, var(--foreground) 8%, transparent);
     }
 
     .canvas-project-sidebar-section-heading {
@@ -915,19 +915,19 @@
     }
 
     .canvas-project-sidebar-chapter-row:hover {
-        background: color-mix(in srgb, var(--foreground) 5%, transparent) !important;
+        background: color-mix(in srgb, var(--foreground) 5%, transparent);
         color: var(--foreground);
     }
 
     .canvas-project-sidebar-chapter-row.bg-surface-active {
-        background: color-mix(in srgb, var(--workspace-accent) 9%, transparent) !important;
+        background: color-mix(in srgb, var(--workspace-accent) 9%, transparent);
         color: var(--foreground);
         box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--workspace-accent) 12%, transparent);
     }
 
     .canvas-project-sidebar-assets-button {
         min-height: 40px;
-        border-color: color-mix(in srgb, var(--foreground) 10%, transparent) !important;
+        border-color: color-mix(in srgb, var(--foreground) 10%, transparent);
         border-radius: var(--r-md);
         background: color-mix(in srgb, var(--background) 74%, var(--foreground) 3%);
         transition:
@@ -938,7 +938,7 @@
     }
 
     .canvas-project-sidebar-assets-button:hover {
-        border-color: color-mix(in srgb, var(--workspace-accent) 30%, transparent) !important;
+        border-color: color-mix(in srgb, var(--workspace-accent) 30%, transparent);
         background: color-mix(in srgb, var(--workspace-accent) 7%, var(--background));
         color: var(--foreground);
     }
@@ -1449,19 +1449,19 @@
 
     /* 自研 Switch（data-state on/off）上下文语义覆盖：插件开关保持绿/中性双态。 */
     :where([data-slot="switch"].plugin-state-switch[data-state="on"]) {
-        background: var(--plugin-switch-checked-bg) !important;
+        background: var(--plugin-switch-checked-bg);
     }
 
     :where([data-slot="switch"].plugin-state-switch[data-state="on"]:not(:disabled)):hover {
-        background: var(--plugin-switch-checked-hover-bg) !important;
+        background: var(--plugin-switch-checked-hover-bg);
     }
 
     :where([data-slot="switch"].plugin-state-switch[data-state="off"]) {
-        background: var(--plugin-switch-off-bg) !important;
+        background: var(--plugin-switch-off-bg);
     }
 
     :where([data-slot="switch"].plugin-state-switch[data-state="off"]:not(:disabled)):hover {
-        background: var(--plugin-switch-off-hover-bg) !important;
+        background: var(--plugin-switch-off-hover-bg);
     }
 
     :where(.ant-switch):focus-visible {
@@ -2036,33 +2036,33 @@
     }
 
     .creation-control-popover {
-        filter: none !important;
+        filter: none;
     }
 
     .creation-control-popover-surface {
-        border: 1px solid rgba(220, 225, 231, 0.82) !important;
-        border-radius: 12px !important;
-        background: rgba(255, 255, 255, 0.78) !important;
+        border: 1px solid rgba(220, 225, 231, 0.82);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.78);
         box-shadow:
             0 18px 46px rgba(20, 26, 35, 0.14),
-            inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
+            inset 0 1px 0 rgba(255, 255, 255, 0.78);
         overflow: hidden;
-        padding: 0 !important;
+        padding: 0;
         backdrop-filter: blur(28px) saturate(140%);
         -webkit-backdrop-filter: blur(28px) saturate(140%);
         animation: creation-popover-enter var(--motion-dur-fast-calc) var(--motion-ease-out) both;
     }
 
     .dark .creation-control-popover-surface {
-        border-color: rgba(61, 66, 76, 0.72) !important;
-        background: rgba(25, 27, 32, 0.92) !important;
+        border-color: rgba(61, 66, 76, 0.72);
+        background: rgba(25, 27, 32, 0.92);
         box-shadow:
             0 20px 52px rgba(0, 0, 0, 0.34),
-            inset 0 1px 0 rgba(255, 255, 255, 0.055) !important;
+            inset 0 1px 0 rgba(255, 255, 255, 0.055);
     }
 
     .creation-control-popover-content {
-        padding: 0 !important;
+        padding: 0;
     }
 
     .creation-settings-panel {
@@ -2568,9 +2568,9 @@
     }
 
     .creation-studio-control.is-mode {
-        border-color: rgba(6, 182, 212, 0.36) !important;
-        background: rgba(4, 73, 89, 0.28) !important;
-        color: #18c2e1 !important;
+        border-color: rgba(6, 182, 212, 0.36);
+        background: rgba(4, 73, 89, 0.28);
+        color: #18c2e1;
     }
     .creation-studio-control > svg {
         width: 19px;
@@ -2933,14 +2933,14 @@
     }
 
     .creation-control-popover-surface {
-        border: 0 !important;
-        border-radius: 12px !important;
-        background: #202227 !important;
+        border: 0;
+        border-radius: 12px;
+        background: #202227;
         box-shadow:
             0 1px 2px color-mix(in srgb, rgba(0, 0, 0, 0.36) 50%, transparent),
-            0 16px 38px rgba(0, 0, 0, 0.36) !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
+            0 16px 38px rgba(0, 0, 0, 0.36);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
     }
 
     .creation-parameter-menu {
@@ -3047,10 +3047,10 @@
         font-size: 11px;
     }
     html:not(.dark) .creation-control-popover-surface {
-        background: #fff !important;
+        background: #fff;
         box-shadow:
             0 1px 2px color-mix(in srgb, rgba(20, 26, 35, 0.14) 50%, transparent),
-            0 14px 34px rgba(20, 26, 35, 0.14) !important;
+            0 14px 34px rgba(20, 26, 35, 0.14);
     }
     html:not(.dark) .creation-parameter-section h3,
     html:not(.dark) .creation-duration-menu > div:first-child {
@@ -3350,7 +3350,7 @@
         }
 
         .creation-duration-panel {
-            width: min(440px, calc(100vw - 96px)) !important;
+            width: min(440px, calc(100vw - 96px));
         }
 
         .creation-settings-section + .creation-settings-section {
@@ -5900,12 +5900,12 @@
     .project-library-card {
         display: block;
         border-radius: var(--r-lg);
-        background: var(--card-surface) !important;
+        background: var(--card-surface);
         box-shadow: none;
     }
     .project-library-card:hover,
     .project-library-card:focus-within {
-        background: var(--card-surface-hover) !important;
+        background: var(--card-surface-hover);
         box-shadow: none;
     }
     .project-library-card:hover,
@@ -5936,10 +5936,10 @@
         justify-content: center;
         overflow: hidden;
         border-radius: var(--r-lg) var(--r-lg) 0 0;
-        background: var(--project-library-cover-surface) !important;
+        background: var(--project-library-cover-surface);
     }
     .library-card:hover .project-library-cover {
-        background: var(--project-library-cover-surface) !important;
+        background: var(--project-library-cover-surface);
     }
     .project-library-cover-art {
         position: absolute;
@@ -6445,7 +6445,7 @@
         }
     }
     .workspace-modal.workspace-modal-wide.workflow-chapter-modal {
-        width: min(1360px, calc(100vw - 48px)) !important;
+        width: min(1360px, calc(100vw - 48px));
     }
     .workflow-chapter-modal-shell {
         display: flex;
@@ -6671,7 +6671,7 @@
     }
     @media (max-width: 700px) {
         .workspace-modal.workspace-modal-wide.workflow-chapter-modal {
-            width: calc(100vw - 24px) !important;
+            width: calc(100vw - 24px);
         }
         .workflow-chapter-modal-shell {
             height: min(760px, 90dvh);
@@ -7345,7 +7345,7 @@
 
     /* 章节编辑器：稿纸式正文区 */
     .project-chapter-editor-scroll {
-        background: linear-gradient(180deg, color-mix(in srgb, var(--foreground) 1.6%, transparent), transparent 96px), color-mix(in srgb, var(--foreground) 1.4%, transparent) !important;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--foreground) 1.6%, transparent), transparent 96px), color-mix(in srgb, var(--foreground) 1.4%, transparent);
     }
 
     .project-chapter-editor-wrap {
@@ -7391,7 +7391,7 @@
     /* 设置页分区收拢 */
     .project-workbench-page section.border-b,
     .project-workbench-page section.border-y {
-        border-color: color-mix(in srgb, var(--foreground) 9%, transparent) !important;
+        border-color: color-mix(in srgb, var(--foreground) 9%, transparent);
     }
 
     @media (max-width: 640px) {
@@ -8158,7 +8158,7 @@
 
     @media (min-width: 640px) {
         .app-list-search {
-            width: 20rem !important;
+            width: 20rem;
             flex: 0 0 20rem;
         }
     }
@@ -8486,7 +8486,7 @@
     }
 
     .style-center-card:not(.is-active):hover {
-        border-color: color-mix(in srgb, var(--foreground) 24%, transparent) !important;
+        border-color: color-mix(in srgb, var(--foreground) 24%, transparent);
     }
 
     .canvas-style-picker-modal .ant-modal-container {
@@ -8783,8 +8783,8 @@
 
     /* Logo 选择器只负责定位，不引入弹出/收起动画。 */
     .model-logo-picker-popover {
-        animation: none !important;
-        transition: none !important;
+        animation: none;
+        transition: none;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -9204,18 +9204,18 @@
     }
 
     .canvas-preset-picker-popover {
-        filter: none !important;
+        filter: none;
     }
 
     .canvas-composer-popover-surface {
-        border: 0 !important;
-        border-radius: 8px !important;
-        background: var(--workspace-surface-strong) !important;
+        border: 0;
+        border-radius: 8px;
+        background: var(--workspace-surface-strong);
         box-shadow:
             0 1px 2px color-mix(in srgb, rgba(0, 0, 0, 0.22) 50%, transparent),
-            0 14px 38px rgba(0, 0, 0, 0.22) !important;
+            0 14px 38px rgba(0, 0, 0, 0.22);
         overflow: hidden;
-        padding: 0 !important;
+        padding: 0;
         backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
         -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     }
@@ -9223,16 +9223,16 @@
     .dark .canvas-composer-popover-surface {
         box-shadow:
             0 1px 2px color-mix(in srgb, rgba(0, 0, 0, 0.34) 50%, transparent),
-            0 16px 40px rgba(0, 0, 0, 0.34) !important;
+            0 16px 40px rgba(0, 0, 0, 0.34);
     }
 
     .canvas-composer-popover-content {
-        padding: 0 !important;
+        padding: 0;
     }
 
     .canvas-preset-picker-trigger:focus-visible,
     .canvas-preset-picker-trigger[aria-expanded="true"] {
-        background: color-mix(in srgb, var(--workspace-accent) 18%, transparent) !important;
+        background: color-mix(in srgb, var(--workspace-accent) 18%, transparent);
         outline: none;
     }
 
@@ -9327,21 +9327,21 @@
     }
 
     body.app-spatial-overlays .canvas-composer-popover-surface {
-        border: 0 !important;
-        background: var(--workspace-surface-strong) !important;
+        border: 0;
+        background: var(--workspace-surface-strong);
     }
 
     html:not(.dark) body.app-spatial-overlays .canvas-composer-popover-surface {
-        background: #ffffff !important;
+        background: #ffffff;
         box-shadow:
             0 1px 2px color-mix(in srgb, rgba(15, 23, 42, 0.13) 50%, transparent),
-            0 14px 34px rgba(15, 23, 42, 0.13) !important;
+            0 14px 34px rgba(15, 23, 42, 0.13);
     }
 
     .dark body.app-spatial-overlays .canvas-composer-popover-surface {
         box-shadow:
             0 1px 2px color-mix(in srgb, rgba(0, 0, 0, 0.3) 50%, transparent),
-            0 16px 40px rgba(0, 0, 0, 0.3) !important;
+            0 16px 40px rgba(0, 0, 0, 0.3);
     }
 
     .agent-text-model-select .ant-select-content {

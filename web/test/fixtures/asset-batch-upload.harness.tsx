@@ -148,7 +148,7 @@ test("上传及同步收尾期间锁定文件和分类，重复点击不会产�
     expect(uploadImage).toHaveBeenCalledTimes(1);
     expect(input().disabled).toBe(true);
     expect(zone().disabled).toBe(true);
-    expect(document.querySelectorAll(".ant-select-disabled")).toHaveLength(3);
+    expect(document.querySelectorAll('.library-batch-upload-modal [role="combobox"]:disabled, .library-batch-upload-modal input[type="text"]:disabled')).toHaveLength(3);
     await choose("late.png");
     await act(async () => {
         const drop = new dom.Event("drop", { bubbles: true, cancelable: true });

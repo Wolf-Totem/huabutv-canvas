@@ -55,6 +55,18 @@ for (const rel of zeroImportantCssFiles) {
     }
 }
 
+// 3a. 核心样式层（web/src/styles/layers/）!important 总数只降不升（原 799 处，已压降至 325 以内）
+const layerCssDir = path.join(root, "web/src/styles/layers");
+let layerImportantCount = 0;
+for (const file of fs.readdirSync(layerCssDir)) {
+    if (!file.endsWith(".css")) continue;
+    const text = fs.readFileSync(path.join(layerCssDir, file), "utf8");
+    layerImportantCount += (text.match(/!important/g) || []).length;
+}
+if (layerImportantCount > 325) {
+    errors.push(`web/src/styles/layers/ 的 !important 总数为 ${layerImportantCount}，超过上限 325（禁止新增 !important 覆盖战）`);
+}
+
 // 3b. 管理后台壳层不再引入 AntD Dropdown
 const adminShellText = fs.readFileSync(path.join(root, "web/src/pages/admin/components/admin-shell.tsx"), "utf8");
 if (/\bDropdown\b/.test(adminShellText)) {

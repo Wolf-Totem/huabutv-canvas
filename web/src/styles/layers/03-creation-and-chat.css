@@ -157,8 +157,8 @@
 }
 
 html[data-theme-switching="true"] :where(.canvas-node-shell, .aceternity-comet-card, .aceternity-floating-panel, .canvas-connection-comet, .canvas-connection-draft) {
-    animation: none !important;
-    transition: none !important;
+    animation: none;
+    transition: none;
 }
 
 /* 创作页是工作舞台，不使用管理台的边框、卡片和分段控件语言。 */
@@ -457,18 +457,18 @@ html:not(.dark) .creation-chat-control[aria-pressed="true"] > svg {
 
 .creation-control-popover-surface {
     overflow: hidden;
-    border: 0 !important;
-    border-radius: 8px !important;
-    background: rgba(30, 32, 37, 0.92) !important;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(30, 32, 37, 0.92);
     box-shadow:
         0 1px 2px color-mix(in srgb, rgba(0, 0, 0, 0.3) 50%, transparent),
-        0 18px 44px rgba(0, 0, 0, 0.3) !important;
+        0 18px 44px rgba(0, 0, 0, 0.3);
     backdrop-filter: blur(18px) saturate(120%);
     -webkit-backdrop-filter: blur(18px) saturate(120%);
 }
 
 .creation-control-popover-content {
-    padding: 0 !important;
+    padding: 0;
 }
 
 .creation-parameter-menu {
@@ -638,14 +638,14 @@ html:not(.dark) .creation-chat-control[aria-pressed="true"] > svg {
 }
 
 html:not(.dark) .creation-control-popover-surface {
-    background: rgba(255, 255, 255, 0.94) !important;
+    background: rgba(255, 255, 255, 0.94);
     box-shadow:
         0 1px 2px color-mix(in srgb, rgba(28, 32, 37, 0.12) 50%, transparent),
-        0 16px 38px rgba(28, 32, 37, 0.12) !important;
+        0 16px 38px rgba(28, 32, 37, 0.12);
 }
 html:not(.dark) .creation-parameter-section h3,
 html:not(.dark) .creation-duration-menu > div:first-child {
-    color: #727980 !important;
+    color: #727980;
 }
 html:not(.dark) .creation-choice-grid button {
     color: #737a82;
@@ -1255,12 +1255,12 @@ html:not(.dark) .creation-duration-menu strong {
 }
 .app-workspace-shell.is-creation-workspace,
 .app-workspace-shell.is-creation-workspace .app-workspace-stage {
-    background: var(--workspace-page) !important;
+    background: var(--workspace-page);
 }
 
 html:not(.dark) .app-workspace-shell.is-creation-workspace,
 html:not(.dark) .app-workspace-shell.is-creation-workspace .app-workspace-stage {
-    background: var(--workspace-page) !important;
+    background: var(--workspace-page);
 }
 
 .creation-empty-workspace {
@@ -2680,13 +2680,13 @@ html:not(.dark) .creation-media-preview-modal .ant-modal-container {
 
 /* 解除旧版参数侧栏 Grid，Popover 必须是纵向信息分组。 */
 .creation-parameter-section {
-    display: block !important;
-    grid-template-columns: none !important;
-    gap: 0 !important;
+    display: block;
+    grid-template-columns: none;
+    gap: 0;
 }
 
 .creation-parameter-section h3 {
-    margin: 0 0 8px !important;
+    margin: 0 0 8px;
 }
 .creation-parameter-content {
     min-width: 0;
@@ -2705,20 +2705,20 @@ html:not(.dark) .creation-media-preview-modal .ant-modal-container {
     min-height: 32px;
 }
 .creation-duration-menu {
-    display: block !important;
-    width: 270px !important;
-    grid-template-columns: none !important;
-    padding: 12px 16px 16px !important;
+    display: block;
+    width: 270px;
+    grid-template-columns: none;
+    padding: 12px 16px 16px;
 }
 .creation-duration-heading {
-    display: flex !important;
-    flex-direction: row !important;
+    display: flex;
+    flex-direction: row;
     align-items: baseline;
     justify-content: space-between;
     margin-bottom: 8px;
 }
 .creation-duration-choices {
-    display: grid !important;
+    display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px;
 }
@@ -2726,107 +2726,107 @@ html:not(.dark) .creation-media-preview-modal .ant-modal-container {
     height: 30px;
 }
 .creation-custom-value.is-duration {
-    grid-column: auto !important;
+    grid-column: auto;
     width: 100%;
     margin-top: 8px;
 }
 
 /* 创作参数是即时选择，不使用后台式表单控件。 */
 .creation-control-popover-surface {
-    border: 0 !important;
-    border-radius: 12px !important;
-    background: rgba(25, 27, 31, 0.96) !important;
+    border: 0;
+    border-radius: 12px;
+    background: rgba(25, 27, 31, 0.96);
     box-shadow:
         0 1px 2px color-mix(in srgb, rgba(0, 0, 0, 0.34) 50%, transparent),
-        0 20px 48px rgba(0, 0, 0, 0.34) !important;
+        0 20px 48px rgba(0, 0, 0, 0.34);
 }
 
 .creation-parameter-menu {
-    width: 288px !important;
-    padding: 12px !important;
+    width: 288px;
+    padding: 12px;
 }
 
 .creation-parameter-section,
 .creation-parameter-section + .creation-parameter-section {
-    display: block !important;
-    margin: 0 !important;
+    display: block;
+    margin: 0;
 }
 
 .creation-parameter-section + .creation-parameter-section {
-    margin-top: 16px !important;
+    margin-top: 16px;
 }
 
 .creation-parameter-section > header,
 .creation-duration-heading {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
     justify-content: space-between;
     min-height: 18px;
-    margin: 0 2px 8px !important;
+    margin: 0 2px 8px;
 }
 
 .creation-parameter-section h3,
 .creation-duration-heading > span {
-    margin: 0 !important;
-    color: var(--creation-muted) !important;
-    font-size: 11px !important;
-    font-weight: 500 !important;
-    letter-spacing: 0 !important;
+    margin: 0;
+    color: var(--creation-muted);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0;
 }
 
 .creation-parameter-section > header > span,
 .creation-duration-heading strong {
-    color: var(--creation-text) !important;
-    font-size: 11px !important;
-    font-weight: 600 !important;
+    color: var(--creation-text);
+    font-size: 11px;
+    font-weight: 600;
 }
 
 .creation-choice-grid {
-    gap: 4px !important;
+    gap: 4px;
 }
 .creation-choice-grid.is-ratio {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .creation-choice-grid.is-resolution {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .creation-choice-grid.is-ratio button,
 .creation-choice-grid.is-resolution button,
 .creation-choice-grid.is-quality button,
 .creation-choice-grid.is-count button {
-    display: flex !important;
-    min-height: 34px !important;
-    align-items: center !important;
-    justify-content: center !important;
+    display: flex;
+    min-height: 34px;
+    align-items: center;
+    justify-content: center;
     gap: 8px;
-    border: 0 !important;
-    border-radius: 8px !important;
-    background: transparent !important;
-    color: var(--creation-muted) !important;
-    font-size: 11px !important;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--creation-muted);
+    font-size: 11px;
     font-weight: 500;
     transition:
         background-color 160ms var(--motion-ease-out),
         color 160ms var(--motion-ease-out),
-        transform 160ms var(--motion-ease-out) !important;
+        transform 160ms var(--motion-ease-out);
 }
 
 .creation-choice-grid button:hover {
-    background: rgba(255, 255, 255, 0.055) !important;
-    color: var(--creation-text) !important;
+    background: rgba(255, 255, 255, 0.055);
+    color: var(--creation-text);
 }
 
 .creation-choice-grid button.is-selected {
-    background: var(--control-selected-bg) !important;
-    color: var(--control-selected-fg) !important;
+    background: var(--control-selected-bg);
+    color: var(--control-selected-fg);
 }
 
 .creation-choice-grid .creation-ratio-preview {
     display: grid;
-    width: 18px !important;
-    height: 14px !important;
+    width: 18px;
+    height: 14px;
     flex: 0 0 18px;
     place-items: center;
 }
@@ -2834,25 +2834,25 @@ html:not(.dark) .creation-media-preview-modal .ant-modal-container {
 .creation-choice-grid .creation-ratio-preview > span {
     max-width: 18px;
     max-height: 14px;
-    border-width: 1px !important;
-    border-radius: 4px !important;
+    border-width: 1px;
+    border-radius: 4px;
 }
 
 .creation-custom-trigger {
-    display: inline-flex !important;
-    height: 26px !important;
+    display: inline-flex;
+    height: 26px;
     align-items: center;
     gap: 4px;
     margin: 4px 0 0 2px;
-    border: 0 !important;
+    border: 0;
     border-radius: 4px;
-    background: transparent !important;
-    padding: 0 2px !important;
-    color: var(--creation-muted) !important;
-    font-size: 11px !important;
+    background: transparent;
+    padding: 0 2px;
+    color: var(--creation-muted);
+    font-size: 11px;
     transition:
         color 160ms var(--motion-ease-out),
-        background-color 160ms var(--motion-ease-out) !important;
+        background-color 160ms var(--motion-ease-out);
 }
 
 .creation-custom-trigger svg {
@@ -2860,34 +2860,34 @@ html:not(.dark) .creation-media-preview-modal .ant-modal-container {
     height: 12px;
 }
 .creation-custom-trigger:hover {
-    background: rgba(255, 255, 255, 0.05) !important;
-    color: var(--creation-text) !important;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--creation-text);
 }
 
 .creation-custom-value,
 .creation-custom-value.is-duration {
-    display: flex !important;
-    width: 100% !important;
-    height: 32px !important;
+    display: flex;
+    width: 100%;
+    height: 32px;
     align-items: center;
     gap: 8px;
-    margin-top: 4px !important;
-    border: 0 !important;
-    border-radius: 8px !important;
-    background: rgba(255, 255, 255, 0.055) !important;
-    padding: 0 8px !important;
-    color: var(--creation-muted) !important;
-    font-size: 11px !important;
+    margin-top: 4px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.055);
+    padding: 0 8px;
+    color: var(--creation-muted);
+    font-size: 11px;
 }
 
 .creation-custom-value input {
     min-width: 0;
     flex: 1;
-    border: 0 !important;
-    outline: 0 !important;
-    background: transparent !important;
-    color: var(--creation-text) !important;
-    font-size: 11px !important;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--creation-text);
+    font-size: 11px;
 }
 
 .creation-custom-value em {
@@ -2936,53 +2936,53 @@ html:not(.dark) .creation-media-preview-modal .ant-modal-container {
 }
 
 .creation-duration-menu {
-    display: block !important;
-    width: 262px !important;
-    padding: 12px !important;
+    display: block;
+    width: 262px;
+    padding: 12px;
 }
 
 .creation-duration-choices {
-    display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-    gap: 4px !important;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
 }
 
 .creation-duration-choices button {
-    height: 32px !important;
+    height: 32px;
     min-width: 0;
-    border: 0 !important;
-    border-radius: 8px !important;
-    background: transparent !important;
-    color: var(--creation-muted) !important;
-    font-size: 11px !important;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--creation-muted);
+    font-size: 11px;
     font-weight: 500;
     transition:
         background-color 160ms var(--motion-ease-out),
-        color 160ms var(--motion-ease-out) !important;
+        color 160ms var(--motion-ease-out);
 }
 
 .creation-duration-choices button:hover {
-    background: rgba(255, 255, 255, 0.055) !important;
-    color: var(--creation-text) !important;
+    background: rgba(255, 255, 255, 0.055);
+    color: var(--creation-text);
 }
 .creation-duration-choices button.is-selected {
-    background: var(--control-selected-bg) !important;
-    color: var(--control-selected-fg) !important;
+    background: var(--control-selected-bg);
+    color: var(--control-selected-fg);
 }
 
 html:not(.dark) .creation-control-popover-surface {
-    background: rgba(255, 255, 255, 0.98) !important;
+    background: rgba(255, 255, 255, 0.98);
     box-shadow:
         0 1px 2px color-mix(in srgb, rgba(25, 29, 35, 0.14) 50%, transparent),
-        0 20px 48px rgba(25, 29, 35, 0.14) !important;
+        0 20px 48px rgba(25, 29, 35, 0.14);
 }
 html:not(.dark) .creation-choice-grid button:hover,
 html:not(.dark) .creation-duration-choices button:hover,
 html:not(.dark) .creation-custom-trigger:hover {
-    background: rgba(28, 32, 37, 0.055) !important;
+    background: rgba(28, 32, 37, 0.055);
 }
 html:not(.dark) .creation-custom-value {
-    background: rgba(28, 32, 37, 0.055) !important;
+    background: rgba(28, 32, 37, 0.055);
 }
 
 /* 历史对话是按更新时间倒序排列的普通记录列表，不使用时间轴视觉。 */
@@ -3257,7 +3257,7 @@ html:not(.dark) .creation-custom-value {
     transition: opacity var(--user-motion);
 }
 /* 更多按钮只在悬停 / 聚焦 / 菜单打开时出现，与时间互换位置。
-   workspace-product.css 会给浮层里的纯图标按钮加悬停底色（!important），这里用同一表面层级接住。 */
+   workspace-product.css 会给浮层里的纯图标按钮加悬停底色（），这里用同一表面层级接住。 */
 .creation-history-more {
     position: absolute;
     z-index: 2;
@@ -3291,8 +3291,8 @@ html:not(.dark) .creation-custom-value {
     opacity: 1;
 }
 .creation-history-drawer .creation-history-row button.creation-history-more:is(:hover, .is-open) {
-    background: var(--user-surface-hover) !important;
-    color: var(--user-ink) !important;
+    background: var(--user-surface-hover);
+    color: var(--user-ink);
 }
 .creation-history-more:focus-visible {
     outline: 2px solid var(--control-focus-ring);
@@ -3392,7 +3392,7 @@ html:not(.dark) .creation-custom-value {
         height: 40px;
     }
     .creation-history-drawer {
-        width: 100vw !important;
+        width: 100vw;
         max-width: 100vw;
     }
     .creation-history-drawer-root .ant-drawer-content-wrapper {
@@ -3567,15 +3567,15 @@ html:not(.dark) .creation-custom-value {
 
 /* Modal 关闭后会把焦点还给触发按钮；收窄该按钮的键盘焦点环，避免出现持续的粗灰边。 */
 .canvas-topbar-import-button:focus-visible {
-    outline: 1px solid color-mix(in srgb, var(--foreground) 55%, transparent) !important;
-    outline-offset: 1px !important;
-    box-shadow: none !important;
+    outline: 1px solid color-mix(in srgb, var(--foreground) 55%, transparent);
+    outline-offset: 1px;
+    box-shadow: none;
 }
 
 :where([class*="card"], [class*="Card"]):focus:not(:focus-visible),
 :where([class*="card"], [class*="Card"]):has(:focus:not(:focus-visible)) {
-    outline: none !important;
-    box-shadow: none !important;
+    outline: none;
+    box-shadow: none;
 }
 
 /* 显式兜底：Tailwind 生成的 hover 背景在部分层叠顺序下未生效，这里保持语义 token 一致。 */
@@ -3675,14 +3675,14 @@ html:not(.dark) .creation-custom-value {
 
 /* 素材选择器是创作页、自由画布和项目画布的唯一视觉入口。 */
 .workspace-modal {
-    width: min(var(--modal-width-standard), calc(100vw - var(--space-6))) !important;
-    max-width: calc(100vw - var(--space-6)) !important;
+    width: min(var(--modal-width-standard), calc(100vw - var(--space-6)));
+    max-width: calc(100vw - var(--space-6));
 }
 .workspace-modal.workspace-modal-compact {
-    width: min(var(--modal-width-compact), calc(100vw - var(--space-6))) !important;
+    width: min(var(--modal-width-compact), calc(100vw - var(--space-6)));
 }
 .workspace-modal.workspace-modal-wide {
-    width: min(var(--modal-width-wide), calc(100vw - var(--space-6))) !important;
+    width: min(var(--modal-width-wide), calc(100vw - var(--space-6)));
 }
 :is(.workspace-modal, .library-modal) .ant-modal-container {
     overflow: hidden;
@@ -4408,24 +4408,24 @@ html:not(.dark) .creation-custom-value {
 
 .app-story-create-input,
 .app-story-create-input textarea {
-    resize: none !important;
-    border-color: transparent !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    padding: 2px 0 !important;
-    font-size: var(--fs-body) !important;
-    color: var(--foreground) !important;
+    resize: none;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    padding: 2px 0;
+    font-size: var(--fs-body);
+    color: var(--foreground);
 }
 
 .app-story-create-input:focus,
 .app-story-create-input textarea:focus {
-    border-color: transparent !important;
-    box-shadow: none !important;
+    border-color: transparent;
+    box-shadow: none;
 }
 
 .app-story-create-input::placeholder,
 .app-story-create-input textarea::placeholder {
-    color: color-mix(in srgb, var(--foreground) 38%, transparent) !important;
+    color: color-mix(in srgb, var(--foreground) 38%, transparent);
 }
 
 .app-story-create-style-chip {
@@ -5275,7 +5275,7 @@ html:not(.dark) .creation-custom-value {
 
 @media (max-width: 860px) {
     .skill-package-modal {
-        width: 96vw !important;
+        width: 96vw;
         max-width: 96vw;
     }
     .skill-package-modal .ant-modal-container {
@@ -5384,7 +5384,7 @@ html:not(.dark) .creation-custom-value {
     border-color: color-mix(in srgb, var(--foreground) 10%, transparent);
 }
 .library-drawer .asset-drawer-content {
-    border-color: color-mix(in srgb, var(--foreground) 10%, transparent) !important;
+    border-color: color-mix(in srgb, var(--foreground) 10%, transparent);
     background: color-mix(in srgb, var(--foreground) 3%, transparent);
 }
 
@@ -7109,9 +7109,9 @@ html:not(.dark) .creation-custom-value {
     flex-wrap: wrap;
 }
 .library-drawer .asset-archive-tag {
-    border-color: color-mix(in srgb, var(--foreground) 14%, transparent) !important;
-    background: color-mix(in srgb, var(--foreground) 6%, transparent) !important;
-    color: color-mix(in srgb, var(--foreground) 72%, transparent) !important;
+    border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+    background: color-mix(in srgb, var(--foreground) 6%, transparent);
+    color: color-mix(in srgb, var(--foreground) 72%, transparent);
 }
 .library-drawer .ant-btn-primary {
     box-shadow: none;
@@ -7362,7 +7362,7 @@ html:not(.dark) .creation-custom-value {
 .ai-message-codeblock-pre .shiki {
     margin: 0;
     padding: 0;
-    background: transparent !important;
+    background: transparent;
 }
 .ai-message-codeblock-pre .shiki code {
     font-family: inherit;
@@ -7371,11 +7371,11 @@ html:not(.dark) .creation-custom-value {
 }
 html:not(.dark) .ai-message-codeblock-pre .shiki,
 html:not(.dark) .ai-message-codeblock-pre .shiki span {
-    color: var(--shiki-light) !important;
+    color: var(--shiki-light);
 }
 html.dark .ai-message-codeblock-pre .shiki,
 html.dark .ai-message-codeblock-pre .shiki span {
-    color: var(--shiki-dark) !important;
+    color: var(--shiki-dark);
 }
 .ai-message-markdown-link {
     color: var(--primary);
