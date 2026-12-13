@@ -92,6 +92,9 @@ const antdFreeTargets = [
     "web/src/components/model-picker.tsx",
     "web/src/components/model-logo.tsx",
     "web/src/components/model-icon-picker.tsx",
+    "web/src/components/canvas/canvas-delete-projects-dialog.tsx",
+    "web/src/components/canvas/canvas-folder-card.tsx",
+    "web/src/components/canvas/canvas-history-drawer.tsx",
     "web/src/components/canvas/canvas-project-card.tsx",
     "web/src/components/conversation/voice-recording-button.tsx",
     "web/src/components/layout/app-feedback.tsx",
@@ -123,6 +126,7 @@ const antdFreeTargets = [
     "web/src/pages/workbench",
     "web/src/pages/assets",
     "web/src/pages/canvas/index.tsx",
+    "web/src/pages/plugins",
 ];
 function collectTsFiles(targetRel) {
     const abs = path.join(root, targetRel);

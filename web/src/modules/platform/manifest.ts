@@ -35,7 +35,7 @@ export const platformModuleManifests: readonly FeatureModuleManifest[] = [
         category: "platform",
         routePrefixes: ["/plugins"],
         featureFlag: "pluginCenterEnabled",
-        legacyAntd: true,
+        legacyAntd: false,
         pages: [platformModulePages.plugins, platformModulePages.eagleLibrary],
         preload: (pathname = "") => {
             const segments = pathname.split(/[?#]/, 1)[0].split("/").filter(Boolean);

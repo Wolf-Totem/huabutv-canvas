@@ -1,24 +1,30 @@
-import { ArrowLeft, ChevronDown, ChevronUp, Download, FileAudio, FileBox, FileImage, FileVideo, FolderOpen, FolderPlus, RefreshCw, Search, Settings2, Upload } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Download, FileAudio, FileBox, FileImage, FileVideo, FolderOpen, FolderPlus, RefreshCw, Settings2, Upload } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { App, Button, Drawer, Input, Spin, Tag, Tree, Typography } from "antd";
-import { IconButton } from "@/components/ui/base/buttons";
-import { EmptyState } from "@/components/ui/product/empty-state";
-import type { DataNode } from "antd/es/tree";
 import { useNavigate } from "react-router";
 
+import { AssetLibraryCard, AssetLibraryCardMedia } from "@/components/assets/asset-library-card";
+import { CollectionGrid, ListToolbar, PageHeader, PaginationBar, WorkspacePage } from "@/components/layout/workspace-page";
+import { IconButton } from "@/components/ui/base/buttons";
+import { ListSearchInput } from "@/components/ui/base/list-search-input";
+import { EmptyState } from "@/components/ui/product/empty-state";
+import { ShadcnBadge, ShadcnButton, ShadcnDrawer, ShadcnInput, ShadcnSpinner, useShadcnFeedback } from "@/components/ui/shadcn";
 import { createEagleAssetSource, EAGLE_DEFAULT_BASE_URL, eagleAssetPlugin } from "@/lib/plugins/builtin/eagle";
 import type { ExternalAssetFolder, ExternalAssetItem } from "@/lib/plugins/plugin-types";
-import type { Asset } from "@/stores/use-asset-store";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
-import { useUserStore } from "@/stores/use-user-store";
+import type { Asset } from "@/stores/use-asset-store";
 import { usePluginStore } from "@/stores/use-plugin-store";
-import { CollectionGrid, ListToolbar, PageHeader, PaginationBar, WorkspacePage } from "@/components/layout/workspace-page";
-import { AssetLibraryCard, AssetLibraryCardMedia } from "@/components/assets/asset-library-card";
+import { useUserStore } from "@/stores/use-user-store";
 import "./eagle.css";
+
+type EagleFolderNode = {
+    id: string;
+    name: string;
+    children: EagleFolderNode[];
+};
 
 export default function EagleLibraryPage() {
     const navigate = useNavigate();
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const brandName = useAppearanceStore((state) => state.appearance.brandName);
     const installations = usePluginStore((state) => state.installations);
     const hydrated = usePluginStore((state) => state.hydrated);
@@ -50,7 +56,7 @@ export default function EagleLibraryPage() {
     const [previewItem, setPreviewItem] = useState<ExternalAssetItem | null>(null);
     const [foldersExpanded, setFoldersExpanded] = useState(true);
 
-    const treeData = useMemo<DataNode[]>(() => renderFolderNodes(folders), [folders]);
+    const treeData = useMemo<EagleFolderNode[]>(() => buildFolderTree(folders), [folders]);
     const folderPath = useMemo(() => externalFolderPath(folders, selectedFolder), [folders, selectedFolder]);
     const currentFolder = folders.find((folder) => folder.id === selectedFolder);
     const visibleItems = useMemo(() => items.slice((page - 1) * pageSize, page * pageSize), [items, page, pageSize]);
@@ -153,20 +159,22 @@ export default function EagleLibraryPage() {
                     title="Eagle 素材库"
                     description={`把 Eagle 作为${brandName}的外部素材来源，直接浏览和管理 Eagle 原始文件。`}
                     actions={
-                        <Button icon={<ArrowLeft className="size-3.5" />} onClick={() => navigate("/assets")}>
-                            返回{brandName}素材库
-                        </Button>
+                        <ShadcnButton variant="outline" size="sm" onClick={() => navigate("/assets")}>
+                            <ArrowLeft className="size-3.5" />
+                            <span>返回{brandName}素材库</span>
+                        </ShadcnButton>
                     }
                 />
-                <section className="mt-4 library-card-surface flex min-h-72 flex-col items-center justify-center rounded-[var(--r-xl)] px-6 py-10 text-center">
+                <section className="library-card-surface mt-4 flex min-h-72 flex-col items-center justify-center rounded-[var(--r-xl)] px-6 py-10 text-center">
                     <span className="grid size-14 place-items-center rounded-[var(--r-lg)] bg-[var(--workspace-accent-soft)] text-[var(--workspace-accent)]">
                         <FolderOpen className="size-7" aria-hidden="true" />
                     </span>
                     <h2 className="mt-4 text-base font-semibold">先启用 Eagle 素材来源</h2>
                     <p className="mt-2 max-w-md text-sm leading-6 text-foreground/55">启用后，这里会直接显示 Eagle 原本的文件夹和文件，不会把素材复制成{brandName}本地素材。</p>
-                    <Button type="primary" className="mt-5" icon={<Settings2 className="size-4" />} onClick={() => navigate("/plugins")}>
-                        去插件中心启用
-                    </Button>
+                    <ShadcnButton variant="primary" size="sm" className="mt-5" onClick={() => navigate("/plugins")}>
+                        <Settings2 className="size-4" />
+                        <span>去插件中心启用</span>
+                    </ShadcnButton>
                 </section>
             </WorkspacePage>
         );
@@ -183,15 +191,18 @@ export default function EagleLibraryPage() {
                         actions={
                             <div className="assets-header-actions">
                                 <div className="assets-header-action-buttons">
-                                    <Button className="library-primary-action" type="primary" icon={<Upload className="size-3.5" />} onClick={() => fileInputRef.current?.click()} disabled={working}>
-                                        写入素材
-                                    </Button>
-                                    <Button icon={<ArrowLeft className="size-3.5" />} onClick={() => navigate("/assets")}>
-                                        {brandName}素材库
-                                    </Button>
-                                    <Button icon={<Settings2 className="size-3.5" />} onClick={() => navigate("/plugins")}>
-                                        插件设置
-                                    </Button>
+                                    <ShadcnButton className="library-primary-action" variant="primary" size="sm" onClick={() => fileInputRef.current?.click()} disabled={working}>
+                                        <Upload className="size-3.5" />
+                                        <span>{progress || "写入素材"}</span>
+                                    </ShadcnButton>
+                                    <ShadcnButton variant="outline" size="sm" onClick={() => navigate("/assets")}>
+                                        <ArrowLeft className="size-3.5" />
+                                        <span>{brandName}素材库</span>
+                                    </ShadcnButton>
+                                    <ShadcnButton variant="outline" size="sm" onClick={() => navigate("/plugins")}>
+                                        <Settings2 className="size-3.5" />
+                                        <span>插件设置</span>
+                                    </ShadcnButton>
                                 </div>
                             </div>
                         }
@@ -205,22 +216,24 @@ export default function EagleLibraryPage() {
                             void load(selectedFolder, "");
                         }}
                         trailing={
-                            <Button icon={<RefreshCw className="size-3.5" />} loading={loading} onClick={() => void load()}>
-                                刷新
-                            </Button>
+                            <ShadcnButton variant="outline" size="sm" loading={loading} onClick={() => void load()}>
+                                <RefreshCw className="size-3.5" />
+                                <span>刷新</span>
+                            </ShadcnButton>
                         }
                     >
-                        <Input
-                            allowClear
+                        <ListSearchInput
                             className="w-full sm:w-80"
-                            prefix={<Search className="size-4 text-foreground/40" />}
                             value={keyword}
                             placeholder="搜索 Eagle 素材标题、标签或文件夹"
-                            onChange={(event) => {
+                            aria-label="搜索 Eagle 素材"
+                            onValueChange={(value) => {
                                 setPage(1);
-                                setKeyword(event.target.value);
+                                setKeyword(value);
                             }}
-                            onPressEnter={() => void load()}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter") void load();
+                            }}
                         />
                     </ListToolbar>
                 </div>
@@ -228,9 +241,10 @@ export default function EagleLibraryPage() {
                 {error ? (
                     <div className="mt-3 flex items-start justify-between gap-3 rounded-[var(--r-lg)] bg-danger/[.08] px-4 py-3 text-sm text-danger" role="alert">
                         <span>{error}</span>
-                        <Button size="small" icon={<RefreshCw className="size-3.5" />} onClick={() => void load()}>
-                            重试
-                        </Button>
+                        <ShadcnButton variant="outline" size="xs" onClick={() => void load()}>
+                            <RefreshCw className="size-3.5" />
+                            <span>重试</span>
+                        </ShadcnButton>
                     </div>
                 ) : null}
 
@@ -254,16 +268,17 @@ export default function EagleLibraryPage() {
                             </div>
                             {foldersExpanded ? (
                                 treeData.length ? (
-                                    <div id="eagle-folder-tree">
-                                        <Tree className="eagle-folder-tree" blockNode selectable selectedKeys={selectedFolder ? [selectedFolder] : []} treeData={treeData} onSelect={(keys) => handleFolderSelect(String(keys[0] || "root"))} />
+                                    <div id="eagle-folder-tree" className="eagle-folder-tree space-y-0.5" role="tree" aria-label="Eagle 文件夹树">
+                                        <EagleFolderTree nodes={treeData} selectedFolder={selectedFolder} onSelect={handleFolderSelect} depth={0} />
                                     </div>
                                 ) : (
                                     <div className="eagle-folder-empty">Eagle 中还没有文件夹</div>
                                 )
                             ) : null}
-                            <Button className="eagle-folder-create" icon={<FolderPlus className="size-3.5" />} onClick={() => setFolderName((value) => (value ? "" : "新文件夹"))}>
-                                新建文件夹
-                            </Button>
+                            <ShadcnButton variant="outline" size="sm" className="eagle-folder-create w-full" onClick={() => setFolderName((value) => (value ? "" : "新文件夹"))}>
+                                <FolderPlus className="size-3.5" />
+                                <span>新建文件夹</span>
+                            </ShadcnButton>
                         </aside>
 
                         <section className="min-w-0">
@@ -290,42 +305,52 @@ export default function EagleLibraryPage() {
                                     <p className="mt-1 text-xs text-foreground/48">{currentFolder ? `当前文件夹由 Eagle 管理，${brandName}只负责展示和调用。` : "当前展示 Eagle 素材库中的全部文件。"}</p>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <Button icon={<FolderPlus className="size-3.5" />} onClick={() => setFolderName((value) => (value ? "" : "新文件夹"))}>
-                                        新建文件夹
-                                    </Button>
-                                    <Button
-                                        icon={<Download className="size-3.5" />}
+                                    <ShadcnButton variant="outline" size="sm" onClick={() => setFolderName((value) => (value ? "" : "新文件夹"))}>
+                                        <FolderPlus className="size-3.5" />
+                                        <span>新建文件夹</span>
+                                    </ShadcnButton>
+                                    <ShadcnButton
+                                        variant="outline"
+                                        size="sm"
                                         onClick={() => {
                                             const firstFile = visibleItems.find((item) => item.fileUrl);
                                             if (firstFile?.fileUrl) window.open(firstFile.fileUrl, "_blank", "noopener,noreferrer");
                                         }}
                                     >
-                                        下载当前文件
-                                    </Button>
+                                        <Download className="size-3.5" />
+                                        <span>下载当前文件</span>
+                                    </ShadcnButton>
                                 </div>
                             </div>
 
                             {folderName ? (
                                 <div className="mb-4 flex flex-wrap items-center gap-2 rounded-[var(--r-lg)] bg-surface-secondary p-3">
-                                    <Input
+                                    <ShadcnInput
                                         autoFocus
                                         value={folderName}
                                         onChange={(event) => setFolderName(event.target.value)}
-                                        onPressEnter={() => void handleCreateFolder()}
+                                        onKeyDown={(event) => {
+                                            if (event.key === "Enter") void handleCreateFolder();
+                                        }}
                                         placeholder="输入文件夹名称"
                                         className="min-w-48 flex-1"
                                         aria-label="新文件夹名称"
                                     />
-                                    <Button type="primary" loading={creatingFolder} onClick={() => void handleCreateFolder()}>
+                                    <ShadcnButton variant="primary" size="sm" loading={creatingFolder} onClick={() => void handleCreateFolder()}>
                                         创建
-                                    </Button>
-                                    <Button onClick={() => setFolderName("")}>取消</Button>
+                                    </ShadcnButton>
+                                    <ShadcnButton variant="outline" size="sm" onClick={() => setFolderName("")}>
+                                        取消
+                                    </ShadcnButton>
                                 </div>
                             ) : null}
 
                             {loading ? (
                                 <div className="library-loading-grid grid min-h-64 place-items-center">
-                                    <Spin tip="读取 Eagle 文件…" />
+                                    <div className="flex flex-col items-center gap-2 text-xs text-foreground/60">
+                                        <ShadcnSpinner className="size-6" />
+                                        <span>读取 Eagle 文件…</span>
+                                    </div>
                                 </div>
                             ) : items.length ? (
                                 <>
@@ -357,6 +382,41 @@ export default function EagleLibraryPage() {
                 <input ref={fileInputRef} type="file" accept="image/*,video/*,audio/*" multiple className="hidden" onChange={(event) => void handleUpload(event)} />
             </WorkspacePage>
             <EagleAssetDrawer item={previewItem} onClose={() => setPreviewItem(null)} totalBytes={totalBytes} />
+        </>
+    );
+}
+
+function EagleFolderTree({ nodes, selectedFolder, onSelect, depth }: { nodes: EagleFolderNode[]; selectedFolder: string; onSelect: (id: string) => void; depth: number }) {
+    const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+    return (
+        <>
+            {nodes.map((node) => {
+                const hasChildren = node.children.length > 0;
+                const isCollapsed = Boolean(collapsed[node.id]);
+                const isSelected = selectedFolder === node.id;
+                return (
+                    <div key={node.id} role="treeitem" aria-selected={isSelected}>
+                        <div className="flex items-center gap-1" style={{ paddingLeft: `${depth * 12}px` }}>
+                            {hasChildren ? (
+                                <button
+                                    type="button"
+                                    aria-label={isCollapsed ? `展开 ${node.name}` : `收起 ${node.name}`}
+                                    className="grid size-5 shrink-0 place-items-center rounded text-foreground/45 hover:bg-surface-hover hover:text-foreground"
+                                    onClick={() => setCollapsed((prev) => ({ ...prev, [node.id]: !prev[node.id] }))}
+                                >
+                                    {isCollapsed ? <ChevronRight className="size-3" /> : <ChevronDown className="size-3" />}
+                                </button>
+                            ) : (
+                                <span className="size-5 shrink-0" aria-hidden="true" />
+                            )}
+                            <button type="button" className={"assets-filter-item flex-1 " + (isSelected ? "is-active" : "")} onClick={() => onSelect(node.id)} title={node.name}>
+                                <span className="eagle-folder-tree-title truncate">{node.name}</span>
+                            </button>
+                        </div>
+                        {hasChildren && !isCollapsed ? <EagleFolderTree nodes={node.children} selectedFolder={selectedFolder} onSelect={onSelect} depth={depth + 1} /> : null}
+                    </div>
+                );
+            })}
         </>
     );
 }
@@ -410,7 +470,15 @@ function EagleItemCard({ item, selected, onOpen }: { item: ExternalAssetItem; se
 
 function EagleAssetDrawer({ item, onClose, totalBytes }: { item: ExternalAssetItem | null; onClose: () => void; totalBytes: number }) {
     return (
-        <Drawer className="library-drawer" title="素材档案" open={Boolean(item)} size="large" onClose={onClose}>
+        <ShadcnDrawer
+            className="library-drawer"
+            title="素材档案"
+            open={Boolean(item)}
+            width={640}
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen) onClose();
+            }}
+        >
             {item ? (
                 <div className="space-y-4">
                     <div className="asset-archive-header">
@@ -432,23 +500,19 @@ function EagleAssetDrawer({ item, onClose, totalBytes }: { item: ExternalAssetIt
                     </div>
                     {item.tags?.length ? (
                         <div>
-                            <Typography.Text strong className="text-xs">
-                                标签
-                            </Typography.Text>
+                            <h3 className="text-xs font-semibold text-foreground">标签</h3>
                             <div className="mt-2 flex flex-wrap gap-2">
                                 {item.tags.map((tag) => (
-                                    <Tag key={tag} className="m-0">
+                                    <ShadcnBadge key={tag} variant="outline">
                                         {tag}
-                                    </Tag>
+                                    </ShadcnBadge>
                                 ))}
                             </div>
                         </div>
                     ) : null}
                     {item.description ? (
                         <div>
-                            <Typography.Text strong className="text-xs">
-                                备注
-                            </Typography.Text>
+                            <h3 className="text-xs font-semibold text-foreground">备注</h3>
                             <p className="mt-2 text-sm leading-6 text-foreground/65">{item.description}</p>
                         </div>
                     ) : null}
@@ -460,7 +524,7 @@ function EagleAssetDrawer({ item, onClose, totalBytes }: { item: ExternalAssetIt
                     ) : null}
                 </div>
             ) : null}
-        </Drawer>
+        </ShadcnDrawer>
     );
 }
 
@@ -502,17 +566,13 @@ function formatDimensions(item: ExternalAssetItem) {
     return item.mimeType || assetKindLabel(item.kind);
 }
 
-function renderFolderNodes(folders: ExternalAssetFolder[], parentId = ""): DataNode[] {
+function buildFolderTree(folders: ExternalAssetFolder[], parentId = ""): EagleFolderNode[] {
     return folders
         .filter((folder) => (folder.parentId || "") === parentId)
         .map((folder) => ({
-            key: folder.id,
-            title: (
-                <span className="eagle-folder-tree-title" title={folder.name}>
-                    {folder.name}
-                </span>
-            ),
-            children: renderFolderNodes(folders, folder.id),
+            id: folder.id,
+            name: folder.name,
+            children: buildFolderTree(folders, folder.id),
         }));
 }
 

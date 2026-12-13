@@ -1,17 +1,16 @@
-import { App, Input } from "antd";
-import { CanvasAnchoredDropdown as Dropdown } from "./canvas-anchored-dropdown";
 import { Clock3, Download, FolderKanban, Layers3, LoaderCircle, MoreHorizontal, Pencil, Shapes, Trash2 } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ProjectPreview } from "@/components/canvas/canvas-project-card";
+import { ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, ShadcnDropdownMenuSeparator, ShadcnDropdownMenuTrigger, ShadcnInput, useShadcnFeedback } from "@/components/ui/shadcn";
 import { exportCanvasProjects } from "@/lib/canvas/canvas-export";
 import { formatAbsoluteDateTime, formatRelativeTime } from "@/lib/relative-time";
-import { useCanvasStore } from "@/stores/canvas/use-canvas-store";
+import { cn } from "@/lib/utils";
 import type { CanvasLibrarySummary } from "@/services/api/user-data";
 import { loadCanvasProjectForEditing, saveRemoteUserDataNow } from "@/services/user-data-sync";
+import { useCanvasStore } from "@/stores/canvas/use-canvas-store";
 import { useCanvasUiStore } from "@/stores/canvas/use-canvas-ui-store";
-import { cn } from "@/lib/utils";
 
 type CanvasFolderCardProps = {
     project: CanvasLibrarySummary;
@@ -26,7 +25,7 @@ type CanvasFolderCardProps = {
  * 节点数作为封面角标；重命名铅笔紧跟标题行尾，多选框与更多菜单浮在封面顶部，仅 hover/focus 显示，触屏常显。
  */
 export function CanvasFolderCard({ project, projectName, onClick, onPrefetch, opening = false }: CanvasFolderCardProps) {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const { t } = useTranslation();
     const renameProject = useCanvasStore((state) => state.renameProject);
     const selectedIds = useCanvasUiStore((state) => state.selectedProjectIds);
@@ -48,14 +47,18 @@ export function CanvasFolderCard({ project, projectName, onClick, onPrefetch, op
             await loadCanvasProjectForEditing(project.id);
             renameProject(project.id, editingTitle);
             await saveRemoteUserDataNow(project.id);
-        } catch (error) { message.error(error instanceof Error ? error.message : t("canvasB.common.renameFailed")); }
+        } catch (error) {
+            message.error(error instanceof Error ? error.message : t("canvasB.common.renameFailed"));
+        }
     };
     const exportProject = async () => {
         try {
             const fullProject = await loadCanvasProjectForEditing(project.id);
             if (!fullProject) throw new Error(t("canvasB.folderCard.notFound"));
             await exportCanvasProjects([fullProject], project.title || t("canvasB.common.canvas"));
-        } catch (error) { message.error(error instanceof Error ? error.message : t("canvasB.common.exportFailed")); }
+        } catch (error) {
+            message.error(error instanceof Error ? error.message : t("canvasB.common.exportFailed"));
+        }
     };
 
     const handleOpenKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -78,27 +81,33 @@ export function CanvasFolderCard({ project, projectName, onClick, onPrefetch, op
                         <span>{project.nodeCount}</span>
                         <span className="sr-only">{t("canvasB.folderCard.nodesSuffix")}</span>
                     </span>
-                    {opening ? <div className="canvas-collection-opening"><LoaderCircle className="size-5 animate-spin" aria-hidden="true" /><span>正在打开</span></div> : null}
+                    {opening ? (
+                        <div className="canvas-collection-opening">
+                            <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
+                            <span>正在打开</span>
+                        </div>
+                    ) : null}
                 </div>
                 <div className="canvas-collection-body">
                     <div className="canvas-collection-heading-row">
                         {editing ? (
-                            <Input
-                                className="canvas-collection-title-input"
-                                size="small"
+                            <ShadcnInput
+                                className="canvas-collection-title-input h-7 px-2 text-xs"
                                 value={editingTitle}
                                 aria-label={t("canvasB.folderCard.canvasName")}
                                 onChange={(event) => setEditingTitle(event.target.value)}
                                 onClick={(event) => event.stopPropagation()}
-                                onBlur={saveTitle}
+                                onBlur={() => void saveTitle()}
                                 onKeyDown={(event) => {
-                                    if (event.key === "Enter") saveTitle();
+                                    if (event.key === "Enter") void saveTitle();
                                     if (event.key === "Escape") stopEditing();
                                 }}
                                 autoFocus
                             />
                         ) : (
-                            <span className="canvas-collection-title" title={project.title}>{project.title}</span>
+                            <span className="canvas-collection-title" title={project.title}>
+                                {project.title}
+                            </span>
                         )}
                     </div>
                     <div className="canvas-collection-footer">
@@ -130,32 +139,38 @@ export function CanvasFolderCard({ project, projectName, onClick, onPrefetch, op
             ) : null}
 
             <span className={cn("canvas-collection-select", selected && "is-visible")} onClick={(event) => event.stopPropagation()}>
-                <input
-                    type="checkbox"
-                    checked={selected}
-                    onChange={(event) => toggleSelected(project.id, event.target.checked)}
-                    aria-label={t("canvasB.folderCard.selectTitle", { title: project.title })}
-                />
+                <input type="checkbox" checked={selected} onChange={(event) => toggleSelected(project.id, event.target.checked)} aria-label={t("canvasB.folderCard.selectTitle", { title: project.title })} />
             </span>
 
             <div className="canvas-collection-actions" onClick={(event) => event.stopPropagation()}>
-                <Dropdown
-                    trigger={["click"]}
-                    placement="bottomRight"
-                    menu={{
-                        onClick: ({ domEvent }) => domEvent.stopPropagation(),
-                        items: [
-                            { key: "rename", icon: <Pencil className="size-3.5" />, label: t("canvasB.common.rename"), onClick: () => startEditing(project.id, project.title) },
-                            { key: "export", icon: <Download className="size-3.5" />, label: t("canvasB.folderCard.exportCanvas"), onClick: () => void exportProject() },
-                            { type: "divider" },
-                            { key: "delete", danger: true, icon: <Trash2 className="size-3.5" />, label: t("common.delete"), onClick: () => setDeleteIds([project.id]) },
-                        ],
-                    }}
-                >
-                    <button type="button" className="product-icon-button canvas-collection-more" aria-label={t("canvasB.folderCard.canvasActions", { title: project.title })} title={t("canvasB.common.moreActions")} onClick={(event) => event.stopPropagation()}>
-                        <MoreHorizontal />
-                    </button>
-                </Dropdown>
+                <ShadcnDropdownMenu>
+                    <ShadcnDropdownMenuTrigger asChild>
+                        <button
+                            type="button"
+                            className="product-icon-button canvas-collection-more"
+                            aria-label={t("canvasB.folderCard.canvasActions", { title: project.title })}
+                            title={t("canvasB.common.moreActions")}
+                            onClick={(event) => event.stopPropagation()}
+                        >
+                            <MoreHorizontal />
+                        </button>
+                    </ShadcnDropdownMenuTrigger>
+                    <ShadcnDropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
+                        <ShadcnDropdownMenuItem onSelect={() => startEditing(project.id, project.title)}>
+                            <Pencil className="size-3.5" />
+                            <span>{t("canvasB.common.rename")}</span>
+                        </ShadcnDropdownMenuItem>
+                        <ShadcnDropdownMenuItem onSelect={() => void exportProject()}>
+                            <Download className="size-3.5" />
+                            <span>{t("canvasB.folderCard.exportCanvas")}</span>
+                        </ShadcnDropdownMenuItem>
+                        <ShadcnDropdownMenuSeparator />
+                        <ShadcnDropdownMenuItem destructive onSelect={() => setDeleteIds([project.id])}>
+                            <Trash2 className="size-3.5" />
+                            <span>{t("common.delete")}</span>
+                        </ShadcnDropdownMenuItem>
+                    </ShadcnDropdownMenuContent>
+                </ShadcnDropdownMenu>
             </div>
         </article>
     );

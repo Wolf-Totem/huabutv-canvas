@@ -1,19 +1,20 @@
-import { App, Button, Modal } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useAssetStore } from "@/stores/use-asset-store";
-import { useCanvasUiStore } from "@/stores/canvas/use-canvas-ui-store";
+import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, useShadcnFeedback } from "@/components/ui/shadcn";
 import { deleteCanvasProjectsWithRemoteSync } from "@/services/user-data-sync";
+import { useCanvasUiStore } from "@/stores/canvas/use-canvas-ui-store";
+import { useAssetStore } from "@/stores/use-asset-store";
 
 export function CanvasDeleteProjectsDialog() {
     const { t } = useTranslation();
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const ids = useCanvasUiStore((state) => state.deleteProjectIds);
     const setDeleteIds = useCanvasUiStore((state) => state.setDeleteProjectIds);
     const removeSelectedIds = useCanvasUiStore((state) => state.removeSelectedProjectIds);
     const cleanupImages = useAssetStore((state) => state.cleanupImages);
     const [deleting, setDeleting] = useState(false);
+
     const confirm = async () => {
         setDeleting(true);
         try {
@@ -29,21 +30,24 @@ export function CanvasDeleteProjectsDialog() {
     };
 
     return (
-        <Modal
-            title={t("canvasA.deleteProjects.title")}
+        <ShadcnDialog
             open={ids.length > 0}
-            centered
-            onCancel={() => setDeleteIds([])}
-            footer={
-                <>
-                    <Button onClick={() => setDeleteIds([])}>{t("common.cancel")}</Button>
-                    <Button danger type="primary" loading={deleting} onClick={() => void confirm()}>
-                        {t("common.delete")}
-                    </Button>
-                </>
-            }
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen && !deleting) setDeleteIds([]);
+            }}
         >
-            <p className="text-sm text-stone-500">{t("canvasA.deleteProjects.body", { count: ids.length })}</p>
-        </Modal>
+            <ShadcnDialogContent closable={!deleting} className="max-w-md">
+                <ShadcnDialogTitle className="mb-3 text-base font-semibold">{t("canvasA.deleteProjects.title")}</ShadcnDialogTitle>
+                <p className="text-sm text-[var(--user-ink-muted)]">{t("canvasA.deleteProjects.body", { count: ids.length })}</p>
+                <div className="mt-5 flex justify-end gap-2">
+                    <ShadcnButton variant="outline" size="sm" disabled={deleting} onClick={() => setDeleteIds([])}>
+                        {t("common.cancel")}
+                    </ShadcnButton>
+                    <ShadcnButton variant="destructive" size="sm" loading={deleting} onClick={() => void confirm()}>
+                        {t("common.delete")}
+                    </ShadcnButton>
+                </div>
+            </ShadcnDialogContent>
+        </ShadcnDialog>
     );
 }

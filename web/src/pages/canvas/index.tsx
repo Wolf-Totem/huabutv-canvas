@@ -4,13 +4,23 @@ import { migrateCanvasNodeModel } from "@/lib/canvas/migrate-canvas-node-model";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Select } from "@/components/ui/base/select";
 import { ArrowDownAZ, Clock3, Download, FileUp, History, ListFilter, LoaderCircle, Plus, SlidersHorizontal } from "lucide-react";
 import { ListSearchInput } from "@/components/ui/base/list-search-input";
-import { ShadcnButton, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, ShadcnDropdownMenuTrigger, useShadcnFeedback } from "@/components/ui/shadcn";
+import {
+    ShadcnButton,
+    ShadcnCollectionToolbar,
+    ShadcnDialog,
+    ShadcnDialogContent,
+    ShadcnDialogTitle,
+    ShadcnDropdownMenu,
+    ShadcnDropdownMenuContent,
+    ShadcnDropdownMenuItem,
+    ShadcnDropdownMenuTrigger,
+    ShadcnSelect,
+    useShadcnFeedback,
+} from "@/components/ui/shadcn";
 
 import { CollectionGrid, PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
-import { CollectionToolbar } from "@/components/layout/collection-toolbar";
 import { WorkspaceErrorState, WorkspaceLoadingState, WorkspaceNoResultsState, WorkspaceState } from "@/components/layout/workspace-state";
 
 import { readZip } from "@/lib/zip";
@@ -467,7 +477,7 @@ export default function CanvasPage() {
                     }
                 />
 
-                <CollectionToolbar
+                <ShadcnCollectionToolbar
                     label="画布浏览工具"
                     active={Boolean(keyword || projectFilter !== "all" || sort !== "updated")}
                     onReset={() => {
@@ -516,7 +526,7 @@ export default function CanvasPage() {
                             ))}
                         </ShadcnDropdownMenuContent>
                     </ShadcnDropdownMenu>
-                </CollectionToolbar>
+                </ShadcnCollectionToolbar>
             </div>
 
             <div className="collection-content">
@@ -624,7 +634,7 @@ export default function CanvasPage() {
                 <ShadcnDialogContent className="max-w-md">
                     <ShadcnDialogTitle className="text-base font-semibold">加入项目</ShadcnDialogTitle>
                     <p className="mt-2 mb-3 text-sm text-[var(--user-ink-muted)]">选中的画布会保留原有节点和本地媒体，只增加项目关联。</p>
-                    <Select
+                    <ShadcnSelect
                         className="w-full"
                         value={associationProjectId || undefined}
                         placeholder="选择项目"

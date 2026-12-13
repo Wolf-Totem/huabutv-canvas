@@ -235,7 +235,7 @@ const routes: RouteObject[] = [
                 ),
                 children: [
                     { index: true, element: <Navigate to="canvas" replace /> },
-                    { path: "canvas", element: legacyDeferred(<CanvasPage />) },
+                    { path: "canvas", element: deferred(<CanvasPage />) },
                     { path: "canvas/:id", element: deferred(<CanvasProjectPage />, <CanvasRefreshShell />) },
                     { path: "assets", element: deferred(<AssetsPage />) },
                     { path: "create", element: <RequireFeature feature="creditsEnabled">{deferred(<CreatePage />)}</RequireFeature> },
@@ -250,7 +250,7 @@ const routes: RouteObject[] = [
                 path: "/plugins",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="pluginCenterEnabled">{legacyDeferred(<PluginsPage />)}</RequireFeature>
+                        <RequireFeature feature="pluginCenterEnabled">{deferred(<PluginsPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -258,7 +258,7 @@ const routes: RouteObject[] = [
                 path: "/plugins/eagle",
                 element: (
                     <RequireAuth>
-                        <RequireFeature feature="pluginCenterEnabled">{legacyDeferred(<EagleLibraryPage />)}</RequireFeature>
+                        <RequireFeature feature="pluginCenterEnabled">{deferred(<EagleLibraryPage />)}</RequireFeature>
                     </RequireAuth>
                 ),
             },
@@ -302,7 +302,7 @@ const routes: RouteObject[] = [
                 ),
             },
             { path: "/projects/:projectId/*", element: <Navigate to=".." relative="path" replace /> },
-            { path: "/canvas", element: <RequireAuth>{legacyDeferred(<CanvasPage />)}</RequireAuth> },
+            { path: "/canvas", element: <RequireAuth>{deferred(<CanvasPage />)}</RequireAuth> },
             {
                 path: "/canvas/:id",
                 element: (

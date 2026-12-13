@@ -32,6 +32,7 @@ describe("frontend feature module registry & lazy i18n areas", () => {
         expect(legacyIds).not.toContain("tasks");
         expect(legacyIds).not.toContain("referral");
         expect(legacyIds).not.toContain("teams");
+        expect(legacyIds).not.toContain("plugins");
         expect(legacyIds).toContain("canvas");
     });
 

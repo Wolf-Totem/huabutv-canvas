@@ -1,7 +1,7 @@
-import { CollectionToolbar } from "@/components/layout/collection-toolbar";
-import { App, Button, Input, Modal, Typography } from "antd";
 import { Switch } from "@/components/ui/base/switch";
-import { AudioLines, CalendarDays, CheckCircle2, Clock3, CreditCard, ExternalLink, Film, FolderOpen, Image as ImageIcon, MessageSquareText, PlugZap, RefreshCw, Search, Settings2, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { ListSearchInput } from "@/components/ui/base/list-search-input";
+import { ShadcnButton, ShadcnCollectionToolbar, ShadcnDialog, ShadcnDialogContent, ShadcnDialogTitle, ShadcnInput, ShadcnSelect, useShadcnFeedback } from "@/components/ui/shadcn";
+import { AudioLines, CalendarDays, CheckCircle2, Clock3, CreditCard, ExternalLink, Film, FolderOpen, Image as ImageIcon, MessageSquareText, PlugZap, RefreshCw, Settings2, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -25,7 +25,6 @@ import { useUserStore } from "@/stores/use-user-store";
 
 import { PluginDetailsModal } from "./plugin-documentation-modals";
 import "./plugins.css";
-import { Select } from "@/components/ui/base/select";
 
 const categoryLabels: Record<string, string> = {
     provider: "模型渠道",
@@ -71,7 +70,7 @@ const protocolSectionMeta = [
 ] as const;
 
 export default function PluginsPage() {
-    const { message } = App.useApp();
+    const { message } = useShadcnFeedback();
     const navigate = useNavigate();
     const brandName = useAppearanceStore((state) => state.appearance.brandName);
     const user = useUserStore((state) => state.user);
@@ -282,52 +281,49 @@ export default function PluginsPage() {
                         </nav>
                     </aside>
                     <div className="plugins-page-content">
-                        <CollectionToolbar
+                        <ShadcnCollectionToolbar
                             label="插件筛选"
                             trailing={
                                 <div className="plugins-toolbar-actions">
-                                    <Button icon={<RefreshCw className="size-4" />} loading={backendPluginsLoading} onClick={() => void reloadBackendPlugins()}>
-                                        刷新插件
-                                    </Button>
+                                    <ShadcnButton variant="outline" size="sm" loading={backendPluginsLoading} onClick={() => void reloadBackendPlugins()}>
+                                        <RefreshCw className="size-4" />
+                                        <span>刷新插件</span>
+                                    </ShadcnButton>
                                     {user?.role === "admin" ? (
-                                        <Button type="primary" onClick={() => navigate("/admin/plugins")}>
+                                        <ShadcnButton variant="primary" size="sm" onClick={() => navigate("/admin/plugins")}>
                                             管理员插件管理
-                                        </Button>
+                                        </ShadcnButton>
                                     ) : null}
                                 </div>
                             }
                         >
-                            <Input
-                                className="plugins-search"
-                                prefix={<Search className="size-4 text-foreground/38" aria-hidden="true" />}
-                                value={search}
-                                allowClear
-                                placeholder="搜索名称、Provider ID 或协议（如 Seedance、火山视频、/api/v3）"
-                                onChange={(event) => setSearch(event.target.value)}
-                            />
-                            <Select
-                                className="plugins-filter"
+                            <ListSearchInput className="plugins-search" value={search} placeholder="搜索名称、Provider ID 或协议（如 Seedance、火山视频、/api/v3）" aria-label="搜索插件" onValueChange={setSearch} />
+                            <ShadcnSelect<"all" | "enabled" | "disabled">
+                                size="sm"
+                                className="plugins-filter w-32"
                                 value={statusFilter}
                                 options={[
                                     { value: "all", label: "全部状态" },
                                     { value: "enabled", label: "已启用" },
                                     { value: "disabled", label: "已停用" },
                                 ]}
-                                onChange={(value) => setStatusFilter(value as "all" | "enabled" | "disabled")}
+                                onChange={setStatusFilter}
                                 aria-label="按状态筛选"
                             />
-                            <Select
-                                className="plugins-filter"
+                            <ShadcnSelect<"all" | "trusted">
+                                size="sm"
+                                className="plugins-filter w-32"
                                 value={trustFilter}
                                 options={[
                                     { value: "all", label: "全部来源" },
                                     { value: "trusted", label: "可信插件" },
                                 ]}
-                                onChange={(value) => setTrustFilter(value as "all" | "trusted")}
+                                onChange={setTrustFilter}
                                 aria-label="按来源筛选"
                             />
-                            <Select
-                                className="plugins-filter"
+                            <ShadcnSelect<"all" | ProtocolUpstreamKind>
+                                size="sm"
+                                className="plugins-filter w-36"
                                 value={upstreamFilter}
                                 options={[
                                     { value: "all", label: "全部协议上游" },
@@ -337,7 +333,7 @@ export default function PluginsPage() {
                                 onChange={setUpstreamFilter}
                                 ariaLabel="按协议上游筛选"
                             />
-                        </CollectionToolbar>
+                        </ShadcnCollectionToolbar>
 
                         {filteredPlugins.length ? (
                             <div className="plugins-sections">
@@ -453,22 +449,24 @@ export default function PluginsPage() {
                                                                         onChange={(checked) => void togglePlugin(plugin, checked)}
                                                                     />
                                                                     {canConfigure ? (
-                                                                        <Button
+                                                                        <ShadcnButton
+                                                                            variant="outline"
+                                                                            size="sm"
                                                                             className="plugin-settings-button"
-                                                                            icon={<Settings2 className="size-4" />}
                                                                             aria-expanded={settingsPluginId === plugin.manifest.id}
                                                                             aria-haspopup="dialog"
                                                                             onClick={() => setSettingsPluginId(plugin.manifest.id)}
                                                                         >
-                                                                            设置
-                                                                        </Button>
+                                                                            <Settings2 className="size-4" />
+                                                                            <span>设置</span>
+                                                                        </ShadcnButton>
                                                                     ) : null}
                                                                 </div>
 
                                                                 {installation?.lastError || remote?.error ? (
-                                                                    <Typography.Text type="danger" className="plugin-error" role="alert">
+                                                                    <p className="plugin-error text-xs text-red-400" role="alert">
                                                                         {installation?.lastError || remote?.error}
-                                                                    </Typography.Text>
+                                                                    </p>
                                                                 ) : null}
                                                             </section>
                                                         );
@@ -490,7 +488,9 @@ export default function PluginsPage() {
                                 title="没有匹配的插件"
                                 description="试试清空搜索词，或放宽筛选条件。"
                                 action={
-                                    <Button
+                                    <ShadcnButton
+                                        variant="outline"
+                                        size="sm"
                                         onClick={() => {
                                             setSearch("");
                                             setCategoryFilter("all");
@@ -500,127 +500,138 @@ export default function PluginsPage() {
                                         }}
                                     >
                                         清除筛选
-                                    </Button>
+                                    </ShadcnButton>
                                 }
                             />
                         )}
 
-                        <Modal
-                            className="workspace-modal workspace-modal-wide plugin-settings-modal"
-                            title={settingsPlugin ? `${settingsPlugin.manifest.name} 设置` : null}
+                        <ShadcnDialog
                             open={Boolean(settingsPlugin)}
-                            centered
-                            footer={null}
-                            destroyOnHidden
-                            onCancel={() => setSettingsPluginId(null)}
-                            styles={{ body: { maxHeight: "min(72vh, 760px)", overflowY: "auto", overscrollBehavior: "contain" } }}
+                            onOpenChange={(nextOpen) => {
+                                if (!nextOpen) setSettingsPluginId(null);
+                            }}
                         >
-                            {settingsPlugin ? (
-                                <div className="plugin-settings-panel plugin-settings-modal-panel">
-                                    <div className="plugin-settings-heading">
-                                        <div>
-                                            <p>只展示这个插件实际支持的配置项。</p>
-                                        </div>
-                                        {settingsPlugin.manifest.trusted ? (
-                                            <span className="plugin-trust-label">
-                                                <ShieldCheck className="size-3.5" />
-                                                可信插件
-                                            </span>
-                                        ) : (
-                                            <span className="plugin-category-label">第三方插件</span>
-                                        )}
-                                    </div>
-
-                                    {settingsPlugin.manifest.id === EAGLE_PLUGIN_ID ? (
-                                        <>
-                                            <div className="plugin-settings-fields">
-                                                <div className="min-w-0">
-                                                    <label htmlFor="eagle-base-url">Eagle 本地 API 地址</label>
-                                                    <Input id="eagle-base-url" aria-label="Eagle 本地 API 地址" value={eagleBaseUrl} onChange={(event) => setEagleBaseUrl(event.target.value)} placeholder="http://localhost:41595" />
-                                                    <p>Eagle 必须在本机运行；{brandName}通过插件直接读取和写入 Eagle 原始文件。</p>
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <div className="plugin-setting-label-row">
-                                                        <label htmlFor="eagle-auto-upload-generated">自动归档生成结果</label>
-                                                        <Switch id="eagle-auto-upload-generated" checked={eagleAutoUploadGenerated} onChange={setEagleAutoUploadGenerated} aria-label="自动归档生成结果到 Eagle" />
-                                                    </div>
-                                                    <p>图片、视频和音频生成成功后，自动写入 Eagle；{brandName}本地素材仍会保留。</p>
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <div className="plugin-setting-label-row">
-                                                        <label htmlFor="eagle-generated-folder">生成结果写入文件夹</label>
-                                                        <Button type="link" size="small" loading={eagleFoldersLoading} onClick={() => void loadEagleFolders()}>
-                                                            读取文件夹
-                                                        </Button>
-                                                    </div>
-                                                    <Select
-                                                        id="eagle-generated-folder"
-                                                        aria-label="生成结果写入文件夹"
-                                                        showSearch
-                                                        allowClear
-                                                        value={eagleGeneratedFolderId || undefined}
-                                                        placeholder="Eagle 根目录"
-                                                        optionFilterProp="label"
-                                                        options={[{ value: "__root__", label: "Eagle 根目录" }, ...eagleFolderOptions(eagleFolders)]}
-                                                        onChange={(value) => setEagleGeneratedFolderId(value === "__root__" || !value ? "" : value)}
-                                                    />
-                                                    <p>{eagleFoldersError || "默认写入 Eagle 根目录；选择文件夹后按 Eagle 原始目录归档。"}</p>
-                                                </div>
-                                            </div>
-                                            <div className="plugin-settings-actions">
-                                                <Button type="primary" icon={<CheckCircle2 className="size-4" />} onClick={saveEagleConfig}>
-                                                    保存配置
-                                                </Button>
-                                                <Button icon={<FolderOpen className="size-4" />} disabled={!settingsEnabled} onClick={() => navigate("/plugins/eagle")}>
-                                                    打开 Eagle 素材库
-                                                </Button>
-                                                <Button icon={<ExternalLink className="size-4" />} href="https://api.eagle.cool/" target="_blank">
-                                                    查看 API
-                                                </Button>
-                                            </div>
-                                        </>
-                                    ) : settingsPlugin.manifest.id === PROMPT_OPTIMIZER_PLUGIN_ID ? (
-                                        <div className="rounded-[var(--r-md)] border border-border/60 bg-muted/25 px-3 py-3 text-[var(--fs-body)] leading-6 text-foreground/70">
-                                            <p>在创作页或图片、视频节点的提示词编辑器中使用“优化”按钮，即可让当前文本模型整理提示词。</p>
-                                            <p className="mt-2 text-[var(--fs-micro)] text-foreground/50">插件不会自动覆盖原提示词，只有点击“采用”后才会回填到当前输入框。</p>
-                                        </div>
-                                    ) : settingsPlugin.manifest.id === RUNNINGHUB_PLUGIN_ID ? (
-                                        <div className="plugin-settings-empty">
-                                            <p>RunningHub 的 API Key、Workflow / App 和字段映射在宿主设置页维护。</p>
-                                            <Button
-                                                type="primary"
-                                                icon={<ExternalLink className="size-4" />}
-                                                onClick={() => {
-                                                    setSettingsPluginId(null);
-                                                    navigate("/settings?section=runninghub");
-                                                }}
-                                            >
-                                                打开工作流设置
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                        <div className="plugin-settings-empty">
-                                            {`贡献能力：${
-                                                contributionKindsFor(settingsPlugin.manifest)
-                                                    .map((kind) => categoryLabels[kind] || kind)
-                                                    .join("、") || "未声明"
-                                            }。当前接入位置和权限会根据插件清单自动生效。`}
-                                        </div>
-                                    )}
-
-                                    <div className="plugin-permissions">
-                                        <div>
-                                            <span>接入位置</span>
-                                            {(settingsPlugin.manifest.surfaces || []).map((surface) => surfaceLabels[surface] ?? surface).join("、") || "由贡献点决定"}
-                                        </div>
-                                        <div>
-                                            <span>插件能力</span>
-                                            {(settingsPlugin.manifest.permissions || []).map((permission) => permissionLabels[permission] ?? permission).join("、") || "未声明"}
-                                        </div>
-                                    </div>
+                            <ShadcnDialogContent className="workspace-modal workspace-modal-wide plugin-settings-modal max-w-2xl p-0 overflow-hidden">
+                                <div className="border-b border-[var(--jm-border)] px-5 py-4 pr-12">
+                                    <ShadcnDialogTitle className="text-base font-semibold">{settingsPlugin ? `${settingsPlugin.manifest.name} 设置` : "插件设置"}</ShadcnDialogTitle>
                                 </div>
-                            ) : null}
-                        </Modal>
+                                <div className="max-h-[min(72vh,760px)] overflow-y-auto overscroll-contain px-5 py-4">
+                                    {settingsPlugin ? (
+                                        <div className="plugin-settings-panel plugin-settings-modal-panel">
+                                            <div className="plugin-settings-heading">
+                                                <div>
+                                                    <p>只展示这个插件实际支持的配置项。</p>
+                                                </div>
+                                                {settingsPlugin.manifest.trusted ? (
+                                                    <span className="plugin-trust-label">
+                                                        <ShieldCheck className="size-3.5" />
+                                                        可信插件
+                                                    </span>
+                                                ) : (
+                                                    <span className="plugin-category-label">第三方插件</span>
+                                                )}
+                                            </div>
+
+                                            {settingsPlugin.manifest.id === EAGLE_PLUGIN_ID ? (
+                                                <>
+                                                    <div className="plugin-settings-fields">
+                                                        <div className="min-w-0">
+                                                            <label htmlFor="eagle-base-url">Eagle 本地 API 地址</label>
+                                                            <ShadcnInput id="eagle-base-url" aria-label="Eagle 本地 API 地址" value={eagleBaseUrl} onChange={(event) => setEagleBaseUrl(event.target.value)} placeholder="http://localhost:41595" />
+                                                            <p>Eagle 必须在本机运行；{brandName}通过插件直接读取和写入 Eagle 原始文件。</p>
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <div className="plugin-setting-label-row">
+                                                                <label htmlFor="eagle-auto-upload-generated">自动归档生成结果</label>
+                                                                <Switch id="eagle-auto-upload-generated" checked={eagleAutoUploadGenerated} onChange={setEagleAutoUploadGenerated} aria-label="自动归档生成结果到 Eagle" />
+                                                            </div>
+                                                            <p>图片、视频和音频生成成功后，自动写入 Eagle；{brandName}本地素材仍会保留。</p>
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <div className="plugin-setting-label-row">
+                                                                <label htmlFor="eagle-generated-folder">生成结果写入文件夹</label>
+                                                                <ShadcnButton variant="ghost" size="xs" loading={eagleFoldersLoading} onClick={() => void loadEagleFolders()}>
+                                                                    读取文件夹
+                                                                </ShadcnButton>
+                                                            </div>
+                                                            <ShadcnSelect
+                                                                aria-label="生成结果写入文件夹"
+                                                                searchable
+                                                                allowClear
+                                                                onClear={() => setEagleGeneratedFolderId("")}
+                                                                value={eagleGeneratedFolderId || undefined}
+                                                                placeholder="Eagle 根目录"
+                                                                options={[{ value: "__root__", label: "Eagle 根目录" }, ...eagleFolderOptions(eagleFolders)]}
+                                                                onChange={(value) => setEagleGeneratedFolderId(value === "__root__" || !value ? "" : value)}
+                                                            />
+                                                            <p>{eagleFoldersError || "默认写入 Eagle 根目录；选择文件夹后按 Eagle 原始目录归档。"}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="plugin-settings-actions">
+                                                        <ShadcnButton variant="primary" size="sm" onClick={saveEagleConfig}>
+                                                            <CheckCircle2 className="size-4" />
+                                                            <span>保存配置</span>
+                                                        </ShadcnButton>
+                                                        <ShadcnButton variant="outline" size="sm" disabled={!settingsEnabled} onClick={() => navigate("/plugins/eagle")}>
+                                                            <FolderOpen className="size-4" />
+                                                            <span>打开 Eagle 素材库</span>
+                                                        </ShadcnButton>
+                                                        <a
+                                                            href="https://api.eagle.cool/"
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--jm-border)] px-3 text-xs font-medium text-[var(--user-ink)] transition hover:bg-[var(--jm-surface-hover)]"
+                                                        >
+                                                            <ExternalLink className="size-4" />
+                                                            <span>查看 API</span>
+                                                        </a>
+                                                    </div>
+                                                </>
+                                            ) : settingsPlugin.manifest.id === PROMPT_OPTIMIZER_PLUGIN_ID ? (
+                                                <div className="rounded-[var(--r-md)] border border-border/60 bg-muted/25 px-3 py-3 text-[var(--fs-body)] leading-6 text-foreground/70">
+                                                    <p>在创作页或图片、视频节点的提示词编辑器中使用“优化”按钮，即可让当前文本模型整理提示词。</p>
+                                                    <p className="mt-2 text-[var(--fs-micro)] text-foreground/50">插件不会自动覆盖原提示词，只有点击“采用”后才会回填到当前输入框。</p>
+                                                </div>
+                                            ) : settingsPlugin.manifest.id === RUNNINGHUB_PLUGIN_ID ? (
+                                                <div className="plugin-settings-empty">
+                                                    <p>RunningHub 的 API Key、Workflow / App 和字段映射在宿主设置页维护。</p>
+                                                    <ShadcnButton
+                                                        variant="primary"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            setSettingsPluginId(null);
+                                                            navigate("/settings?section=runninghub");
+                                                        }}
+                                                    >
+                                                        <ExternalLink className="size-4" />
+                                                        <span>打开工作流设置</span>
+                                                    </ShadcnButton>
+                                                </div>
+                                            ) : (
+                                                <div className="plugin-settings-empty">
+                                                    {`贡献能力：${
+                                                        contributionKindsFor(settingsPlugin.manifest)
+                                                            .map((kind) => categoryLabels[kind] || kind)
+                                                            .join("、") || "未声明"
+                                                    }。当前接入位置和权限会根据插件清单自动生效。`}
+                                                </div>
+                                            )}
+
+                                            <div className="plugin-permissions">
+                                                <div>
+                                                    <span>接入位置</span>
+                                                    {(settingsPlugin.manifest.surfaces || []).map((surface) => surfaceLabels[surface] ?? surface).join("、") || "由贡献点决定"}
+                                                </div>
+                                                <div>
+                                                    <span>插件能力</span>
+                                                    {(settingsPlugin.manifest.permissions || []).map((permission) => permissionLabels[permission] ?? permission).join("、") || "未声明"}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ) : null}
+                                </div>
+                            </ShadcnDialogContent>
+                        </ShadcnDialog>
                         <PluginDetailsModal plugin={detailsPlugin} restoreFocus={detailsRestoreFocus} onClose={() => setDetailsPluginId(null)} />
                     </div>
                 </div>
