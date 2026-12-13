@@ -8,6 +8,7 @@ for (const [key, value] of Object.entries({
     navigator: dom.navigator,
     HTMLElement: dom.HTMLElement,
     HTMLInputElement: dom.HTMLInputElement,
+    HTMLSelectElement: dom.HTMLSelectElement,
     Document: dom.Document,
     DocumentFragment: dom.DocumentFragment,
     Event: dom.Event,
@@ -25,9 +26,9 @@ for (const [key, value] of Object.entries({
 }
 const { act } = await import("react");
 const { createRoot } = await import("react-dom/client");
-const { App } = await import("antd");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { createMemoryRouter, RouterProvider } = await import("react-router");
+const { ShadcnFeedbackProvider } = await import("@/components/ui/shadcn");
 const { TeamWorkspacePage } = await import("@/pages/teams/index");
 const { TeamWalletPane } = await import("@/pages/teams/wallet");
 const { apiClient } = await import("@/services/api/request");
@@ -76,9 +77,9 @@ test("team wallet sends ledger pagination and resets it when switching teams", a
         await act(async () =>
             root.render(
                 <QueryClientProvider client={client}>
-                    <App>
+                    <ShadcnFeedbackProvider>
                         <RouterProvider router={router} />
-                    </App>
+                    </ShadcnFeedbackProvider>
                 </QueryClientProvider>,
             ),
         );
@@ -87,19 +88,20 @@ test("team wallet sends ledger pagination and resets it when switching teams", a
         expect(host.querySelector("main.app-workspace-scroll")).not.toBeNull();
 
         await waitFor(() => Boolean(host.querySelector('[data-row-key="team-a-1-20"]')));
-        const pageTwo = host.querySelector<HTMLElement>('.ant-pagination-item[title="2"]');
+        const pageTwo = Array.from(host.querySelectorAll<HTMLButtonElement>(".app-pagination-btn")).find((button) => button.textContent?.trim() === "2") ?? null;
         expect(pageTwo, host.textContent).not.toBeNull();
         await act(async () => pageTwo!.click());
         await waitFor(() => Boolean(host.querySelector('[data-row-key="team-a-2-20"]')));
         expect(requests.at(-1)).toEqual({ teamId: "team-a", params: { page: 2, pageSize: 20 } });
         expect(host.querySelector('[data-row-key="team-a-2-20"]')).not.toBeNull();
 
-        const sizeSelect = host.querySelector<HTMLElement>(".ant-pagination-options-size-changer [role=combobox]")!;
-        await act(async () => sizeSelect.dispatchEvent(new dom.MouseEvent("mousedown", { bubbles: true })));
-        await waitFor(() => Boolean(document.querySelector(".ant-select-item-option")));
-        const option = Array.from(document.querySelectorAll<HTMLElement>(".ant-select-item-option")).find((entry) => entry.textContent?.startsWith("50"));
-        expect(option).toBeDefined();
-        await act(async () => option!.click());
+        const sizeSelect = host.querySelector<HTMLSelectElement>("select.app-pagination-size")!;
+        expect(sizeSelect).not.toBeNull();
+        const setSelectValue = Object.getOwnPropertyDescriptor(dom.HTMLSelectElement.prototype, "value")?.set;
+        await act(async () => {
+            setSelectValue?.call(sizeSelect, "50");
+            sizeSelect.dispatchEvent(new dom.Event("change", { bubbles: true }));
+        });
         await waitFor(() => Boolean(host.querySelector('[data-row-key="team-a-1-50"]')));
         expect(requests.at(-1)).toEqual({ teamId: "team-a", params: { page: 1, pageSize: 50 } });
         expect(host.querySelector('[data-row-key="team-a-1-50"]')).not.toBeNull();

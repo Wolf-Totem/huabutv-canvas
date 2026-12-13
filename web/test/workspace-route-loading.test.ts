@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { createElement, Suspense } from "react";
 import { renderToString } from "react-dom/server";
 import { preloadableLazy } from "../src/lib/preloadable-lazy";
+import { moduleGroupSource } from "./helpers/module-group-source";
 import { readGlobalStyles } from "./helpers/read-styles";
 
 function source(path: string) {
@@ -22,7 +23,7 @@ describe("workspace route loading", () => {
     });
 
     test("preloads the reported workspace routes before navigation", () => {
-        const modules = source("../src/lib/workspace-route-modules.ts");
+        const modules = moduleGroupSource("lib/workspace-route-modules.ts");
         const navigation = source("../src/components/layout/workspace-sidebar-nav.tsx");
 
         for (const route of ["projects", "canvas", "assets", "create"]) {
@@ -45,7 +46,7 @@ describe("workspace route loading", () => {
         expect(router).not.toContain("const RequireFeature = lazy(");
         expect(router).not.toMatch(/const \w+Page = lazy\(load\w+Page\)/);
         expect(layout).not.toContain("preloadWorkspaceNavigationPages");
-        expect(source("../src/lib/workspace-route-modules.ts")).not.toContain("preloadWhenIdle");
+        expect(moduleGroupSource("lib/workspace-route-modules.ts")).not.toContain("preloadWhenIdle");
         expect(html).not.toContain('style="background:#ffffff"');
         expect(html).toContain("html.dark body");
 
@@ -79,7 +80,7 @@ describe("workspace route loading", () => {
     });
 
     test("preloads canvas detail and paints opening feedback before navigation", () => {
-        const modules = source("../src/lib/workspace-route-modules.ts");
+        const modules = moduleGroupSource("lib/workspace-route-modules.ts");
         const router = source("../src/router.tsx");
         const canvasLibrary = source("../src/pages/canvas/index.tsx");
         const canvasCard = source("../src/components/canvas/canvas-folder-card.tsx");

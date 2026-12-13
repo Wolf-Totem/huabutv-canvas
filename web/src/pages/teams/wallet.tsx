@@ -165,7 +165,7 @@ export function TeamWalletPane() {
                                         wallet.data.members.map((entry) => {
                                             const member = members.data?.find((item) => item.id === entry.membershipId);
                                             return (
-                                                <tr key={entry.membershipId} className="transition-colors hover:bg-white/[0.02]">
+                                                <tr key={entry.membershipId} data-row-key={entry.membershipId} className="transition-colors hover:bg-white/[0.02]">
                                                     <td className="px-4 py-3 font-medium">{member?.displayName || member?.username || entry.userId}</td>
                                                     <td className="px-4 py-3 tabular-nums">{teamCredits(entry.account.availableMicrocredits)}</td>
                                                     <td className="px-4 py-3 tabular-nums">{teamCredits(entry.account.reservedMicrocredits)}</td>
@@ -220,7 +220,7 @@ export function TeamWalletPane() {
                                     </tr>
                                 ) : (
                                     ledger.data.entries.map((entry) => (
-                                        <tr key={entry.id} className="transition-colors hover:bg-white/[0.02]">
+                                        <tr key={entry.id} data-row-key={entry.id} className="transition-colors hover:bg-white/[0.02]">
                                             <td className="px-4 py-3 text-xs text-[var(--user-ink-muted)]">{new Date(entry.createdAt).toLocaleString()}</td>
                                             <td className="px-4 py-3">{ledgerAccount(entry)}</td>
                                             <td className="px-4 py-3">{entry.type === "team_transfer" ? transferDescriptions[entry.note || ""] || "团队划转" : billingDescriptions[entry.type]}</td>
