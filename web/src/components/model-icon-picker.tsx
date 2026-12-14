@@ -85,17 +85,17 @@ export function ModelIconPickerImpl({ value, onChange }: { value?: string; onCha
             </div>
 
             <ShadcnDialog open={open} onOpenChange={setOpen}>
-                <ShadcnDialogContent hideClose className="w-[min(92vw,640px)] overflow-hidden p-0">
+                <ShadcnDialogContent hideClose className="max-w-[640px] overflow-hidden p-0">
                     <ShadcnDialogTitle className="sr-only">选择模型 Logo</ShadcnDialogTitle>
                     <ShadcnDialogDescription className="sr-only">搜索并选择模型图标</ShadcnDialogDescription>
-                    <section className="bg-surface text-foreground" aria-label="选择模型 Logo">
-                        <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+                    <section className="text-foreground" aria-label="选择模型 Logo">
+                        <header className="hb-modal-header px-5 py-3.5">
                             <h2 className="m-0 text-base font-semibold">选择模型 Logo</h2>
-                            <ShadcnButton variant="ghost" size="icon" className="size-8" onClick={close} aria-label="关闭 Logo 选择器">
+                            <ShadcnButton variant="ghost" size="icon" className="hb-modal-close size-8" onClick={close} aria-label="关闭 Logo 选择器">
                                 <X size={16} aria-hidden />
                             </ShadcnButton>
                         </header>
-                        <div className="px-5 pb-4">
+                        <div className="px-5 pt-3.5 pb-4">
                             <div className="relative flex items-center">
                                 <Search size={14} className="pointer-events-none absolute left-3 text-muted-foreground" aria-hidden />
                                 <ShadcnInput ref={searchInputRef} className="pl-9 pr-8" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="搜索模型 Logo" aria-label="搜索全部模型 Logo" />

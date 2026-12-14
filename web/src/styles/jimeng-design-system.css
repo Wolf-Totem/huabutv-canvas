@@ -792,7 +792,8 @@ html .app-user-workspace .creation-submit:hover:not(:disabled) {
 }
 
 /* ---------- 5. 图片 / 视频生成工作台：全屏即梦灵感画廊 + 悬浮纯黑创作条 ---------- */
-html .app-user-workspace :is(.wb-shell, .wb-library-modal, .wb-viewer-modal) {
+html .app-user-workspace .wb-shell,
+html :is(.wb-library-modal, .wb-viewer-modal) {
     --wb-page: var(--jm-bg);
     --wb-panel: var(--jm-surface);
     --wb-muted: var(--jm-surface-elevated);

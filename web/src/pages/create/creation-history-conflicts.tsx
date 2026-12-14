@@ -44,7 +44,7 @@ export function CreationHistoryConflicts({ session, status, busy }: { session: C
                 {t("create.historySync.manage", { count: status.backupCount })}
             </button>
             <ShadcnDialog open={open} onOpenChange={setOpen}>
-                <ShadcnDialogContent className="w-[min(92vw,680px)]">
+                <ShadcnDialogContent className="max-w-[680px]">
                     <ShadcnDialogTitle className="text-base font-semibold">{t("create.historySync.backupsTitle")}</ShadcnDialogTitle>
                     <ShadcnDialogDescription className="mt-1 mb-4 text-sm text-[var(--user-ink-muted)]">{t("create.historySync.backupsDescription")}</ShadcnDialogDescription>
                     <ShadcnButton

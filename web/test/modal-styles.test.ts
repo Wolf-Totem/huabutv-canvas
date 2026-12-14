@@ -67,9 +67,15 @@ describe("全站统一弹窗风格系统（4 套可选，默认方案 D · nebul
         for (const id of ["nebula", "frost", "obsidian", "velvet"]) {
             expect(themeCss).toContain(`data-modal-style="${id}"`);
         }
+        // 严禁在弹窗关键帧里再次写 translate(-50%, -50%)，避免与 Tailwind v4 的独立 translate: -50% -50% 叠加导致弹窗偏到屏幕左上角
+        expect(themeCss).not.toContain("transform: translate(-50%");
+        expect(themeCss).toContain(".hb-modal-shell.library-drawer");
         expect(themeCss).toContain(":not(.workspace-wallet-fullscreen)");
         expect(themeCss).toContain(":not(.canvas-image-preview-modal)");
         expect(themeCss).toContain(":not(.is-fullscreen)");
+
+        const jimengCss = readWebFile("src/styles/jimeng-design-system.css");
+        expect(jimengCss).not.toContain("html .app-user-workspace :is(.wb-shell, .wb-library-modal");
 
         const adminUiCss = readWebFile("src/styles/admin-ui.css");
         expect(adminUiCss).toContain("border: var(--hb-modal-border");

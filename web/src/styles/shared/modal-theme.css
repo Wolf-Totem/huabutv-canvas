@@ -31,7 +31,7 @@ html[data-modal-style="nebula"] {
     --hb-modal-close-hover-color: #0f172a;
     --hb-modal-rim-line: linear-gradient(90deg, transparent, rgba(14, 165, 233, 0.68), rgba(125, 211, 252, 0.92), rgba(14, 165, 233, 0.68), transparent);
     --hb-modal-rim-opacity: 1;
-    --hb-modal-enter-anim: hb-modal-pop-nebula 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    --hb-modal-enter-anim: hb-modal-pop-nebula 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* 方案 D · 冰青流光画布（暗黑模式） */
@@ -56,7 +56,7 @@ html.dark[data-modal-style="nebula"] {
     --hb-modal-close-hover-color: #ffffff;
     --hb-modal-rim-line: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.78), rgba(224, 242, 254, 0.96), rgba(56, 189, 248, 0.78), transparent);
     --hb-modal-rim-opacity: 1;
-    --hb-modal-enter-anim: hb-modal-pop-nebula 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    --hb-modal-enter-anim: hb-modal-pop-nebula 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* 方案 A · 极光轻雾玻璃（Aero Frost） */
@@ -79,7 +79,7 @@ html[data-modal-style="frost"] {
     --hb-modal-close-hover-border: rgba(15, 23, 42, 0.16);
     --hb-modal-close-hover-color: #0f172a;
     --hb-modal-rim-opacity: 0;
-    --hb-modal-enter-anim: hb-modal-pop-frost 270ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    --hb-modal-enter-anim: hb-modal-pop-frost 270ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 html.dark[data-modal-style="frost"] {
@@ -101,7 +101,7 @@ html.dark[data-modal-style="frost"] {
     --hb-modal-close-hover-border: rgba(255, 255, 255, 0.24);
     --hb-modal-close-hover-color: #ffffff;
     --hb-modal-rim-opacity: 0;
-    --hb-modal-enter-anim: hb-modal-pop-frost 270ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    --hb-modal-enter-anim: hb-modal-pop-frost 270ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* 方案 B · 曜石精工双环（Obsidian Rim） */
@@ -124,7 +124,7 @@ html[data-modal-style="obsidian"] {
     --hb-modal-close-hover-border: rgba(15, 23, 42, 0.18);
     --hb-modal-close-hover-color: #0f172a;
     --hb-modal-rim-opacity: 0;
-    --hb-modal-enter-anim: hb-modal-pop-obsidian 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    --hb-modal-enter-anim: hb-modal-pop-obsidian 190ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 html.dark[data-modal-style="obsidian"] {
@@ -146,7 +146,7 @@ html.dark[data-modal-style="obsidian"] {
     --hb-modal-close-hover-border: rgba(255, 255, 255, 0.22);
     --hb-modal-close-hover-color: #ffffff;
     --hb-modal-rim-opacity: 0;
-    --hb-modal-enter-anim: hb-modal-pop-obsidian 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    --hb-modal-enter-anim: hb-modal-pop-obsidian 190ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 /* 方案 C · 静谧浮雕画室（Velvet Studio） */
@@ -169,7 +169,7 @@ html[data-modal-style="velvet"] {
     --hb-modal-close-hover-border: transparent;
     --hb-modal-close-hover-color: #0f172a;
     --hb-modal-rim-opacity: 0;
-    --hb-modal-enter-anim: hb-modal-pop-velvet 230ms cubic-bezier(0.25, 1, 0.5, 1) both;
+    --hb-modal-enter-anim: hb-modal-pop-velvet 230ms cubic-bezier(0.25, 1, 0.5, 1) backwards;
 }
 
 html.dark[data-modal-style="velvet"] {
@@ -191,54 +191,67 @@ html.dark[data-modal-style="velvet"] {
     --hb-modal-close-hover-border: transparent;
     --hb-modal-close-hover-color: #ffffff;
     --hb-modal-rim-opacity: 0;
-    --hb-modal-enter-anim: hb-modal-pop-velvet 230ms cubic-bezier(0.25, 1, 0.5, 1) both;
+    --hb-modal-enter-anim: hb-modal-pop-velvet 230ms cubic-bezier(0.25, 1, 0.5, 1) backwards;
 }
 
 /* ==========================================================================
    2. 顺滑开合关键帧（按风格定制手感）
+      重要：Tailwind v4 的 -translate-x-1/2 -translate-y-1/2 已使用独立 CSS `translate: -50% -50%` 居中；
+      因此关键帧严禁再写 translate(-50%, -50%)，否则会与独立 translate 叠加成 -100%，把弹窗推到屏幕左上角外！
+      结束帧使用 transform: none + backwards，动画结束后不残留 GPU 合成层，文字更锐利。
    ========================================================================== */
 @keyframes hb-modal-pop-nebula {
     from {
         opacity: 0;
-        transform: translate(-50%, calc(-50% + 12px)) scale(0.965);
+        transform: translateY(12px) scale(0.965);
     }
     to {
         opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
+        transform: none;
     }
 }
 @keyframes hb-modal-pop-frost {
     from {
         opacity: 0;
-        transform: translate(-50%, calc(-50% + 14px)) scale(0.955);
+        transform: translateY(14px) scale(0.955);
     }
     to {
         opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
+        transform: none;
     }
 }
 @keyframes hb-modal-pop-obsidian {
     from {
         opacity: 0;
-        transform: translate(-50%, -50%) scale(0.97);
+        transform: scale(0.97);
     }
     to {
         opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
+        transform: none;
     }
 }
 @keyframes hb-modal-pop-velvet {
     from {
         opacity: 0;
-        transform: translate(-50%, calc(-50% + 10px)) scale(0.98);
+        transform: translateY(10px) scale(0.98);
     }
     to {
         opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
+        transform: none;
+    }
+}
+@keyframes hb-drawer-slide-in {
+    from {
+        opacity: 0;
+        transform: translateX(28px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
     }
 }
 
-/* AntD Modal 不使用 translate(-50%, -50%)，提供对应居中容器的顺滑入场动画 */
+/* AntD Modal 居中容器顺滑入场动画 */
 @keyframes hb-ant-modal-pop {
     from {
         opacity: 0;
@@ -246,7 +259,7 @@ html.dark[data-modal-style="velvet"] {
     }
     to {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: none;
     }
 }
 
@@ -275,8 +288,26 @@ html.dark[data-modal-style="velvet"] {
     box-shadow: var(--hb-modal-shadow) !important;
 }
 
+.hb-modal-shell:not(.library-drawer) {
+    max-height: calc(100dvh - 32px);
+}
+
 .hb-modal-shell[data-state="open"] {
     animation: var(--hb-modal-enter-anim);
+}
+
+/* 右侧贴边全高抽屉（如资产档案抽屉）：贴紧右边缘、仅左侧圆角、从右侧滑入 */
+.hb-modal-shell.library-drawer {
+    border-radius: var(--hb-modal-radius) 0 0 var(--hb-modal-radius) !important;
+    border-right: 0 !important;
+}
+
+.hb-modal-shell.library-drawer::before {
+    display: none;
+}
+
+.hb-modal-shell.library-drawer[data-state="open"] {
+    animation: hb-drawer-slide-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .hb-modal-shell::before {
@@ -353,7 +384,7 @@ html.dark[data-modal-style="velvet"] {
     backdrop-filter: var(--hb-modal-panel-blur) !important;
     -webkit-backdrop-filter: var(--hb-modal-panel-blur) !important;
     box-shadow: var(--hb-modal-shadow) !important;
-    animation: hb-ant-modal-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: hb-ant-modal-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .ant-modal-root:not(.workspace-wallet-fullscreen):not(.canvas-image-preview-modal) .ant-modal:not(.canvas-image-preview-modal):not(.is-fullscreen) :is(.ant-modal-container, .ant-modal-content)::before {

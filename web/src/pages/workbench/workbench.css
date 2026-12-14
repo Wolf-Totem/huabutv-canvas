@@ -1569,7 +1569,7 @@
     display: flex;
     flex-direction: column;
     height: min(760px, calc(100dvh - 96px));
-    background: var(--wb-panel);
+    background: transparent;
     color: var(--wb-ink);
 }
 .wb-library-head {
@@ -1577,7 +1577,8 @@
     align-items: center;
     gap: var(--space-4);
     padding: var(--space-5) var(--space-4) var(--space-4) var(--space-6);
-    border-bottom: 1px solid var(--wb-line);
+    border-bottom: 1px solid var(--hb-modal-divider, var(--wb-line));
+    background: var(--hb-modal-header-bg, transparent);
 }
 .wb-library-title {
     flex: 1 1 auto;
@@ -1743,7 +1744,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) 340px;
     height: min(840px, calc(100dvh - 48px));
-    background: var(--wb-panel);
+    background: transparent;
     color: var(--wb-ink);
 }
 .wb-viewer-stage {
