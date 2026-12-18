@@ -1,179 +1,138 @@
-import { App, Button, Form, InputNumber, Skeleton } from "antd";
-import { AlertTriangle, Database, Gauge, Infinity as InfinityIcon, Network, RefreshCw, RotateCcw, Save, ShieldCheck, TimerReset, Orbit } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { App, Form, InputNumber } from "antd";
+import { AlertTriangle, CircleAlert, History, Infinity as InfinityIcon, Loader2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker } from "react-router";
 
-import { cn } from "@/lib/utils";
 import { getAdminRuntimePolicySetting, getAdminSelfUseRuntimePolicy, resetAdminRuntimePolicySetting, updateAdminRuntimePolicySetting, type RuntimePolicySetting } from "@/services/api/auth";
 import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import { useAdminContext } from "../admin-context";
-import { AdminPageFrame } from "../components/admin-shell";
-import { AdminStatTile, AdminStatusBadge, SettingsSectionCard } from "../components/admin-ui";
+import { AdminSettingsPage, AdminSettingsSearchInput, AdminSettingsTabs } from "../components/admin-settings-nova";
+import { AdminStatusBadge } from "../components/admin-ui";
+import "./runtime-policy-settings-page.css";
 
 type PolicyGroup = "resource" | "storage" | "task" | "request";
 type RuntimePolicyDraft = Pick<RuntimePolicySetting, "resource" | "storage" | "task" | "request">;
-type PolicyField = { group: PolicyGroup; name: string; label: string; extra: string; unit: string; min?: number; max: number };
+type PolicyField = {
+    group: PolicyGroup;
+    subGroup?: string;
+    name: string;
+    label: string;
+    extra: string;
+    unit: string;
+    min?: number;
+    max: number;
+};
 type PolicySectionDefinition = {
     id: string;
-    icon: ReactNode;
     title: string;
     shortTitle: string;
     description: string;
     fields: PolicyField[];
-    status?: ReactNode;
+    hotReload?: boolean;
 };
 
 const resourceFields: PolicyField[] = [
-    { group: "resource", name: "resourceUploadMB", label: "普通资源单文件", extra: "素材上传和远程导入的单文件业务上限。", unit: "MB", max: 999 },
-    { group: "resource", name: "generatedFileMB", label: "单个生成资源", extra: "上游生成响应和落库资源的单文件上限。", unit: "MB", max: 999 },
-    { group: "resource", name: "dailyUploadMB", label: "每日上传总量", extra: "按 UTC 自然日累计资源与附件上传。", unit: "MB", max: 999_999 },
-    { group: "resource", name: "storedFileGB", label: "账号文件总量", extra: "资源文件与 Agent 会话附件合计。", unit: "GB", max: 999 },
-    { group: "resource", name: "structuredDataMB", label: "结构化数据总量", extra: "仅计入画布和素材。Agent 历史单独设置；MCP 配置与调用记录另有每账号 64 MiB 上限。", unit: "MB", max: 999_999 },
-    { group: "resource", name: "taskDataGB", label: "任务数据总量", extra: "任务历史、结果和上游请求日志合计。", unit: "GB", max: 999 },
-    { group: "resource", name: "assetCount", label: "素材数量", extra: "单账号可保存的素材记录数。", unit: "条", max: 999_999_999 },
-    { group: "resource", name: "canvasCount", label: "画布数量", extra: "单账号可保存的画布数量。", unit: "个", max: 999_999_999 },
-    { group: "resource", name: "taskCount", label: "任务历史数量", extra: "单账号保留的任务历史记录数。", unit: "条", max: 999_999_999 },
-    { group: "resource", name: "apiCallLogCount", label: "请求日志数量", extra: "单账号保留的上游请求日志数。", unit: "条", max: 999_999_999 },
-    { group: "resource", name: "recycleBinRetentionDays", label: "回收站自动清理时间", extra: "素材移入回收站后自动彻底删除的天数，0 表示不自动清理。", unit: "天", min: 0, max: 365 },
+    { group: "resource", subGroup: "文件大小与容量", name: "resourceUploadMB", label: "普通资源单文件", extra: "素材上传和远程导入的单文件上限", unit: "MB", max: 999 },
+    { group: "resource", subGroup: "文件大小与容量", name: "generatedFileMB", label: "单个生成资源", extra: "上游生成结果落库的单文件上限", unit: "MB", max: 999 },
+    { group: "resource", subGroup: "文件大小与容量", name: "dailyUploadMB", label: "每日上传总量", extra: "单账号按自然日累计上传总上限", unit: "MB", max: 999_999 },
+    { group: "resource", subGroup: "文件大小与容量", name: "storedFileGB", label: "账号文件总量", extra: "资源文件与 Agent 会话附件总容量", unit: "GB", max: 999 },
+    { group: "resource", subGroup: "记录条数上限", name: "assetCount", label: "素材数量", extra: "单账号最多可保存的素材条数", unit: "条", max: 999_999_999 },
+    { group: "resource", subGroup: "记录条数上限", name: "canvasCount", label: "画布数量", extra: "单账号最多可保存的画布个数", unit: "个", max: 999_999_999 },
+    { group: "resource", subGroup: "记录条数上限", name: "taskCount", label: "任务历史数量", extra: "单账号最多保留的任务历史条数", unit: "条", max: 999_999_999 },
+    { group: "resource", subGroup: "记录条数上限", name: "apiCallLogCount", label: "请求日志数量", extra: "单账号最多保留的上游请求日志条数", unit: "条", max: 999_999_999 },
+    { group: "resource", subGroup: "数据容量与清理", name: "structuredDataMB", label: "结构化数据总量", extra: "画布与素材数据上限（不含 Agent 历史）", unit: "MB", max: 999_999 },
+    { group: "resource", subGroup: "数据容量与清理", name: "taskDataGB", label: "任务数据总量", extra: "任务历史、结果与请求日志合计容量", unit: "GB", max: 999 },
+    { group: "resource", subGroup: "数据容量与清理", name: "recycleBinRetentionDays", label: "回收站自动清理时间", extra: "移入回收站后自动彻底删除的天数，0 表示不自动清理", unit: "天", min: 0, max: 365 },
 ];
 
 const storageFields: PolicyField[] = [
-    { group: "storage", name: "transferTimeoutSeconds", label: "对象存储传输超时", extra: "对象存储上传、下载、删除与连接测试的最长等待时间。", unit: "秒", min: 10, max: 3_600 },
+    { group: "storage", name: "transferTimeoutSeconds", label: "对象存储传输超时", extra: "云端上传、下载、删除与测速的最长等待时间", unit: "秒", min: 10, max: 3_600 },
     {
         group: "storage",
         name: "accessURLTTLSeconds",
         label: "访问地址有效期",
-        extra: "浏览器访问对象资源及公开签名地址的有效期（上限 30 天；设 2419200 秒可使 URL 在 7 天窗口内保持稳定）。",
+        extra: "浏览器访问资源与公开签名链接有效期（上限 30 天）",
         unit: "秒",
         min: 60,
         max: 2_592_000,
     },
-    { group: "storage", name: "providerAccessURLTTLSeconds", label: "厂商访问地址有效期", extra: "模型或其他外部厂商读取对象资源时使用的地址有效期。", unit: "秒", min: 300, max: 86_400 },
-    { group: "storage", name: "nonSeekableBufferMB", label: "非可寻址上传缓冲", extra: "S3 兼容存储接收不可重复读取请求体时的最大内存缓冲。", unit: "MB", max: 999 },
-    { group: "storage", name: "errorBodyKB", label: "错误响应保留", extra: "对象存储错误响应中最多保留的诊断内容。", unit: "KB", max: 1_024 },
+    { group: "storage", name: "providerAccessURLTTLSeconds", label: "厂商访问地址有效期", extra: "外部模型厂商读取平台素材时的签名地址有效期", unit: "秒", min: 300, max: 86_400 },
+    { group: "storage", name: "nonSeekableBufferMB", label: "非可寻址上传缓冲", extra: "S3 兼容存储流式上传时的最大内存缓冲", unit: "MB", max: 999 },
+    { group: "storage", name: "errorBodyKB", label: "错误响应保留", extra: "对象存储报错时最多保留的诊断正文大小", unit: "KB", max: 1_024 },
 ];
+
 const concurrencyFields: PolicyField[] = [
-    { group: "task", name: "workerConcurrency", label: "Worker 并发", extra: "集群同时执行的后台任务数。", unit: "个", max: 999 },
-    { group: "task", name: "channelConcurrency", label: "全局渠道并发", extra: "渠道选择跟随系统时采用的并发上限。", unit: "个", max: 999 },
-    { group: "task", name: "activeTaskLimit", label: "账号活动任务", extra: "单账号跨项目同时排队或运行的任务总数。", unit: "个", max: 999 },
+    { group: "task", name: "workerConcurrency", label: "Worker 并发", extra: "后台同时消费执行的任务总数上限", unit: "个", max: 999 },
+    { group: "task", name: "channelConcurrency", label: "全局渠道并发", extra: "渠道跟随系统策略时采用的默认并发上限", unit: "个", max: 999 },
+    { group: "task", name: "activeTaskLimit", label: "账号活动任务", extra: "单账号跨项目同时排队或运行中的任务上限", unit: "个", max: 999 },
 ];
 
 const timeoutFields: PolicyField[] = [
-    { group: "task", name: "imageTimeoutMinutes", label: "图片任务超时", extra: "图片任务进入失败状态前的最长执行时间。", unit: "分钟", max: 9_999 },
-    { group: "task", name: "textTimeoutMinutes", label: "文本任务超时", extra: "文本任务的最长执行时间。", unit: "分钟", max: 9_999 },
-    { group: "task", name: "audioTimeoutMinutes", label: "音频任务超时", extra: "音频任务的最长执行时间。", unit: "分钟", max: 9_999 },
-    { group: "task", name: "videoTimeoutMinutes", label: "视频任务超时", extra: "视频任务的最长执行时间。", unit: "分钟", max: 9_999 },
-    { group: "task", name: "storyboardTimeoutMinutes", label: "分镜任务超时", extra: "Agent 分镜任务的最长执行时间。", unit: "分钟", max: 9_999 },
-    { group: "task", name: "defaultTimeoutMinutes", label: "默认任务超时", extra: "未匹配专用类型时使用的最长执行时间。", unit: "分钟", max: 9_999 },
+    { group: "task", name: "imageTimeoutMinutes", label: "图片任务超时", extra: "图片生成进入失败状态前的最长执行时间", unit: "分钟", max: 9_999 },
+    { group: "task", name: "textTimeoutMinutes", label: "文本任务超时", extra: "文本任务的最长等待执行时间", unit: "分钟", max: 9_999 },
+    { group: "task", name: "audioTimeoutMinutes", label: "音频任务超时", extra: "音频生成任务的最长执行时间", unit: "分钟", max: 9_999 },
+    { group: "task", name: "videoTimeoutMinutes", label: "视频任务超时", extra: "视频生成任务的最长执行时间", unit: "分钟", max: 9_999 },
+    { group: "task", name: "storyboardTimeoutMinutes", label: "分镜任务超时", extra: "Agent 分镜任务的最长执行时间", unit: "分钟", max: 9_999 },
+    { group: "task", name: "defaultTimeoutMinutes", label: "默认任务超时", extra: "未匹配专用类型时使用的最长执行时间", unit: "分钟", max: 9_999 },
 ];
 
 const agentFields: PolicyField[] = [
-    { group: "resource", name: "agentHistoryMB", label: "每账号 Agent 历史容量", extra: "包括会话、消息、事件和撤销快照。调低不会删除历史；购买文件空间不改变此上限。", unit: "MiB", max: 999_999 },
-    { group: "resource", name: "agentHistoryGlobalMB", label: "平台 Agent 热历史池", extra: "所有账号热 Agent 历史合计上限。旧终态会优先压缩归档，仍不足时拒绝新的历史写入。", unit: "MiB", max: 16_777_216 },
-    {
-        group: "task",
-        name: "agentStepMaxOutputTokens",
-        label: "单步输出上限",
-        extra: "画布 Agent 每次模型调用的输出上限，含思考、正文与工具调用参数。0 表示不限制，此时只有单步超时兜底；抬高可以避免长思考模型被截断后返回空内容。",
-        unit: "token",
-        min: 0,
-        max: 131_072,
-    },
-    {
-        group: "task",
-        name: "agentStepTimeoutSeconds",
-        label: "单步超时",
-        extra: "画布 Agent 单步模型调用的最长等待时间，到点会中止这一步并自动关思考重试一次。0 表示沿用“文本任务超时”，不再单独计时。",
-        unit: "秒",
-        min: 0,
-        max: 3_600,
-    },
-    {
-        group: "task",
-        name: "agentMaxSessions",
-        label: "全局执行上限",
-        extra: "同时执行的 Agent 轮次，新安装默认 8。审批等待不占全局执行名额，降低上限不会中断已开始的对话；实际执行还受 Agent 服务容量约束。",
-        unit: "个",
-        max: 64,
-    },
-    {
-        group: "task",
-        name: "agentMaxRunsPerUser",
-        label: "账号进行中对话",
-        extra: "每个账号跨项目的 Agent 轮次上限，默认 5。排队、等待确认和等待清理的轮次均占名额。",
-        unit: "个",
-        min: 1,
-        max: 64,
-    },
+    { group: "resource", subGroup: "历史存储池", name: "agentHistoryMB", label: "每账号 Agent 历史容量", extra: "含会话、消息、事件和撤销快照，调低不删旧历史", unit: "MiB", max: 999_999 },
+    { group: "resource", subGroup: "历史存储池", name: "agentHistoryGlobalMB", label: "平台 Agent 热历史池", extra: "全站热历史合计上限，超限时优先归档旧终态", unit: "MiB", max: 16_777_216 },
+    { group: "task", subGroup: "单步模型限制", name: "agentStepMaxOutputTokens", label: "单步输出上限", extra: "单次模型调用输出上限（含思考），0 表示不限制", unit: "token", min: 0, max: 131_072 },
+    { group: "task", subGroup: "单步模型限制", name: "agentStepTimeoutSeconds", label: "单步超时", extra: "单步调用最长等待时间，0 表示沿用文本任务超时", unit: "秒", min: 0, max: 3_600 },
+    { group: "task", subGroup: "并发轮次控制", name: "agentMaxSessions", label: "全局执行上限", extra: "平台同时执行的 Agent 轮次上限，新安装默认 8", unit: "个", max: 64 },
+    { group: "task", subGroup: "并发轮次控制", name: "agentMaxRunsPerUser", label: "账号进行中对话", extra: "单账号跨项目同时进行的 Agent 轮次上限，默认 5", unit: "个", min: 1, max: 64 },
 ];
 
 const rateFields: PolicyField[] = [
-    { group: "request", name: "taskCreatePerMinute", label: "任务创建", extra: "每账号每分钟允许创建的任务数。", unit: "次/分钟", max: 999_999 },
-    { group: "request", name: "resourceUploadPerMinute", label: "资源上传", extra: "每账号每分钟上传资源的次数。", unit: "次/分钟", max: 999_999 },
-    { group: "request", name: "resourceImportPerMinute", label: "资源导入", extra: "每账号每分钟导入远程资源的次数。", unit: "次/分钟", max: 999_999 },
-    { group: "request", name: "assetWritePerMinute", label: "素材写入", extra: "每账号每分钟写入素材的次数。", unit: "次/分钟", max: 999_999 },
-    { group: "request", name: "canvasWritePerMinute", label: "画布写入", extra: "每账号每分钟写入画布的次数。", unit: "次/分钟", max: 999_999 },
-    { group: "request", name: "registerPerHour", label: "账号注册", extra: "每 IP 每小时允许的注册请求次数，包含失败尝试；多人共用网络时建议至少 30 次。", unit: "次/小时", max: 999_999 },
-    { group: "request", name: "emailCodePerHour", label: "邮箱验证码", extra: "每 IP 每小时的验证码请求次数，建议至少 60 次；单邮箱另限每小时 10 次，发送后需间隔 60 秒。", unit: "次/小时", max: 999_999 },
-    { group: "request", name: "loginIPPerTenMinutes", label: "登录 IP", extra: "每 IP 每 10 分钟允许登录的次数。", unit: "次/10分钟", max: 999_999 },
-    { group: "request", name: "loginAccountPerTenMinutes", label: "登录账号组合", extra: "同一 IP 与账号组合每 10 分钟的登录次数。", unit: "次/10分钟", max: 999_999 },
-    { group: "request", name: "systemRelayPerMinute", label: "系统渠道中转", extra: "每账号每分钟使用系统渠道的请求数。", unit: "次/分钟", max: 999_999 },
-    { group: "request", name: "customRelayPerMinute", label: "自定义渠道中转", extra: "每账号每分钟使用自定义渠道的请求数。", unit: "次/分钟", max: 999_999 },
+    { group: "request", subGroup: "内容与生成频率", name: "taskCreatePerMinute", label: "任务创建", extra: "每账号每分钟允许创建的任务次数", unit: "次/分钟", max: 999_999 },
+    { group: "request", subGroup: "内容与生成频率", name: "resourceUploadPerMinute", label: "资源上传", extra: "每账号每分钟上传文件的次数上限", unit: "次/分钟", max: 999_999 },
+    { group: "request", subGroup: "内容与生成频率", name: "resourceImportPerMinute", label: "资源导入", extra: "每账号每分钟导入远程资源的次数", unit: "次/分钟", max: 999_999 },
+    { group: "request", subGroup: "内容与生成频率", name: "assetWritePerMinute", label: "素材写入", extra: "每账号每分钟保存素材的次数", unit: "次/分钟", max: 999_999 },
+    { group: "request", subGroup: "内容与生成频率", name: "canvasWritePerMinute", label: "画布写入", extra: "每账号每分钟保存画布的次数", unit: "次/分钟", max: 999_999 },
+    { group: "request", subGroup: "注册与登录防护", name: "registerPerHour", label: "账号注册", extra: "每 IP 每小时允许的注册次数，建议 ≥ 30", unit: "次/小时", max: 999_999 },
+    { group: "request", subGroup: "注册与登录防护", name: "emailCodePerHour", label: "邮箱验证码", extra: "每 IP 每小时发码次数，建议 ≥ 60", unit: "次/小时", max: 999_999 },
+    { group: "request", subGroup: "注册与登录防护", name: "loginIPPerTenMinutes", label: "登录 IP", extra: "同 IP 每 10 分钟最多登录尝试次数", unit: "次/10分钟", max: 999_999 },
+    { group: "request", subGroup: "注册与登录防护", name: "loginAccountPerTenMinutes", label: "登录账号组合", extra: "同 IP 与账号每 10 分钟最多登录次数", unit: "次/10分钟", max: 999_999 },
+    { group: "request", subGroup: "模型中转频率", name: "systemRelayPerMinute", label: "系统渠道中转", extra: "每账号每分钟使用系统渠道的请求次数", unit: "次/分钟", max: 999_999 },
+    { group: "request", subGroup: "模型中转频率", name: "customRelayPerMinute", label: "自定义渠道中转", extra: "每账号每分钟使用自定义渠道的请求次数", unit: "次/分钟", max: 999_999 },
 ];
 
 const relayFields: PolicyField[] = [
-    { group: "request", name: "customRelayConcurrency", label: "自定义渠道并发", extra: "单账号同时进行的自定义渠道请求数。", unit: "个", max: 999 },
-    { group: "request", name: "customRelayRequestMB", label: "自定义渠道请求体", extra: "中转到自定义上游的请求体上限。", unit: "MB", max: 999 },
-    { group: "request", name: "customRelayResponseMB", label: "自定义渠道响应体", extra: "自定义上游 JSON 与流式响应的读取上限。", unit: "MB", max: 999 },
-    { group: "request", name: "customRelayTimeoutMinutes", label: "自定义渠道超时", extra: "自定义渠道连接与响应的最长等待时间。", unit: "分钟", max: 9_999 },
-    { group: "request", name: "systemRelayRequestMB", label: "系统渠道请求体", extra: "中转到系统渠道的请求体上限。", unit: "MB", max: 999 },
-    { group: "request", name: "systemRelayResponseMB", label: "系统渠道响应体", extra: "系统渠道上游响应的读取上限。", unit: "MB", max: 999 },
-    { group: "request", name: "channelCircuitFailureCount", label: "熔断失败次数", extra: "一分钟内连续失败达到该值后打开熔断。", unit: "次", max: 999 },
-    { group: "request", name: "channelCircuitOpenSeconds", label: "熔断持续时间", extra: "渠道熔断打开后拒绝请求的时间。", unit: "秒", max: 86_400 },
+    { group: "request", subGroup: "自定义渠道限制", name: "customRelayConcurrency", label: "自定义渠道并发", extra: "单账号同时进行的自定义渠道请求数", unit: "个", max: 999 },
+    { group: "request", subGroup: "自定义渠道限制", name: "customRelayRequestMB", label: "自定义渠道请求体", extra: "转发到自定义上游的单次请求体上限", unit: "MB", max: 999 },
+    { group: "request", subGroup: "自定义渠道限制", name: "customRelayResponseMB", label: "自定义渠道响应体", extra: "自定义上游 JSON 与流式响应的读取上限", unit: "MB", max: 999 },
+    { group: "request", subGroup: "自定义渠道限制", name: "customRelayTimeoutMinutes", label: "自定义渠道超时", extra: "自定义渠道连接与响应的最长等待时间", unit: "分钟", max: 9_999 },
+    { group: "request", subGroup: "系统渠道限制", name: "systemRelayRequestMB", label: "系统渠道请求体", extra: "转发到系统渠道的单次请求体上限", unit: "MB", max: 999 },
+    { group: "request", subGroup: "系统渠道限制", name: "systemRelayResponseMB", label: "系统渠道响应体", extra: "系统渠道上游响应的最大读取上限", unit: "MB", max: 999 },
+    { group: "request", subGroup: "故障熔断保护", name: "channelCircuitFailureCount", label: "熔断失败次数", extra: "1 分钟内连续失败达到该次数后开启熔断", unit: "次", max: 999 },
+    { group: "request", subGroup: "故障熔断保护", name: "channelCircuitOpenSeconds", label: "熔断持续时间", extra: "渠道熔断打开后暂停接收请求的时长", unit: "秒", max: 86_400 },
 ];
 
+const DEFAULT_SECTION_ID = "policy-resource";
+
 const policySections: PolicySectionDefinition[] = [
-    { id: "policy-resource", icon: <Database className="size-4" aria-hidden="true" />, title: "资源与账号配额", shortTitle: "资源配额", description: "上传、文件容量、结构化数据和历史记录上限。", fields: resourceFields },
-    {
-        id: "policy-storage",
-        icon: <Database className="size-4" aria-hidden="true" />,
-        title: "对象存储运行时",
-        shortTitle: "对象存储",
-        description: "对象存储传输、签名地址和上传缓冲策略。",
-        fields: storageFields,
-        status: <AdminStatusBadge label="保存后热更新" tone="info" />,
-    },
-    {
-        id: "policy-concurrency",
-        icon: <Gauge className="size-4" aria-hidden="true" />,
-        title: "任务与并发",
-        shortTitle: "任务并发",
-        description: "后台任务消费、渠道调度和单账号活动任务上限。",
-        fields: concurrencyFields,
-        status: <AdminStatusBadge label="保存后热更新" tone="info" />,
-    },
-    { id: "policy-timeout", icon: <TimerReset className="size-4" aria-hidden="true" />, title: "任务超时", shortTitle: "任务超时", description: "不同生成类型的最长执行时间。", fields: timeoutFields },
-    {
-        id: "policy-agent",
-        icon: <Orbit className="size-4" aria-hidden="true" />,
-        title: "画布 Agent",
-        shortTitle: "Agent",
-        description: "每账号历史容量、进行中的对话数量，以及单步模型调用的输出上限和时限。",
-        fields: agentFields,
-        status: <AdminStatusBadge label="保存后热更新" tone="info" />,
-    },
-    { id: "policy-rate", icon: <ShieldCheck className="size-4" aria-hidden="true" />, title: "业务频控", shortTitle: "业务频控", description: "账号与 IP 维度的固定窗口请求限制。", fields: rateFields },
-    { id: "policy-relay", icon: <Network className="size-4" aria-hidden="true" />, title: "渠道中转与熔断", shortTitle: "中转与熔断", description: "请求体、响应体、并发、超时和上游故障保护。", fields: relayFields },
+    { id: "policy-resource", title: "资源与账号配额", shortTitle: "资源配额", description: "单文件上传大小、账号容量与记录条数上限", fields: resourceFields },
+    { id: "policy-storage", title: "对象存储运行时", shortTitle: "对象存储", description: "云端文件传输超时、签名有效期与上传缓冲", fields: storageFields, hotReload: true },
+    { id: "policy-concurrency", title: "任务与并发", shortTitle: "任务并发", description: "后台任务消费、渠道调度与单账号活动任务上限", fields: concurrencyFields, hotReload: true },
+    { id: "policy-timeout", title: "任务超时", shortTitle: "任务超时", description: "图片、视频、音频、文本与分镜最长等待时间", fields: timeoutFields },
+    { id: "policy-agent", title: "画布 Agent", shortTitle: "画布 Agent", description: "历史容量池、并发轮次与单步输出超时控制", fields: agentFields, hotReload: true },
+    { id: "policy-rate", title: "业务频控", shortTitle: "业务频控", description: "账号与 IP 维度的固定窗口请求频率限制", fields: rateFields },
+    { id: "policy-relay", title: "渠道中转与熔断", shortTitle: "中转与熔断", description: "请求与响应体积限制、超时等待及故障熔断保护", fields: relayFields },
 ];
+
 const allPolicyFields = policySections.flatMap((section) => section.fields);
+const sectionIdByFieldKey = new Map(policySections.flatMap((section) => section.fields.map((field) => [fieldKey(field), section.id] as const)));
 
 export default function RuntimePolicySettingsPage() {
     const { message, modal } = App.useApp();
     const { references } = useAdminContext();
     const [savedSetting, setSavedSetting] = useState<RuntimePolicySetting | null>(null);
     const [draft, setDraft] = useState<RuntimePolicyDraft | null>(null);
+    const [activeSectionId, setActiveSectionId] = useState<string>(DEFAULT_SECTION_ID);
+    const [keyword, setKeyword] = useState("");
     const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [resetting, setResetting] = useState(false);
     const [presetLoading, setPresetLoading] = useState(false);
@@ -183,42 +142,33 @@ export default function RuntimePolicySettingsPage() {
     const requestVersionRef = useRef(0);
     const formReadyRef = useRef(false);
     const navigationConfirmOpenRef = useRef(false);
-    const navigationTriggerRef = useRef<HTMLElement | null>(null);
     const userNameById = useMemo(() => new Map((references.users ?? []).map((user) => [user.id, user.displayName || user.username])), [references.users]);
 
-    const load = useCallback(
-        async (initial = false, announce = false) => {
-            const requestVersion = ++requestVersionRef.current;
-            if (initial) setLoading(true);
-            else setRefreshing(true);
-            setLoadError("");
-            try {
-                const result = await getAdminRuntimePolicySetting();
-                const value = parseRuntimePolicySetting(result.setting);
-                if (requestVersion !== requestVersionRef.current) return;
-                const nextDraft = toPolicyDraft(value);
-                setSavedSetting(value);
-                setDraft(nextDraft);
-                if (formReadyRef.current) form.setFieldsValue(nextDraft);
-                setSaveError("");
-                if (announce) message.success("已重新读取当前资源与策略配置");
-            } catch (error) {
-                if (requestVersion !== requestVersionRef.current) return;
-                const errorMessage = error instanceof Error ? error.message : "读取资源与策略失败";
-                setLoadError(errorMessage);
-                if (!initial) message.error(errorMessage);
-            } finally {
-                if (requestVersion === requestVersionRef.current) {
-                    setLoading(false);
-                    setRefreshing(false);
-                }
+    const load = useCallback(async () => {
+        const requestVersion = ++requestVersionRef.current;
+        setLoading(true);
+        setLoadError("");
+        try {
+            const result = await getAdminRuntimePolicySetting();
+            const value = parseRuntimePolicySetting(result.setting);
+            if (requestVersion !== requestVersionRef.current) return;
+            const nextDraft = toPolicyDraft(value);
+            setSavedSetting(value);
+            setDraft(nextDraft);
+            if (formReadyRef.current) form.setFieldsValue(nextDraft);
+            setSaveError("");
+        } catch (error) {
+            if (requestVersion !== requestVersionRef.current) return;
+            setLoadError(error instanceof Error ? error.message : "读取资源与策略失败");
+        } finally {
+            if (requestVersion === requestVersionRef.current) {
+                setLoading(false);
             }
-        },
-        [form, message],
-    );
+        }
+    }, [form]);
 
     useEffect(() => {
-        void load(true);
+        void load();
         return () => {
             requestVersionRef.current += 1;
         };
@@ -228,12 +178,20 @@ export default function RuntimePolicySettingsPage() {
         if (draft) formReadyRef.current = true;
     }, [draft]);
 
-    const dirtyFields = useMemo(() => {
-        if (!savedSetting || !draft) return [];
-        return allPolicyFields.filter((field) => readPolicyValue(savedSetting, field) !== readPolicyValue(draft, field));
+    const dirtyKeySet = useMemo(() => {
+        const keys = new Set<string>();
+        if (!savedSetting || !draft) return keys;
+        for (const field of allPolicyFields) {
+            if (readPolicyValue(savedSetting, field) !== readPolicyValue(draft, field)) {
+                keys.add(fieldKey(field));
+            }
+        }
+        return keys;
     }, [draft, savedSetting]);
-    const dirty = dirtyFields.length > 0;
-    const busy = loading || refreshing || saving || resetting || presetLoading;
+
+    const dirtyCount = dirtyKeySet.size;
+    const dirty = dirtyCount > 0;
+    const busy = loading || saving || resetting || presetLoading;
     const blocker = useBlocker(dirty && !saving && !resetting);
 
     useEffect(() => {
@@ -248,30 +206,22 @@ export default function RuntimePolicySettingsPage() {
     useEffect(() => {
         if (blocker.state !== "blocked" || navigationConfirmOpenRef.current) return;
         navigationConfirmOpenRef.current = true;
-        navigationTriggerRef.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
         modal.confirm({
             title: "放弃资源与策略调整？",
-            content: `当前有 ${dirtyFields.length} 项调整尚未保存，离开后暂存内容会丢失。`,
+            content: `当前有 ${dirtyCount} 项调整尚未保存，离开后暂存内容会丢失。`,
             okText: "放弃并离开",
             cancelText: "继续编辑",
             okButtonProps: { danger: true },
             onOk: () => {
                 navigationConfirmOpenRef.current = false;
-                navigationTriggerRef.current = null;
                 blocker.proceed();
             },
             onCancel: () => {
                 navigationConfirmOpenRef.current = false;
                 blocker.reset();
-                window.requestAnimationFrame(() => {
-                    const fallback = document.querySelector<HTMLButtonElement>(".admin-runtime-policy-command-actions button");
-                    const target = navigationTriggerRef.current?.isConnected ? navigationTriggerRef.current : fallback;
-                    target?.focus();
-                    navigationTriggerRef.current = null;
-                });
             },
         });
-    }, [blocker, dirtyFields.length, modal]);
+    }, [blocker, dirtyCount, modal]);
 
     const resetDraft = () => {
         if (!savedSetting || busy) return;
@@ -282,31 +232,16 @@ export default function RuntimePolicySettingsPage() {
         message.info("已撤销本页尚未保存的调整");
     };
 
-    const requestRefresh = () => {
-        if (!dirty) {
-            void load(false, true);
-            return;
-        }
-        modal.confirm({
-            title: "放弃调整并重新读取？",
-            content: `当前有 ${dirtyFields.length} 项调整尚未保存。重新读取会丢弃暂存内容，并以服务端当前配置为准。`,
-            okText: "放弃并刷新",
-            cancelText: "继续编辑",
-            okButtonProps: { danger: true },
-            onOk: () => load(false, true),
-        });
-    };
-
     const requestSelfMode = () => {
         modal.confirm({
-            rootClassName: "admin-runtime-policy-confirm-modal",
-            width: 580,
+            rootClassName: "admin-modal-root",
+            width: 520,
             icon: <AlertTriangle className="size-5" aria-hidden="true" />,
-            title: "填入自用模式上限？",
+            title: "填入自用模式预设？",
             content: (
-                <div className="admin-runtime-policy-confirm-copy">
+                <div className="space-y-1.5 text-sm">
                     <p>这会把全部 42 项配额、并发、频控和超时填到允许范围的高值，并把熔断等待缩短到 1 秒。</p>
-                    <p>{dirty ? `当前 ${dirtyFields.length} 项暂存调整会被覆盖。` : "只会改动本页草稿，点击保存修改后生效。"}</p>
+                    <p>{dirty ? `当前 ${dirtyCount} 项暂存调整会被覆盖。` : "只会填入本页草稿，点击「保存更改」后才会生效。"}</p>
                 </div>
             ),
             okText: "填入草稿",
@@ -320,7 +255,7 @@ export default function RuntimePolicySettingsPage() {
                     form.setFieldsValue(nextDraft);
                     setDraft(nextDraft);
                     setSaveError("");
-                    message.info("已填入自用模式上限，点击保存修改后生效");
+                    message.info("已填入自用模式预设，点击「保存更改」后生效");
                 } catch (error) {
                     const errorMessage = error instanceof Error ? error.message : "读取自用模式失败";
                     message.error(errorMessage);
@@ -332,20 +267,20 @@ export default function RuntimePolicySettingsPage() {
         });
     };
 
-    const requestReset = () => {
-        if (!savedSetting?.configured || resetting) return;
+    const requestFactoryReset = () => {
+        if (!savedSetting || resetting) return;
         modal.confirm({
-            rootClassName: "admin-runtime-policy-confirm-modal",
-            width: 580,
+            rootClassName: "admin-modal-root",
+            width: 520,
             icon: <AlertTriangle className="size-5" aria-hidden="true" />,
-            title: "恢复全部系统默认策略？",
+            title: "恢复全部出厂默认策略？",
             content: (
-                <div className="admin-runtime-policy-confirm-copy">
-                    <p>确认后会删除管理员保存的自定义策略，全部 42 项立即恢复系统默认值。</p>
-                    {dirty ? <p>当前 {dirtyFields.length} 项未保存调整也会一并丢弃。</p> : null}
+                <div className="space-y-1.5 text-sm">
+                    <p>确认后会清除管理员保存的自定义策略，全部 42 项立即恢复系统默认值。</p>
+                    {dirty ? <p>当前 {dirtyCount} 项未保存调整也会一并丢弃。</p> : null}
                 </div>
             ),
-            okText: "恢复系统默认",
+            okText: "恢复出厂默认",
             cancelText: "取消",
             okButtonProps: { danger: true },
             onOk: async () => {
@@ -359,10 +294,11 @@ export default function RuntimePolicySettingsPage() {
                     setSavedSetting(value);
                     setDraft(nextDraft);
                     form.setFieldsValue(nextDraft);
-                    message.success("已恢复系统默认策略");
+                    void refreshGlobalConfigBootstrap();
+                    message.success("已恢复出厂默认配置并即时生效");
                 } catch (error) {
-                    const errorMessage = error instanceof Error ? error.message : "恢复系统默认策略失败";
-                    setSaveError(`${errorMessage}。未自动重试，请重新读取当前配置后核对。`);
+                    const errorMessage = error instanceof Error ? error.message : "恢复出厂默认失败";
+                    setSaveError(`${errorMessage}。未自动重试，请刷新后核对。`);
                     message.error(errorMessage);
                     throw error;
                 } finally {
@@ -373,14 +309,32 @@ export default function RuntimePolicySettingsPage() {
     };
 
     const save = async () => {
-        if (!draft || !dirty || saving) return;
-        const values = await form.validateFields();
+        if (!draft || !savedSetting || !dirty || busy) return;
+        let values: RuntimePolicyDraft;
+        try {
+            values = await form.validateFields();
+        } catch {
+            const invalidField = form.getFieldsError().find((item) => item.errors.length);
+            if (invalidField) {
+                const targetSectionId = findSectionIdForNamePath(invalidField.name) || DEFAULT_SECTION_ID;
+                setActiveSectionId(targetSectionId);
+                setKeyword("");
+                window.requestAnimationFrame(() => {
+                    window.requestAnimationFrame(() => form.scrollToField(invalidField.name, { block: "center", focus: true }));
+                });
+            }
+            return;
+        }
         const expected = toPolicyDraft(values);
         const relationshipError = validatePolicyRelationships(expected);
         if (relationshipError) {
-            setSaveError(relationshipError);
-            form.scrollToField(["resource", "storedFileGB"], { behavior: "smooth", block: "center" });
-            throw new Error(relationshipError);
+            setSaveError(relationshipError.message);
+            setActiveSectionId(findSectionIdForNamePath(relationshipError.field) || DEFAULT_SECTION_ID);
+            setKeyword("");
+            window.requestAnimationFrame(() => {
+                window.requestAnimationFrame(() => form.scrollToField(relationshipError.field, { behavior: "smooth", block: "center", focus: true }));
+            });
+            return;
         }
         setSaving(true);
         setSaveError("");
@@ -396,182 +350,269 @@ export default function RuntimePolicySettingsPage() {
             message.success("资源与策略已保存并即时生效");
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : "保存资源与策略失败";
-            setSaveError(`${errorMessage}。未自动重试，请重新读取当前配置后再决定是否保存。`);
+            setSaveError(`${errorMessage}。未自动重试，请重新核对后再保存。`);
             message.error(errorMessage);
-            throw error;
         } finally {
             setSaving(false);
         }
     };
 
-    const submitSave = async () => {
-        if (!savedSetting || !draft || !dirty || busy) return;
-        try {
-            await save();
-        } catch {
-            // 表单与业务错误已在 save 中就地提示。
+    const normalizedKeyword = keyword.trim().toLowerCase();
+    const isSearching = Boolean(normalizedKeyword);
+
+    const fieldMatchesKeyword = useCallback(
+        (field: PolicyField, section: PolicySectionDefinition) => {
+            if (!normalizedKeyword) return true;
+            return `${field.label} ${field.extra} ${field.unit} ${field.subGroup || ""} ${section.title} ${section.shortTitle}`.toLowerCase().includes(normalizedKeyword);
+        },
+        [normalizedKeyword],
+    );
+
+    const visibleFieldCount = useMemo(() => {
+        let count = 0;
+        for (const section of policySections) {
+            if (!isSearching && section.id !== activeSectionId) continue;
+            for (const field of section.fields) {
+                if (fieldMatchesKeyword(field, section)) count += 1;
+            }
         }
-    };
+        return count;
+    }, [activeSectionId, fieldMatchesKeyword, isSearching]);
 
-    if (loading && !draft) {
-        return (
-            <AdminPageFrame title="资源与策略" description="账号配额、任务调度与请求安全策略" scroll>
-                <div className="admin-settings-stack admin-runtime-policy" aria-label="正在读取资源与策略配置" role="status">
-                    <div className="admin-runtime-policy-command-bar">
-                        <Skeleton active title={{ width: 190 }} paragraph={false} />
-                    </div>
-                    <div className="admin-runtime-policy-overview">
-                        {Array.from({ length: 4 }).map((_, index) => (
-                            <div key={index} className="admin-stat-tile">
-                                <Skeleton active title={{ width: 96 }} paragraph={{ rows: 1 }} />
-                            </div>
-                        ))}
-                    </div>
-                    <div className="admin-runtime-policy-loading-card">
-                        <Skeleton active paragraph={{ rows: 8 }} />
-                    </div>
-                </div>
-            </AdminPageFrame>
-        );
-    }
+    const tabItems = useMemo(
+        () =>
+            policySections.map((section) => ({
+                key: section.id,
+                label: section.shortTitle,
+                dirtyCount: section.fields.filter((field) => dirtyKeySet.has(fieldKey(field))).length,
+            })),
+        [dirtyKeySet],
+    );
 
-    if (!draft || !savedSetting) {
-        return (
-            <AdminPageFrame title="资源与策略" description="账号配额、任务调度与请求安全策略" scroll>
-                <div className="admin-settings-stack admin-runtime-policy">
-                    <div className="admin-runtime-policy-load-error" role="alert">
-                        <span className="admin-runtime-policy-load-error-icon">
-                            <AlertTriangle className="size-5" aria-hidden="true" />
-                        </span>
-                        <div>
-                            <h2>无法读取资源与策略配置</h2>
-                            <p>{loadError || "当前没有可显示的配置，请稍后重试。"}</p>
-                        </div>
-                        <Button icon={<RefreshCw className="size-4" />} loading={loading} onClick={() => void load(true)}>
-                            重新读取
-                        </Button>
-                    </div>
-                </div>
-            </AdminPageFrame>
-        );
-    }
+    const updateActor = savedSetting?.updatedBy ? userNameById.get(savedSetting.updatedBy) || savedSetting.updatedBy : "";
+    const updateDetail = savedSetting?.configured
+        ? `管理员配置 · 更新于 ${formatTime(savedSetting.updatedAt)}${updateActor ? `（${updateActor}）` : ""}`
+        : "当前使用系统默认策略，尚未由管理员自定义保存";
 
-    const updateActor = savedSetting.updatedBy ? userNameById.get(savedSetting.updatedBy) || savedSetting.updatedBy : "";
-    const updateDetail = savedSetting.configured ? `${formatTime(savedSetting.updatedAt)}${updateActor ? ` · ${updateActor}` : ""}` : "尚未由管理员保存，使用系统默认值";
-    const workerConcurrency = readDraftNumber(draft, "task", "workerConcurrency");
-    const activeTaskLimit = readDraftNumber(draft, "task", "activeTaskLimit");
+    const sectionNavigation =
+        draft && savedSetting ? (
+            <AdminSettingsTabs
+                items={tabItems}
+                activeKey={activeSectionId}
+                ariaLabel="资源与策略分组"
+                onChange={(nextId) => {
+                    setActiveSectionId(nextId);
+                    if (keyword) setKeyword("");
+                }}
+                rightSlot={<AdminSettingsSearchInput value={keyword} onChange={setKeyword} placeholder="搜索全部 42 项配置…" ariaLabel="搜索策略配置项" />}
+            />
+        ) : undefined;
 
     return (
-        <AdminPageFrame title="资源与策略" description="账号配额、任务调度与请求安全策略" scroll>
-            <Form
-                form={form}
-                initialValues={draft}
-                layout="vertical"
-                requiredMark={false}
-                disabled={busy}
-                onValuesChange={(_, values) => {
-                    setDraft(toPolicyDraft(values));
-                    setSaveError("");
-                }}
-            >
-                <div className="admin-settings-stack admin-runtime-policy">
-                    <div className={cn("admin-runtime-policy-command-bar", dirty && "is-dirty")}>
-                        <div className="admin-runtime-policy-command-copy" aria-live="polite">
-                            <span className="admin-runtime-policy-command-icon">
-                                <ShieldCheck className="size-4" aria-hidden="true" />
-                            </span>
-                            <div>
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <strong>{dirty ? `${dirtyFields.length} 项调整待保存` : "资源与策略状态已同步"}</strong>
-                                    <AdminStatusBadge label={dirty ? "尚未生效" : savedSetting.configured ? "管理员配置" : "系统默认"} tone={dirty ? "warning" : savedSetting.configured ? "success" : "neutral"} />
-                                </div>
-                                <p>{dirty ? "当前调整只在本页暂存；点击保存修改后才会影响运行中的业务。" : updateDetail}</p>
-                            </div>
-                        </div>
-                        <div className="admin-runtime-policy-command-actions">
-                            {dirty ? (
-                                <Button icon={<RotateCcw className="size-4" />} disabled={busy} onClick={resetDraft}>
-                                    撤销改动
-                                </Button>
-                            ) : null}
-                            <Button icon={<RefreshCw className="size-4" />} loading={refreshing} disabled={saving || resetting || presetLoading} onClick={requestRefresh}>
-                                刷新状态
-                            </Button>
-                            <Button icon={<InfinityIcon className="size-4" />} loading={presetLoading} disabled={saving || resetting || refreshing} onClick={requestSelfMode}>
-                                自用模式草稿
-                            </Button>
-                            {savedSetting.configured && !dirty ? (
-                                <Button danger icon={<RotateCcw className="size-4" />} loading={resetting} disabled={saving || refreshing || presetLoading} onClick={requestReset}>
-                                    恢复系统默认
-                                </Button>
-                            ) : null}
-                            {dirty ? (
-                                <Button type="primary" icon={<Save className="size-4" />} loading={saving} disabled={busy} onClick={() => void submitSave()}>
-                                    保存修改
-                                </Button>
-                            ) : null}
-                        </div>
+        <AdminSettingsPage
+            title="资源与策略"
+            navigation={sectionNavigation}
+            dirty={dirty}
+            saving={saving}
+            loading={loading}
+            loaded={Boolean(draft && savedSetting)}
+            loadError={loadError}
+            onRetry={() => void load()}
+            onReset={resetDraft}
+            onSave={() => void save()}
+            extraActions={
+                draft && savedSetting ? (
+                    <>
+                        <button type="button" className="admin-nova-btn" disabled={busy} onClick={requestSelfMode}>
+                            {presetLoading ? <Loader2 className="size-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" /> : <InfinityIcon className="size-3.5" strokeWidth={1.75} aria-hidden="true" />}
+                            自用预设
+                        </button>
+                        {savedSetting.configured ? (
+                            <button type="button" className="admin-nova-btn" disabled={busy} onClick={requestFactoryReset}>
+                                {resetting ? <Loader2 className="size-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" /> : <History className="size-3.5" strokeWidth={1.75} aria-hidden="true" />}
+                                恢复出厂默认
+                            </button>
+                        ) : null}
+                    </>
+                ) : null
+            }
+        >
+            {saveError ? (
+                <div className="admin-nova-alert" role="alert">
+                    <div className="flex items-start gap-2.5">
+                        <CircleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{saveError}</span>
                     </div>
+                    <button type="button" className="admin-nova-btn is-ghost shrink-0" aria-label="关闭错误提示" onClick={() => setSaveError("")}>
+                        <X className="size-3.5" aria-hidden="true" />
+                    </button>
+                </div>
+            ) : null}
 
-                    {loadError || saveError ? (
-                        <div className="admin-runtime-policy-inline-alert" role="alert">
-                            <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-                            <span>{saveError || `${loadError}。页面仍显示上一次成功读取的配置。`}</span>
+            {draft && savedSetting ? (
+                <div>
+                    {isSearching ? (
+                        <div className="rp-nova-search-banner" aria-live="polite">
+                            <span>
+                                已在全部 {policySections.length} 个分组中匹配到 {visibleFieldCount} 项配置
+                            </span>
+                            <button type="button" className="admin-nova-btn is-ghost" onClick={() => setKeyword("")}>
+                                清空搜索
+                            </button>
                         </div>
                     ) : null}
 
-                    <div className="admin-runtime-policy-overview" aria-label="资源与策略配置概览">
-                        <AdminStatTile label="配置来源" value={savedSetting.configured ? "管理员配置" : "系统默认"} detail={updateDetail} />
-                        <AdminStatTile label="待保存调整" value={dirtyFields.length} detail={dirty ? "仅本页暂存，尚未生效" : "当前草稿与服务端一致"} />
-                        <AdminStatTile label="Worker 并发" value={formatNumber(workerConcurrency)} detail={dirtyFields.some((field) => field.name === "workerConcurrency") ? "暂存状态预览" : "集群后台任务并发"} />
-                        <AdminStatTile label="账号活动任务" value={formatNumber(activeTaskLimit)} detail={dirtyFields.some((field) => field.name === "activeTaskLimit") ? "暂存状态预览" : "单账号排队与运行总数"} />
-                    </div>
+                    <Form
+                        form={form}
+                        className="rp-nova-form"
+                        initialValues={draft}
+                        layout="vertical"
+                        requiredMark={false}
+                        disabled={busy}
+                        onValuesChange={(_, values) => {
+                            setDraft(mergePolicyDraft(savedSetting, values));
+                            setSaveError("");
+                        }}
+                    >
+                        {policySections.map((section) => {
+                            const matchedFields = section.fields.filter((field) => fieldMatchesKeyword(field, section));
+                            const sectionHidden = isSearching ? matchedFields.length === 0 : activeSectionId !== section.id;
+                            const groups = groupFieldsBySubGroup(section);
+                            return (
+                                <div key={section.id} id={section.id} hidden={sectionHidden}>
+                                    {isSearching || section.hotReload ? (
+                                        <div className="rp-nova-section-meta">
+                                            {isSearching ? <span className="rp-nova-section-tag">{section.title}</span> : null}
+                                            {section.hotReload ? <AdminStatusBadge label="保存后热更新" tone="info" /> : null}
+                                        </div>
+                                    ) : null}
 
-                    {policySections.map((section) => (
-                        <div key={section.id} id={section.id} className="admin-settings-anchor admin-runtime-policy-anchor">
-                            <PolicySection {...section} />
-                        </div>
-                    ))}
+                                    {groups.map((group) => {
+                                        const groupHidden = isSearching && group.fields.every((field) => !fieldMatchesKeyword(field, section));
+                                        return (
+                                            <section key={group.title || section.id} className="rp-nova-subgroup" hidden={groupHidden}>
+                                                {group.title ? <h3 className="rp-nova-subgroup-title">{group.title}</h3> : null}
+                                                <div className="rp-nova-grid">
+                                                    {group.fields.map((field) => {
+                                                        const key = fieldKey(field);
+                                                        const inputId = `admin-runtime-policy-${field.group}-${field.name}`;
+                                                        const min = field.min ?? 1;
+                                                        const isDirty = dirtyKeySet.has(key);
+                                                        const savedValue = readPolicyValue(savedSetting, field);
+                                                        const hidden = isSearching && !fieldMatchesKeyword(field, section);
+                                                        return (
+                                                            <div key={key} className={`rp-nova-field ${isDirty ? "is-dirty" : ""}`} hidden={hidden}>
+                                                                <div className="rp-nova-setting-title-row">
+                                                                    <label htmlFor={inputId} className="rp-nova-setting-label">
+                                                                        {field.label}
+                                                                    </label>
+                                                                    {isDirty ? <span className="rp-nova-field-orig">原值 {formatNumber(savedValue)}</span> : null}
+                                                                </div>
+                                                                <Form.Item
+                                                                    className="rp-nova-control-item"
+                                                                    name={[field.group, field.name]}
+                                                                    rules={[
+                                                                        { required: true, message: `请填写${field.label}` },
+                                                                        { type: "number", min, max: field.max, message: `须为 ${min}-${field.max} 的整数` },
+                                                                    ]}
+                                                                >
+                                                                    <PolicyUnitNumberInput id={inputId} min={min} max={field.max} unit={field.unit} label={field.label} disabled={busy} />
+                                                                </Form.Item>
+                                                                <p className="rp-nova-setting-desc">{field.extra}</p>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </section>
+                                        );
+                                    })}
+                                </div>
+                            );
+                        })}
+
+                        {isSearching && visibleFieldCount === 0 ? (
+                            <div className="rp-nova-empty">
+                                <span>没有找到包含「{keyword.trim()}」的配置项</span>
+                                <button type="button" className="admin-nova-btn" onClick={() => setKeyword("")}>
+                                    清空搜索
+                                </button>
+                            </div>
+                        ) : null}
+                    </Form>
+
+                    <div className="rp-nova-footer">
+                        <span>{updateDetail}</span>
+                        <span>共 {allPolicyFields.length} 项策略，全部修改统一通过右上角「保存更改」生效</span>
+                    </div>
                 </div>
-            </Form>
-        </AdminPageFrame>
+            ) : null}
+        </AdminSettingsPage>
     );
 }
 
-function PolicySection({ icon, title, description, fields, status }: PolicySectionDefinition) {
+function PolicyUnitNumberInput({
+    id,
+    min,
+    max,
+    unit,
+    label,
+    disabled,
+    value,
+    onChange,
+}: {
+    id: string;
+    min: number;
+    max: number;
+    unit: string;
+    label: string;
+    disabled?: boolean;
+    value?: number | null;
+    onChange?: (next: number | null) => void;
+}) {
     return (
-        <SettingsSectionCard icon={icon} title={title} description={description} status={status}>
-            <div className="admin-runtime-policy-field-grid">
-                {fields.map((field) => {
-                    const inputId = `admin-runtime-policy-${field.group}-${field.name}`;
-                    const min = field.min ?? 1;
-                    return (
-                        <Form.Item key={`${field.group}.${field.name}`} label={field.label} htmlFor={inputId} extra={field.extra}>
-                            <div className="admin-runtime-policy-number-control">
-                                <Form.Item
-                                    noStyle
-                                    name={[field.group, field.name]}
-                                    rules={[
-                                        { required: true, message: `请填写${field.label}` },
-                                        { type: "number", min, max: field.max, message: `${field.label}必须是 ${min}-${field.max} 的整数` },
-                                    ]}
-                                >
-                                    <InputNumber id={inputId} min={min} max={field.max} precision={0} aria-label={field.label} />
-                                </Form.Item>
-                                <span className="admin-runtime-policy-number-unit" aria-hidden="true">
-                                    {field.unit}
-                                </span>
-                            </div>
-                        </Form.Item>
-                    );
-                })}
-            </div>
-        </SettingsSectionCard>
+        <div className="rp-nova-unit-box">
+            <InputNumber id={id} min={min} max={max} precision={0} value={value} disabled={disabled} aria-label={label} controls={false} onChange={(next) => onChange?.(typeof next === "number" ? next : null)} />
+            <span className="rp-nova-unit-suffix" aria-hidden="true">
+                {unit}
+            </span>
+        </div>
     );
+}
+
+function fieldKey(field: Pick<PolicyField, "group" | "name">) {
+    return `${field.group}.${field.name}`;
+}
+
+function findSectionIdForNamePath(namePath: (string | number)[]) {
+    if (namePath.length < 2) return undefined;
+    return sectionIdByFieldKey.get(`${namePath[0]}.${namePath[1]}`);
+}
+
+function groupFieldsBySubGroup(section: PolicySectionDefinition) {
+    const groups: { title: string; fields: PolicyField[] }[] = [];
+    for (const field of section.fields) {
+        const title = field.subGroup || "";
+        const last = groups[groups.length - 1];
+        if (last && last.title === title) {
+            last.fields.push(field);
+        } else {
+            groups.push({ title, fields: [field] });
+        }
+    }
+    return groups;
 }
 
 function toPolicyDraft(value: RuntimePolicyDraft): RuntimePolicyDraft {
     return { resource: { ...value.resource }, storage: { ...value.storage }, task: { ...value.task }, request: { ...value.request } };
+}
+
+function mergePolicyDraft(base: RuntimePolicyDraft, partial: Partial<RuntimePolicyDraft>): RuntimePolicyDraft {
+    return {
+        resource: { ...base.resource, ...(partial.resource ?? {}) },
+        storage: { ...base.storage, ...(partial.storage ?? {}) },
+        task: { ...base.task, ...(partial.task ?? {}) },
+        request: { ...base.request, ...(partial.request ?? {}) },
+    };
 }
 
 function readPolicyValue(value: RuntimePolicyDraft, field: PolicyField) {
@@ -597,18 +638,16 @@ function parseRuntimePolicySetting(value: RuntimePolicySetting): RuntimePolicySe
     return value;
 }
 
-function validatePolicyRelationships(value: RuntimePolicyDraft) {
+function validatePolicyRelationships(value: RuntimePolicyDraft): { message: string; field: [PolicyGroup, string] } | null {
     const accountCapacityMB = readDraftNumber(value, "resource", "storedFileGB") * 1024;
     const oversized = resourceFields.slice(0, 3).find((field) => readPolicyValue(value, field) > accountCapacityMB);
-    return oversized ? `${oversized.label}不能大于账号文件总量` : "";
+    return oversized ? { message: `${oversized.label}不能大于账号文件总量`, field: ["resource", oversized.name] } : null;
 }
 
-function formatPolicyValue(value: number, unit: string) {
-    return `${formatNumber(value)} ${unit}`;
-}
 function formatNumber(value: number) {
     return Number.isFinite(value) ? new Intl.NumberFormat("zh-CN").format(value) : "--";
 }
+
 function formatTime(value?: string) {
     if (!value) return "--";
     const time = new Date(value);

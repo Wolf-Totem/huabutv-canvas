@@ -10,6 +10,7 @@ import { getAdminFeatureAvailability, updateAdminFeatureAvailability } from "@/s
 import { useUserStore, type FeatureAvailability, type HomeHallMode } from "@/stores/use-user-store";
 import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import { AdminStatusBadge } from "./admin-ui";
+import { AdminSettingsTabs } from "./admin-settings-nova";
 import { InspirationFeedRow } from "./inspiration-feed-row";
 import "./feature-availability-panel.css";
 
@@ -252,6 +253,7 @@ function focusFeatureRow(key: FeatureKey) {
 export default function FeatureAvailabilityPanel() {
     const { message, modal } = App.useApp();
     const setGlobalFeatures = useUserStore((state) => state.setFeatures);
+    const [activeGroup, setActiveGroup] = useState<string>("all");
     const [savedFeatures, setSavedFeatures] = useState<FeatureAvailability | null>(null);
     const [draftFeatures, setDraftFeatures] = useState<FeatureAvailability | null>(null);
     const [loading, setLoading] = useState(true);
@@ -417,61 +419,74 @@ export default function FeatureAvailabilityPanel() {
     const states = allFeatureRows.map((row) => rowState(draftFeatures, row));
     const openCount = states.filter((state) => state === "on" || state === "partial").length;
     const partialCount = states.filter((state) => state === "partial").length;
+    const visibleGroups = activeGroup === "all" ? featureGroups : featureGroups.filter((group) => group.id === activeGroup);
 
     return (
-        <div className="admin-settings-stack admin-feature-availability afp">
-            <div className="admin-feature-command-bar">
-                <div className="afp-command-copy" aria-live="polite">
-                    <strong>{saving ? "正在保存…" : "切换即保存，前台立即生效"}</strong>
-                    <AdminStatusBadge label={`${openCount} / ${allFeatureRows.length} 已开放`} tone="neutral" />
-                    {partialCount ? <AdminStatusBadge label={`${partialCount} 项缺少依赖`} tone="warning" /> : null}
-                    {!savedFeatures.configured ? <AdminStatusBadge label="系统默认" tone="neutral" /> : null}
-                </div>
-                <Button icon={<RefreshCw className="size-4" />} loading={refreshing} disabled={saving} onClick={() => void load(false, true)}>
-                    刷新状态
-                </Button>
+        <div className="admin-nova-page">
+            <div className="admin-nova-nav">
+                <AdminSettingsTabs
+                    ariaLabel="功能开放分组"
+                    activeKey={activeGroup}
+                    onChange={setActiveGroup}
+                    items={[
+                        { key: "all", label: "全部功能" },
+                        ...featureGroups.map((group) => ({ key: group.id, label: group.title })),
+                    ]}
+                    rightSlot={
+                        <div className="admin-nova-actions" aria-live="polite">
+                            <AdminStatusBadge label={`${openCount} / ${allFeatureRows.length} 已开放`} tone="neutral" />
+                            {partialCount ? <AdminStatusBadge label={`${partialCount} 项缺少依赖`} tone="warning" /> : null}
+                            <button type="button" className="admin-nova-btn" disabled={saving || refreshing} onClick={() => void load(false, true)}>
+                                <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} strokeWidth={1.75} aria-hidden="true" />
+                                刷新
+                            </button>
+                        </div>
+                    }
+                />
             </div>
 
-            {loadError || saveError ? (
-                <div className="admin-feature-inline-alert" role="alert">
-                    <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-                    <span>{saveError || `${loadError}。页面仍显示上一次成功读取的状态。`}</span>
-                </div>
-            ) : null}
+            <div className="admin-settings-stack admin-feature-availability afp">
+                {loadError || saveError ? (
+                    <div className="admin-feature-inline-alert" role="alert">
+                        <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+                        <span>{saveError || `${loadError}。页面仍显示上一次成功读取的状态。`}</span>
+                    </div>
+                ) : null}
 
-            {featureGroups.map((group) => {
-                const rows = groupRows(group);
-                const enabled = rows.filter((row) => draftFeatures[row.key] && rowState(draftFeatures, row) !== "blocked").length;
-                return (
-                    <section key={group.id} className="afp-group" aria-labelledby={`afp-group-${group.id}`}>
-                        <header className="afp-group-header">
-                            <span className="afp-group-icon">{group.icon}</span>
-                            <div className="afp-group-copy">
-                                <h2 id={`afp-group-${group.id}`}>{group.title}</h2>
-                                <p>{group.description}</p>
-                            </div>
-                            <AdminStatusBadge label={`${enabled} / ${rows.length} 已开放`} tone={enabled === rows.length ? "success" : "neutral"} />
-                        </header>
-                        <div className="afp-list">
-                            {group.id === "models" ? <ModelSourceRow draft={draftFeatures} saving={saving} onChange={requestFeatureChange} /> : null}
-                            {group.rows.map((row) => (
-                                <div key={row.key} className="afp-tree">
-                                    <FeatureRowView row={row} draft={draftFeatures} savingKey={savingKey === "homeHallMode" ? null : savingKey} onChange={requestFeatureChange} />
-                                    {row.children?.map((child) => (
-                                        <FeatureRowView key={child.key} row={child} draft={draftFeatures} savingKey={savingKey === "homeHallMode" ? null : savingKey} onChange={requestFeatureChange} nested />
-                                    ))}
+                {visibleGroups.map((group) => {
+                    const rows = groupRows(group);
+                    const enabled = rows.filter((row) => draftFeatures[row.key] && rowState(draftFeatures, row) !== "blocked").length;
+                    return (
+                        <section key={group.id} className="afp-group" aria-labelledby={`afp-group-${group.id}`}>
+                            <header className="afp-group-header">
+                                <span className="afp-group-icon">{group.icon}</span>
+                                <div className="afp-group-copy">
+                                    <h2 id={`afp-group-${group.id}`}>{group.title}</h2>
+                                    <p>{group.description}</p>
                                 </div>
-                            ))}
-                            {group.id === "assist" ? (
-                                <>
-                                    <HomeHallModeRow draft={draftFeatures} saving={saving} onChange={setHomeHallMode} />
-                                    <InspirationFeedRow />
-                                </>
-                            ) : null}
-                        </div>
-                    </section>
-                );
-            })}
+                                <AdminStatusBadge label={`${enabled} / ${rows.length} 已开放`} tone={enabled === rows.length ? "success" : "neutral"} />
+                            </header>
+                            <div className="afp-list">
+                                {group.id === "models" ? <ModelSourceRow draft={draftFeatures} saving={saving} onChange={requestFeatureChange} /> : null}
+                                {group.rows.map((row) => (
+                                    <div key={row.key} className="afp-tree">
+                                        <FeatureRowView row={row} draft={draftFeatures} savingKey={savingKey === "homeHallMode" ? null : savingKey} onChange={requestFeatureChange} />
+                                        {row.children?.map((child) => (
+                                            <FeatureRowView key={child.key} row={child} draft={draftFeatures} savingKey={savingKey === "homeHallMode" ? null : savingKey} onChange={requestFeatureChange} nested />
+                                        ))}
+                                    </div>
+                                ))}
+                                {group.id === "assist" ? (
+                                    <>
+                                        <HomeHallModeRow draft={draftFeatures} saving={saving} onChange={setHomeHallMode} />
+                                        <InspirationFeedRow />
+                                    </>
+                                ) : null}
+                            </div>
+                        </section>
+                    );
+                })}
+            </div>
         </div>
     );
 }

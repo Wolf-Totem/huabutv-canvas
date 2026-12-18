@@ -1,0 +1,369 @@
+/* 运行总览：画布TV (MaomaoTV) 风格居中 4 列矩阵指标 + 1px 细边框图表与关注看板 */
+
+[data-admin-root] .admin-analytics-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-bottom: 24px;
+    min-width: 0;
+}
+
+/* 顶部快捷时间分段（浅灰胶囊底 + 白色激活丸） */
+[data-admin-root] .admin-analytics-range-presets,
+[data-admin-root] .admin-analytics-trend-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 9px;
+    border: 0;
+    background: var(--admin-surface-2, #f4f4f5);
+}
+
+[data-admin-root] .admin-analytics-range-presets button,
+[data-admin-root] .admin-analytics-trend-switch button {
+    height: 26px;
+    min-width: 50px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--admin-text-muted, #666666);
+    font-size: 12px;
+    font-weight: 400;
+    cursor: pointer;
+    transition:
+        background-color var(--admin-motion, 120ms ease),
+        color var(--admin-motion, 120ms ease),
+        box-shadow var(--admin-motion, 120ms ease);
+}
+
+[data-admin-root] .admin-analytics-range-presets button:hover,
+[data-admin-root] .admin-analytics-trend-switch button:hover {
+    color: var(--admin-text, #111111);
+}
+
+[data-admin-root] .admin-analytics-range-presets button.is-active,
+[data-admin-root] .admin-analytics-trend-switch button.is-active {
+    background: var(--admin-surface, #ffffff);
+    color: var(--admin-text, #111111);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+/* 8 项核心指标：4 列 × 2 行统一矩阵卡片（零孤立行、1px 极细网格线） */
+[data-admin-root] .admin-analytics-health-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    border: 1px solid var(--admin-border, #e5e5e5);
+    border-radius: 10px;
+    background: var(--admin-surface, #ffffff);
+    overflow: hidden;
+}
+
+[data-admin-root] .admin-analytics-health-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    padding: 16px 18px;
+    border: 0;
+    border-right: 1px solid var(--admin-border, #e5e5e5);
+    border-bottom: 1px solid var(--admin-border, #e5e5e5);
+    border-radius: 0;
+    background: var(--admin-surface, #ffffff);
+    box-shadow: none;
+}
+
+[data-admin-root] .admin-analytics-health-card:nth-child(4n) {
+    border-right: 0;
+}
+
+[data-admin-root] .admin-analytics-health-card:nth-last-child(-n + 4) {
+    border-bottom: 0;
+}
+
+[data-admin-root] .admin-analytics-health-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--admin-text-muted, #666666);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+[data-admin-root] .admin-analytics-health-card-heading svg {
+    width: 14px;
+    height: 14px;
+    color: var(--admin-text-muted, #737373);
+}
+
+[data-admin-root] .admin-analytics-health-card-value {
+    min-width: 0;
+    color: var(--admin-text, #111111);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+}
+
+[data-admin-root] .admin-analytics-health-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: var(--admin-text-muted, #737373);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+[data-admin-root] .admin-analytics-finance-values {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 2px 0 0;
+}
+
+[data-admin-root] .admin-analytics-finance-values > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+[data-admin-root] .admin-analytics-finance-values dt {
+    color: var(--admin-text-muted, #737373);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.3;
+}
+
+[data-admin-root] .admin-analytics-finance-values dd {
+    margin: 0;
+    color: var(--admin-text, #111111);
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+}
+
+/* 中区：趋势图 + 需要关注（双卡片 1px 细边框） */
+[data-admin-root] .admin-analytics-overview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) minmax(290px, 1fr);
+    gap: 16px;
+    min-width: 0;
+}
+
+[data-admin-root] .admin-analytics-trend-section,
+[data-admin-root] .admin-analytics-attention {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: 18px 20px;
+    border: 1px solid var(--admin-border, #e5e5e5);
+    border-radius: 10px;
+    background: var(--admin-surface, #ffffff);
+}
+
+[data-admin-root] .admin-analytics-section-heading,
+[data-admin-root] .admin-analytics-attention-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+[data-admin-root] .admin-analytics-section-heading h2,
+[data-admin-root] .admin-analytics-attention-heading h2,
+[data-admin-root] .admin-analytics-analysis-heading h2 {
+    margin: 0;
+    color: var(--admin-text, #111111);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+[data-admin-root] .admin-analytics-section-heading p,
+[data-admin-root] .admin-analytics-attention-heading p,
+[data-admin-root] .admin-analytics-analysis-heading p {
+    margin: 3px 0 0;
+    color: var(--admin-text-muted, #737373);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+[data-admin-root] .admin-analytics-chart {
+    height: 252px;
+    width: 100%;
+    min-width: 0;
+}
+
+[data-admin-root] .admin-analytics-empty-chart {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 252px;
+    border-radius: 8px;
+    background: var(--admin-surface-2, #f7f7f8);
+    color: var(--admin-text-muted, #737373);
+    text-align: center;
+    padding: 20px;
+}
+
+[data-admin-root] .admin-analytics-empty-chart > span {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--admin-surface, #ffffff);
+    border: 1px solid var(--admin-border, #e5e5e5);
+    color: var(--admin-text-secondary, #525252);
+}
+
+[data-admin-root] .admin-analytics-empty-chart p {
+    margin: 0;
+    font-size: 12px;
+}
+
+[data-admin-root] .admin-analytics-attention-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+[data-admin-root] .admin-analytics-attention-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--admin-border, #e5e5e5);
+    border-radius: 8px;
+    background: var(--admin-surface, #ffffff);
+    text-align: left;
+    transition:
+        border-color var(--admin-motion, 120ms ease),
+        background-color var(--admin-motion, 120ms ease);
+}
+
+[data-admin-root] .admin-analytics-attention-item.is-action {
+    cursor: pointer;
+}
+
+[data-admin-root] .admin-analytics-attention-item.is-action:hover {
+    border-color: var(--admin-border-strong, #cfcfcf);
+    background: var(--admin-surface-2, #f7f7f8);
+}
+
+[data-admin-root] .admin-analytics-attention-icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: var(--admin-surface-2, #f4f4f5);
+    color: var(--admin-text-secondary, #525252);
+    flex: none;
+}
+
+[data-admin-root] .admin-analytics-attention-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+[data-admin-root] .admin-analytics-attention-label {
+    color: var(--admin-text, #111111);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+[data-admin-root] .admin-analytics-attention-description {
+    color: var(--admin-text-muted, #737373);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-admin-root] .admin-analytics-attention-item strong {
+    color: var(--admin-text, #111111);
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    flex: none;
+}
+
+/* 下区：深度分析（卡片边框 + 胶囊分段 Tab） */
+[data-admin-root] .admin-analytics-analysis-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px;
+    border: 1px solid var(--admin-border, #e5e5e5);
+    border-radius: 10px;
+    background: var(--admin-surface, #ffffff);
+}
+
+[data-admin-root] .admin-analytics-analysis-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+[data-admin-root] .admin-analytics-analysis-header .admin-nova-tabs-bar {
+    width: auto;
+}
+
+@media (max-width: 1080px) {
+    [data-admin-root] .admin-analytics-health-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    [data-admin-root] .admin-analytics-health-card:nth-child(4n) {
+        border-right: 1px solid var(--admin-border, #e5e5e5);
+    }
+
+    [data-admin-root] .admin-analytics-health-card:nth-child(2n) {
+        border-right: 0;
+    }
+
+    [data-admin-root] .admin-analytics-health-card:nth-last-child(-n + 4) {
+        border-bottom: 1px solid var(--admin-border, #e5e5e5);
+    }
+
+    [data-admin-root] .admin-analytics-health-card:nth-last-child(-n + 2) {
+        border-bottom: 0;
+    }
+
+    [data-admin-root] .admin-analytics-overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    [data-admin-root] .admin-analytics-health-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-admin-root] .admin-analytics-health-card {
+        border-right: 0;
+        border-bottom: 1px solid var(--admin-border, #e5e5e5);
+    }
+
+    [data-admin-root] .admin-analytics-health-card:last-child {
+        border-bottom: 0;
+    }
+}

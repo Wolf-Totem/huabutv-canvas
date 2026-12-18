@@ -2,9 +2,9 @@ import { commitPublicAppearance, DEFAULT_PUBLIC_APPEARANCE, useAppearanceStore }
 import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import { deleteAdminResources } from "@/services/api/admin-storage";
 import { AdminStatusBadge, SettingsSectionCard } from "@/pages/admin/components/admin-ui";
+import { AdminSettingsActions, AdminSettingsTabs } from "@/pages/admin/components/admin-settings-nova";
 import { AdminPageFrame } from "@/pages/admin/components/admin-shell";
-import { Palette, RefreshCw, Undo2, RotateCcw, Save, Sun, Moon, MonitorPlay, Globe2, Search, Copyright, Type, Layers2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Palette, RefreshCw, RotateCcw, Sun, Moon, MonitorPlay, Globe2, Search, Copyright, Type, Layers2 } from "lucide-react";
 import { Switch } from "@/pages/admin/ui/controls";
 import { WelcomeSetting } from "@/pages/admin/settings/components/welcome-setting";
 import { SkinThemeEditor } from "@/pages/admin/settings/components/skin-theme-editor";
@@ -13,7 +13,7 @@ import { applyModalStyle, DEFAULT_MODAL_STYLE, modalStyleOption, normalizeModalS
 import { CanvasAppearanceEditor } from "./components/canvas-appearance-editor";
 import { UpdateAnnouncementEditor } from "./components/update-announcement-editor";
 import { DEFAULT_UPDATE_ANNOUNCEMENT, normalizeUpdateAnnouncement, validateUpdateAnnouncement, type UpdateAnnouncement } from "@/lib/update-announcement";
-import { App, Button, Tabs, Form, Input } from "antd";
+import { App, Button, Form, Input } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBlocker } from "react-router";
 import { cloneSkinDefinition, DEFAULT_CLASSIC_SKIN, normalizeSkinDefinition, type SkinDefinition, duplicateSkinDefinition } from "@/lib/skin-themes";
@@ -461,8 +461,33 @@ export default function AppearanceSettingsPage() {
         });
     };
 
+    const pageActions =
+        !loading && setting ? (
+            <AdminSettingsActions
+                dirty={dirty}
+                saving={saving}
+                disabled={refreshing || restoring || canvasUploading}
+                onReset={discardDraft}
+                onSave={() => void save()}
+                leadingActions={
+                    <>
+                        {setting.configured ? (
+                            <button type="button" className="admin-nova-btn" disabled={saving || refreshing || restoring || canvasUploading} onClick={restoreBuiltInAppearance}>
+                                <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                                恢复默认
+                            </button>
+                        ) : null}
+                        <button type="button" className="admin-nova-btn" disabled={saving || restoring || canvasUploading} onClick={requestRefresh}>
+                            <RefreshCw className={refreshing ? "size-3.5 animate-spin" : "size-3.5"} strokeWidth={1.75} aria-hidden="true" />
+                            刷新
+                        </button>
+                    </>
+                }
+            />
+        ) : undefined;
+
     return (
-        <AdminPageFrame title="站点及外观" description="统一管理品牌身份、登录页、搜索信息、备案展示与全站皮肤主题" scroll>
+        <AdminPageFrame title="站点及外观" scroll actions={pageActions}>
             {loading ? (
                 <AppearanceSkeleton />
             ) : loadError || !setting ? (
@@ -481,352 +506,318 @@ export default function AppearanceSettingsPage() {
                     </div>
                 </div>
             ) : (
-                <div className="admin-settings-stack admin-appearance-settings">
-                    <div className={cn("admin-appearance-command-bar", dirty && "is-dirty")}>
-                        <div className="admin-appearance-command-copy" aria-live="polite">
-                            <div>
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <strong>{dirty ? "站点配置有调整待保存" : "站点及外观已与服务端同步"}</strong>
-                                    <AdminStatusBadge label={dirty ? "尚未生效" : "服务端当前值"} tone={dirty ? "warning" : "neutral"} />
-                                </div>
-                                <p>{dirty ? "切换分类保留草稿；保存修改会一次应用品牌、登录页、更新公告、SEO、备案和皮肤调整。" : "按分类管理站点配置；欢迎页开关独立即时保存，其余修改统一保存。"}</p>
-                            </div>
-                        </div>
-                        <div className="admin-appearance-command-actions">
-                            {dirty ? (
-                                <Button icon={<Undo2 className="size-4" />} disabled={saving || restoring || canvasUploading} onClick={discardDraft}>
-                                    撤销调整
-                                </Button>
-                            ) : null}
-                            <Button icon={<RotateCcw className="size-4" />} loading={restoring} disabled={!setting.configured || saving || refreshing || canvasUploading} onClick={restoreBuiltInAppearance}>
-                                恢复系统默认
-                            </Button>
-                            <Button icon={<RefreshCw className="size-4" />} loading={refreshing} disabled={saving || restoring || canvasUploading} onClick={requestRefresh}>
-                                刷新状态
-                            </Button>
-                            <Button type="primary" icon={<Save className="size-4" />} loading={saving} disabled={!dirty || refreshing || restoring || canvasUploading} onClick={() => void save()}>
-                                保存修改
-                            </Button>
-                        </div>
+                <div className="admin-nova-page">
+                    <div className="admin-nova-nav">
+                        <AdminSettingsTabs
+                            ariaLabel="站点及外观分组"
+                            activeKey={activeTab}
+                            onChange={setActiveTab}
+                            items={[
+                                { key: "brand", label: "品牌识别" },
+                                { key: "auth", label: "登录页" },
+                                { key: "welcome", label: "欢迎页" },
+                                { key: "seo", label: "SEO 信息" },
+                                { key: "footer", label: "页尾与备案" },
+                                { key: "skins", label: "皮肤与弹窗" },
+                                { key: "canvas", label: "画布配置" },
+                                { key: "updates", label: "更新公告" },
+                            ]}
+                        />
                     </div>
 
-                    <Tabs
-                        className="admin-appearance-tabs"
-                        activeKey={activeTab}
-                        onChange={setActiveTab}
-                        items={[
-                            {
-                                key: "brand",
-                                label: "品牌识别",
-                                children: (
-                                    <SettingsSectionCard
-                                        className="admin-appearance-section admin-appearance-brand-section"
-                                        icon={<Palette className="size-4" aria-hidden="true" />}
-                                        title="品牌识别"
-                                        description="中文品牌名用于主要界面，英文品牌标识用于英文角标和可安全品牌化的路径建议；不会改动代码包、数据库或部署标识。"
-                                        status={status}
-                                    >
-                                        <div className="admin-appearance-brand-layout">
-                                            <Form className="admin-appearance-form" layout="vertical" requiredMark={false} disabled={saving || refreshing || restoring}>
-                                                <Form.Item label="品牌名称" extra="1–40 个字符。保存后同步到登录页、工作台、管理后台与浏览器标题。">
-                                                    <Input value={brandName} maxLength={40} showCount placeholder="输入品牌名称" onChange={(event) => setBrandName(event.target.value)} />
-                                                </Form.Item>
-                                                <Form.Item label="英文品牌标识" extra="1–48 位小写字母、数字或连字符，例如 hima-studio。对象存储可一键采用该值作为路径前缀。">
-                                                    <Input
-                                                        value={brandSlug}
-                                                        maxLength={48}
-                                                        showCount
-                                                        autoCapitalize="none"
-                                                        autoCorrect="off"
-                                                        spellCheck={false}
-                                                        placeholder="例如：hima-studio"
-                                                        onChange={(event) => setBrandSlug(event.target.value.toLocaleLowerCase().replace(/[^a-z0-9-]/g, ""))}
-                                                    />
-                                                </Form.Item>
-                                                <Form.Item label="兑换码购买链接" extra="填写 HTTPS 购买页面地址；留空则不显示“获取兑换码”入口。">
-                                                    <Input value={redeemPurchaseUrl} maxLength={500} showCount placeholder="例如：https://wzyp.cn/shop/xxx" onChange={(event) => setRedeemPurchaseUrl(event.target.value)} />
-                                                </Form.Item>
-                                            </Form>
-                                            <div className="admin-appearance-brand-logo admin-appearance-logo-stack">
-                                                <AssetPicker
-                                                    slot="logo"
-                                                    title="浅色模式 Logo"
-                                                    description="用于浅色界面；建议透明背景 PNG 或 WebP。"
-                                                    configured={Boolean(setting.logoResourceId) && !resets.logo}
-                                                    file={files.logo}
-                                                    inputRef={inputRefs.logo}
-                                                    onSelect={selectFile}
-                                                    onReset={resetAsset}
-                                                    disabled={saving || refreshing || restoring}
-                                                    emptyLabel={darkLogoSelected ? "将自动复用深色模式 Logo" : "未上传时使用项目原始 Logo"}
-                                                />
-                                                <AssetPicker
-                                                    slot="logo-dark"
-                                                    title="深色模式 Logo（可选）"
-                                                    description="用于深色界面；不上传时自动复用浅色模式 Logo。"
-                                                    configured={Boolean(setting.darkLogoResourceId) && !resets["logo-dark"]}
-                                                    file={files["logo-dark"]}
-                                                    inputRef={inputRefs["logo-dark"]}
-                                                    onSelect={selectFile}
-                                                    onReset={resetAsset}
-                                                    disabled={saving || refreshing || restoring}
-                                                    emptyLabel={lightLogoSelected ? "将自动复用浅色模式 Logo" : "未上传时使用项目原始 Logo"}
-                                                />
-                                                <div className="admin-appearance-logo-frame-option">
-                                                    <div className="admin-appearance-logo-frame-copy">
-                                                        <strong>禁用 Logo 后面的圆角矩形外框</strong>
-                                                        <p id="appearance-logo-frame-help">开启后，工作台和管理后台导航只显示 Logo 本身；Logo 会等比放大到原外框的可用区域，导航占位保持不变。</p>
-                                                    </div>
-                                                    <div className="admin-appearance-logo-frame-control">
-                                                        <span>{logoFrameEnabled ? "保留外框" : "已禁用外框"}</span>
-                                                        <Switch
-                                                            checked={!logoFrameEnabled}
-                                                            disabled={saving || refreshing || restoring}
-                                                            aria-label="禁用 Logo 后面的圆角矩形外框"
-                                                            aria-describedby="appearance-logo-frame-help"
-                                                            onChange={(checked) => setLogoFrameEnabled(!checked)}
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <div className="admin-appearance-logo-preview-grid" aria-label="深浅模式 Logo 预览">
-                                                    <LogoThemePreview label="浅色界面" icon={<Sun />} src={previews.logoLight} dark={false} frameEnabled={logoFrameEnabled} />
-                                                    <LogoThemePreview label="深色界面" icon={<Moon />} src={previews.logoDark} dark frameEnabled={logoFrameEnabled} />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </SettingsSectionCard>
-                                ),
-                            },
-                            {
-                                key: "auth",
-                                label: "登录页",
-                                destroyOnHidden: true,
-                                children: (
-                                    <SettingsSectionCard
-                                        className="admin-appearance-section admin-appearance-auth-section"
-                                        icon={<MonitorPlay className="size-4" aria-hidden="true" />}
-                                        title="登录页内容与媒体"
-                                        description="登录、注册与找回密码共享左侧品牌文案和影片；更换视频会同时取消旧封面，避免品牌串帧。"
-                                        status={
-                                            <AdminStatusBadge
-                                                label={copyCustomized || setting.authVideoResourceId || setting.authVideoPosterResourceId ? "已配置" : "使用原始内容"}
-                                                tone={copyCustomized || setting.authVideoResourceId || setting.authVideoPosterResourceId ? "success" : "neutral"}
+                    <div className="admin-settings-stack admin-appearance-settings">
+                        {activeTab === "brand" ? (
+                            <SettingsSectionCard
+                                className="admin-appearance-section admin-appearance-brand-section"
+                                icon={<Palette className="size-4" aria-hidden="true" />}
+                                title="品牌识别"
+                                description="中文品牌名用于主要界面，英文品牌标识用于英文角标和可安全品牌化的路径建议；不会改动代码包、数据库或部署标识。"
+                                status={status}
+                            >
+                                <div className="admin-appearance-brand-layout">
+                                    <Form className="admin-appearance-form" layout="vertical" requiredMark={false} disabled={saving || refreshing || restoring}>
+                                        <Form.Item label="品牌名称" extra="1–40 个字符。保存后同步到登录页、工作台、管理后台与浏览器标题。">
+                                            <Input value={brandName} maxLength={40} showCount placeholder="输入品牌名称" onChange={(event) => setBrandName(event.target.value)} />
+                                        </Form.Item>
+                                        <Form.Item label="英文品牌标识" extra="1–48 位小写字母、数字或连字符，例如 hima-studio。对象存储可一键采用该值作为路径前缀。">
+                                            <Input
+                                                value={brandSlug}
+                                                maxLength={48}
+                                                showCount
+                                                autoCapitalize="none"
+                                                autoCorrect="off"
+                                                spellCheck={false}
+                                                placeholder="例如：hima-studio"
+                                                onChange={(event) => setBrandSlug(event.target.value.toLocaleLowerCase().replace(/[^a-z0-9-]/g, ""))}
                                             />
-                                        }
-                                    >
-                                        <div className="admin-appearance-auth-layout">
-                                            <div className="admin-appearance-auth-controls">
-                                                <Form className="admin-appearance-form" layout="vertical" requiredMark={false} disabled={saving || refreshing || restoring}>
-                                                    <Form.Item label="登录页主标题" extra="1–80 个字符，可换行；登录、注册和找回密码页面共用。">
-                                                        <Input.TextArea value={authHeroTitle} maxLength={80} showCount autoSize={{ minRows: 2, maxRows: 4 }} placeholder="输入登录页主标题" onChange={(event) => setAuthHeroTitle(event.target.value)} />
-                                                    </Form.Item>
-                                                    <Form.Item label="登录页说明文案（可选）" extra="最多 160 个字符，可换行；留空时不显示说明。">
-                                                        <Input.TextArea
-                                                            value={authHeroDescription}
-                                                            maxLength={160}
-                                                            showCount
-                                                            autoSize={{ minRows: 2, maxRows: 5 }}
-                                                            placeholder="补充一句品牌介绍或产品定位"
-                                                            onChange={(event) => setAuthHeroDescription(event.target.value)}
-                                                        />
-                                                    </Form.Item>
-                                                </Form>
-                                                <div className="admin-appearance-media-list">
-                                                    <div className="admin-appearance-video-autoplay-option">
-                                                        <span className="admin-appearance-video-autoplay-copy">
-                                                            <strong>登录页视频自动播放</strong>
-                                                            <small>默认开启并静音循环播放；访客启用“减少动态效果”时仍尊重其系统偏好。</small>
-                                                        </span>
-                                                        <span className="admin-appearance-video-autoplay-control">
-                                                            <span>{authVideoAutoplay ? "已开启" : "已关闭"}</span>
-                                                            <Switch checked={authVideoAutoplay} disabled={saving || refreshing || restoring} aria-label="登录页视频自动播放" onChange={setAuthVideoAutoplay} />
-                                                        </span>
-                                                    </div>
-                                                    <AssetPicker
-                                                        slot="video"
-                                                        title="品牌视频"
-                                                        description="支持 MP4 或 WebM，最多 256MB；服务器运行时上传配额仍会同时生效。"
-                                                        configured={Boolean(setting.authVideoResourceId) && !resets.video}
-                                                        file={files.video}
-                                                        inputRef={inputRefs.video}
-                                                        onSelect={selectFile}
-                                                        onReset={resetAsset}
-                                                        disabled={saving || refreshing || restoring}
-                                                    />
-                                                    <AssetPicker
-                                                        slot="poster"
-                                                        title="视频封面（可选）"
-                                                        description="自定义视频未设置封面时保持中性背景，不显示原品牌封面。"
-                                                        configured={Boolean(setting.authVideoPosterResourceId) && !resets.poster}
-                                                        file={files.poster}
-                                                        inputRef={inputRefs.poster}
-                                                        onSelect={selectFile}
-                                                        onReset={resetAsset}
-                                                        disabled={saving || refreshing || restoring}
-                                                    />
-                                                </div>
+                                        </Form.Item>
+                                        <Form.Item label="兑换码购买链接" extra="填写 HTTPS 购买页面地址；留空则不显示“获取兑换码”入口。">
+                                            <Input value={redeemPurchaseUrl} maxLength={500} showCount placeholder="例如：https://wzyp.cn/shop/xxx" onChange={(event) => setRedeemPurchaseUrl(event.target.value)} />
+                                        </Form.Item>
+                                    </Form>
+                                    <div className="admin-appearance-brand-logo admin-appearance-logo-stack">
+                                        <AssetPicker
+                                            slot="logo"
+                                            title="浅色模式 Logo"
+                                            description="用于浅色界面；建议透明背景 PNG 或 WebP。"
+                                            configured={Boolean(setting.logoResourceId) && !resets.logo}
+                                            file={files.logo}
+                                            inputRef={inputRefs.logo}
+                                            onSelect={selectFile}
+                                            onReset={resetAsset}
+                                            disabled={saving || refreshing || restoring}
+                                            emptyLabel={darkLogoSelected ? "将自动复用深色模式 Logo" : "未上传时使用项目原始 Logo"}
+                                        />
+                                        <AssetPicker
+                                            slot="logo-dark"
+                                            title="深色模式 Logo（可选）"
+                                            description="用于深色界面；不上传时自动复用浅色模式 Logo。"
+                                            configured={Boolean(setting.darkLogoResourceId) && !resets["logo-dark"]}
+                                            file={files["logo-dark"]}
+                                            inputRef={inputRefs["logo-dark"]}
+                                            onSelect={selectFile}
+                                            onReset={resetAsset}
+                                            disabled={saving || refreshing || restoring}
+                                            emptyLabel={lightLogoSelected ? "将自动复用浅色模式 Logo" : "未上传时使用项目原始 Logo"}
+                                        />
+                                        <div className="admin-appearance-logo-frame-option">
+                                            <div className="admin-appearance-logo-frame-copy">
+                                                <strong>禁用 Logo 后面的圆角矩形外框</strong>
+                                                <p id="appearance-logo-frame-help">开启后，工作台和管理后台导航只显示 Logo 本身；Logo 会等比放大到原外框的可用区域，导航占位保持不变。</p>
                                             </div>
-                                            <div className="admin-appearance-preview" aria-label="登录页实时预览">
-                                                <div className="admin-appearance-preview-heading">
-                                                    <div>
-                                                        <span>登录页实时预览</span>
-                                                        <strong>{brandName.trim() || "未命名品牌"}</strong>
-                                                    </div>
-                                                    <AdminStatusBadge label={dirty ? "未保存" : "线上版本"} tone={dirty ? "warning" : "success"} />
-                                                </div>
-                                                <div className="admin-appearance-preview-stage">
-                                                    <video key={`${previews.video}-${authVideoAutoplay}`} src={previews.video} poster={previews.poster || undefined} muted loop playsInline autoPlay={authVideoAutoplay} preload="metadata" />
-                                                    <span className="admin-appearance-preview-shade" />
-                                                    <span className="admin-appearance-preview-brand">
-                                                        <img src={previews.logoDark} alt="" />
-                                                        <strong>{brandName.trim() || "未命名品牌"}</strong>
-                                                    </span>
-                                                    <span className="admin-appearance-preview-copy">
-                                                        <small>{(brandSlug.trim() || "brand-studio").replace(/-+/g, " ").toLocaleUpperCase()}</small>
-                                                        <strong>{normalizeDraftCopy(authHeroTitle) || "请输入登录页主标题"}</strong>
-                                                        {normalizeDraftCopy(authHeroDescription) ? <span>{normalizeDraftCopy(authHeroDescription)}</span> : null}
-                                                    </span>
-                                                </div>
-                                                <p>预览与正式登录页使用同一文案和媒体。正式页面会先解析公开配置，再渲染品牌内容。</p>
+                                            <div className="admin-appearance-logo-frame-control">
+                                                <span>{logoFrameEnabled ? "保留外框" : "已禁用外框"}</span>
+                                                <Switch
+                                                    checked={!logoFrameEnabled}
+                                                    disabled={saving || refreshing || restoring}
+                                                    aria-label="禁用 Logo 后面的圆角矩形外框"
+                                                    aria-describedby="appearance-logo-frame-help"
+                                                    onChange={(checked) => setLogoFrameEnabled(!checked)}
+                                                />
                                             </div>
                                         </div>
-                                    </SettingsSectionCard>
-                                ),
-                            },
-                            {
-                                key: "welcome",
-                                label: "欢迎页",
-                                children: (
-                                    <SettingsSectionCard className="admin-appearance-section" icon={<Globe2 className="size-4" aria-hidden="true" />} title="欢迎页" description="控制访客是否可以访问欢迎页，开关修改后立即保存。">
-                                        <div className="admin-appearance-section-form">
-                                            <WelcomeSetting />
+                                        <div className="admin-appearance-logo-preview-grid" aria-label="深浅模式 Logo 预览">
+                                            <LogoThemePreview label="浅色界面" icon={<Sun />} src={previews.logoLight} dark={false} frameEnabled={logoFrameEnabled} />
+                                            <LogoThemePreview label="深色界面" icon={<Moon />} src={previews.logoDark} dark frameEnabled={logoFrameEnabled} />
                                         </div>
-                                    </SettingsSectionCard>
-                                ),
-                            },
-                            {
-                                key: "seo",
-                                label: "SEO 信息",
-                                children: (
-                                    <SettingsSectionCard
-                                        className="admin-appearance-section"
-                                        icon={<Search className="size-4" aria-hidden="true" />}
-                                        title="SEO 信息"
-                                        description="配置浏览器标题、搜索摘要和关键词；留空时标题与描述会自动跟随当前站点名称。"
-                                        status={<AdminStatusBadge label={seoTitle || seoDescription || seoKeywords ? "已自定义" : "自动跟随品牌"} tone={seoTitle || seoDescription || seoKeywords ? "success" : "neutral"} />}
-                                    >
-                                        <Form className="admin-appearance-form admin-appearance-section-form" layout="vertical" requiredMark={false} disabled={saving || refreshing || restoring}>
-                                            <div className="admin-appearance-form-grid">
-                                                <Form.Item label="SEO 标题" extra="建议简洁描述站点用途；留空时使用站点名称。">
-                                                    <Input value={seoTitle} maxLength={70} showCount placeholder={draftBrandName} onChange={(event) => setSeoTitle(event.target.value)} />
-                                                </Form.Item>
-                                                <Form.Item label="SEO 关键词" extra="以逗号分隔；Google 不使用该标签排名，仍可供其他工具读取。">
-                                                    <Input value={seoKeywords} maxLength={300} showCount placeholder="AI 影视, AI 短剧, 创作工作台" onChange={(event) => setSeoKeywords(event.target.value)} />
-                                                </Form.Item>
-                                            </div>
-                                            <Form.Item label="SEO 描述" extra="建议用一到两句话准确概括站点，避免重复堆砌关键词；留空时自动生成品牌描述。">
+                                    </div>
+                                </div>
+                            </SettingsSectionCard>
+                        ) : null}
+
+                        {activeTab === "auth" ? (
+                            <SettingsSectionCard
+                                className="admin-appearance-section admin-appearance-auth-section"
+                                icon={<MonitorPlay className="size-4" aria-hidden="true" />}
+                                title="登录页内容与媒体"
+                                description="登录、注册与找回密码共享左侧品牌文案和影片；更换视频会同时取消旧封面，避免品牌串帧。"
+                                status={
+                                    <AdminStatusBadge
+                                        label={copyCustomized || setting.authVideoResourceId || setting.authVideoPosterResourceId ? "已配置" : "使用原始内容"}
+                                        tone={copyCustomized || setting.authVideoResourceId || setting.authVideoPosterResourceId ? "success" : "neutral"}
+                                    />
+                                }
+                            >
+                                <div className="admin-appearance-auth-layout">
+                                    <div className="admin-appearance-auth-controls">
+                                        <Form className="admin-appearance-form" layout="vertical" requiredMark={false} disabled={saving || refreshing || restoring}>
+                                            <Form.Item label="登录页主标题" extra="1–80 个字符，可换行；登录、注册和找回密码页面共用。">
+                                                <Input.TextArea value={authHeroTitle} maxLength={80} showCount autoSize={{ minRows: 2, maxRows: 4 }} placeholder="输入登录页主标题" onChange={(event) => setAuthHeroTitle(event.target.value)} />
+                                            </Form.Item>
+                                            <Form.Item label="登录页说明文案（可选）" extra="最多 160 个字符，可换行；留空时不显示说明。">
                                                 <Input.TextArea
-                                                    value={seoDescription}
-                                                    maxLength={200}
+                                                    value={authHeroDescription}
+                                                    maxLength={160}
                                                     showCount
-                                                    autoSize={{ minRows: 3, maxRows: 5 }}
-                                                    placeholder={`${draftBrandName}，面向 AI 影视与短剧创作的工作台。`}
-                                                    onChange={(event) => setSeoDescription(event.target.value)}
+                                                    autoSize={{ minRows: 2, maxRows: 5 }}
+                                                    placeholder="补充一句品牌介绍或产品定位"
+                                                    onChange={(event) => setAuthHeroDescription(event.target.value)}
                                                 />
                                             </Form.Item>
                                         </Form>
-                                    </SettingsSectionCard>
-                                ),
-                            },
-                            {
-                                key: "footer",
-                                label: "页尾与备案",
-                                children: (
-                                    <SettingsSectionCard
-                                        className="admin-appearance-section"
-                                        icon={<Globe2 className="size-4" aria-hidden="true" />}
-                                        title="首页页尾与备案"
-                                        description="配置公开登录首页底部的版权和备案信息；备案号启用后固定链接工信部备案管理系统。"
-                                        status={<AdminStatusBadge label={icpFilingEnabled ? "展示备案号" : "未展示备案号"} tone={icpFilingEnabled ? "success" : "neutral"} />}
-                                    >
-                                        <div className="admin-appearance-section-form admin-appearance-footer-settings">
-                                            <Form className="admin-appearance-form" layout="vertical" requiredMark={false} disabled={saving || refreshing || restoring}>
-                                                <Form.Item label="版权信息" extra="留空时自动使用当前年份和站点名称。">
-                                                    <Input
-                                                        prefix={<Copyright className="size-3.5" aria-hidden="true" />}
-                                                        value={footerCopyright}
-                                                        maxLength={160}
-                                                        showCount
-                                                        placeholder={`© ${new Date().getFullYear()} ${draftBrandName}. All rights reserved.`}
-                                                        onChange={(event) => setFooterCopyright(event.target.value)}
-                                                    />
-                                                </Form.Item>
-                                                <Form.Item label="备案号" extra="请填写真实备案号，例如“蜀ICP备XXXXXXXX号”；系统不会替你申请或核验备案。">
-                                                    <Input value={icpFilingNumber} maxLength={64} showCount placeholder="例如：蜀ICP备XXXXXXXX号" onChange={(event) => setIcpFilingNumber(event.target.value)} />
-                                                </Form.Item>
-                                            </Form>
-                                            <div className="admin-appearance-logo-frame-option">
-                                                <div className="admin-appearance-logo-frame-copy">
-                                                    <strong>在首页底部显示备案号</strong>
-                                                    <p id="appearance-icp-help">启用后，备案号会显示在登录、注册和找回密码页底部，并链接至 https://beian.miit.gov.cn/ 供公众查询。</p>
-                                                </div>
-                                                <div className="admin-appearance-logo-frame-control">
-                                                    <span>{icpFilingEnabled ? "已显示" : "未显示"}</span>
-                                                    <Switch checked={icpFilingEnabled} disabled={saving || refreshing || restoring} aria-label="在首页底部显示备案号" aria-describedby="appearance-icp-help" onChange={setIcpFilingEnabled} />
-                                                </div>
+                                        <div className="admin-appearance-media-list">
+                                            <div className="admin-appearance-video-autoplay-option">
+                                                <span className="admin-appearance-video-autoplay-copy">
+                                                    <strong>登录页视频自动播放</strong>
+                                                    <small>默认开启并静音循环播放；访客启用“减少动态效果”时仍尊重其系统偏好。</small>
+                                                </span>
+                                                <span className="admin-appearance-video-autoplay-control">
+                                                    <span>{authVideoAutoplay ? "已开启" : "已关闭"}</span>
+                                                    <Switch checked={authVideoAutoplay} disabled={saving || refreshing || restoring} aria-label="登录页视频自动播放" onChange={setAuthVideoAutoplay} />
+                                                </span>
                                             </div>
-                                        </div>
-                                    </SettingsSectionCard>
-                                ),
-                            },
-                            {
-                                key: "skins",
-                                label: "皮肤与弹窗",
-                                children: (
-                                    <div className="space-y-4">
-                                        <SettingsSectionCard
-                                            className="admin-appearance-section"
-                                            icon={<Layers2 className="size-4" aria-hidden="true" />}
-                                            title="全局弹窗风格"
-                                            description="统一全站所有弹窗的外壳材质、清晰边界与顺滑开合动效；支持 4 套高阶风格随时切换，默认采用方案 D（冰青流光画布）。"
-                                            status={<AdminStatusBadge label={`方案 ${modalStyleOption(modalStyle).code} · ${modalStyleOption(modalStyle).name}`} tone="info" />}
-                                        >
-                                            <div className="admin-appearance-section-form">
-                                                <ModalStyleSelector
-                                                    value={modalStyle}
-                                                    disabled={saving || refreshing || restoring}
-                                                    onChange={(next) => {
-                                                        setModalStyle(next);
-                                                        applyModalStyle(next, document, false);
-                                                    }}
-                                                />
-                                            </div>
-                                        </SettingsSectionCard>
-                                        <SettingsSectionCard
-                                            className="admin-appearance-section"
-                                            icon={<Type className="size-4" aria-hidden="true" />}
-                                            title="皮肤主题"
-                                            description="经典黑白采用黑白底色与紫蓝渐变主按钮；复制后可调整浅色、深色、按钮填充及控件参数，所有修改统一保存。"
-                                            status={<AdminStatusBadge label={selectedSkin.name} tone="info" />}
-                                        >
-                                            <SkinThemeEditor
-                                                themes={skinThemes}
-                                                selectedID={skinId}
+                                            <AssetPicker
+                                                slot="video"
+                                                title="品牌视频"
+                                                description="支持 MP4 或 WebM，最多 256MB；服务器运行时上传配额仍会同时生效。"
+                                                configured={Boolean(setting.authVideoResourceId) && !resets.video}
+                                                file={files.video}
+                                                inputRef={inputRefs.video}
+                                                onSelect={selectFile}
+                                                onReset={resetAsset}
                                                 disabled={saving || refreshing || restoring}
-                                                onSelect={setSkinId}
-                                                onCreate={() => duplicateSkin("classic")}
-                                                onDuplicate={duplicateSkin}
-                                                onDelete={deleteSkin}
-                                                onChange={changeSkin}
                                             />
-                                        </SettingsSectionCard>
+                                            <AssetPicker
+                                                slot="poster"
+                                                title="视频封面（可选）"
+                                                description="自定义视频未设置封面时保持中性背景，不显示原品牌封面。"
+                                                configured={Boolean(setting.authVideoPosterResourceId) && !resets.poster}
+                                                file={files.poster}
+                                                inputRef={inputRefs.poster}
+                                                onSelect={selectFile}
+                                                onReset={resetAsset}
+                                                disabled={saving || refreshing || restoring}
+                                            />
+                                        </div>
                                     </div>
-                                ),
-                            },
-                            { key: "canvas", label: "画布配置", children: <CanvasAppearanceEditor value={canvas} onChange={setCanvas} disabled={saving || refreshing || restoring || canvasUploading} onUploading={setCanvasUploading} /> },
-                            { key: "updates", label: "更新公告", children: <UpdateAnnouncementEditor value={updates} onChange={setUpdates} disabled={saving || refreshing || restoring || canvasUploading} onUploading={setCanvasUploading} /> },
-                        ]}
-                    />
+                                    <div className="admin-appearance-preview" aria-label="登录页实时预览">
+                                        <div className="admin-appearance-preview-heading">
+                                            <div>
+                                                <span>登录页实时预览</span>
+                                                <strong>{brandName.trim() || "未命名品牌"}</strong>
+                                            </div>
+                                            <AdminStatusBadge label={dirty ? "未保存" : "线上版本"} tone={dirty ? "warning" : "success"} />
+                                        </div>
+                                        <div className="admin-appearance-preview-stage">
+                                            <video key={`${previews.video}-${authVideoAutoplay}`} src={previews.video} poster={previews.poster || undefined} muted loop playsInline autoPlay={authVideoAutoplay} preload="metadata" />
+                                            <span className="admin-appearance-preview-shade" />
+                                            <span className="admin-appearance-preview-brand">
+                                                <img src={previews.logoDark} alt="" />
+                                                <strong>{brandName.trim() || "未命名品牌"}</strong>
+                                            </span>
+                                            <span className="admin-appearance-preview-copy">
+                                                <small>{(brandSlug.trim() || "brand-studio").replace(/-+/g, " ").toLocaleUpperCase()}</small>
+                                                <strong>{normalizeDraftCopy(authHeroTitle) || "请输入登录页主标题"}</strong>
+                                                {normalizeDraftCopy(authHeroDescription) ? <span>{normalizeDraftCopy(authHeroDescription)}</span> : null}
+                                            </span>
+                                        </div>
+                                        <p>预览与正式登录页使用同一文案和媒体。正式页面会先解析公开配置，再渲染品牌内容。</p>
+                                    </div>
+                                </div>
+                            </SettingsSectionCard>
+                        ) : null}
+
+                        {activeTab === "welcome" ? (
+                            <SettingsSectionCard className="admin-appearance-section" icon={<Globe2 className="size-4" aria-hidden="true" />} title="欢迎页" description="控制访客是否可以访问欢迎页，开关修改后立即保存。">
+                                <div className="admin-appearance-section-form">
+                                    <WelcomeSetting />
+                                </div>
+                            </SettingsSectionCard>
+                        ) : null}
+
+                        {activeTab === "seo" ? (
+                            <SettingsSectionCard
+                                className="admin-appearance-section"
+                                icon={<Search className="size-4" aria-hidden="true" />}
+                                title="SEO 信息"
+                                description="配置浏览器标题、搜索摘要和关键词；留空时标题与描述会自动跟随当前站点名称。"
+                                status={<AdminStatusBadge label={seoTitle || seoDescription || seoKeywords ? "已自定义" : "自动跟随品牌"} tone={seoTitle || seoDescription || seoKeywords ? "success" : "neutral"} />}
+                            >
+                                <Form className="admin-appearance-form admin-appearance-section-form" layout="vertical" requiredMark={false} disabled={saving || refreshing || restoring}>
+                                    <div className="admin-appearance-form-grid">
+                                        <Form.Item label="SEO 标题" extra="建议简洁描述站点用途；留空时使用站点名称。">
+                                            <Input value={seoTitle} maxLength={70} showCount placeholder={draftBrandName} onChange={(event) => setSeoTitle(event.target.value)} />
+                                        </Form.Item>
+                                        <Form.Item label="SEO 关键词" extra="以逗号分隔；Google 不使用该标签排名，仍可供其他工具读取。">
+                                            <Input value={seoKeywords} maxLength={300} showCount placeholder="AI 影视, AI 短剧, 创作工作台" onChange={(event) => setSeoKeywords(event.target.value)} />
+                                        </Form.Item>
+                                    </div>
+                                    <Form.Item label="SEO 描述" extra="建议用一到两句话准确概括站点，避免重复堆砌关键词；留空时自动生成品牌描述。">
+                                        <Input.TextArea
+                                            value={seoDescription}
+                                            maxLength={200}
+                                            showCount
+                                            autoSize={{ minRows: 3, maxRows: 5 }}
+                                            placeholder={`${draftBrandName}，面向 AI 影视与短剧创作的工作台。`}
+                                            onChange={(event) => setSeoDescription(event.target.value)}
+                                        />
+                                    </Form.Item>
+                                </Form>
+                            </SettingsSectionCard>
+                        ) : null}
+
+                        {activeTab === "footer" ? (
+                            <SettingsSectionCard
+                                className="admin-appearance-section"
+                                icon={<Globe2 className="size-4" aria-hidden="true" />}
+                                title="首页页尾与备案"
+                                description="配置公开登录首页底部的版权和备案信息；备案号启用后固定链接工信部备案管理系统。"
+                                status={<AdminStatusBadge label={icpFilingEnabled ? "展示备案号" : "未展示备案号"} tone={icpFilingEnabled ? "success" : "neutral"} />}
+                            >
+                                <div className="admin-appearance-section-form admin-appearance-footer-settings">
+                                    <Form className="admin-appearance-form" layout="vertical" requiredMark={false} disabled={saving || refreshing || restoring}>
+                                        <Form.Item label="版权信息" extra="留空时自动使用当前年份和站点名称。">
+                                            <Input
+                                                prefix={<Copyright className="size-3.5" aria-hidden="true" />}
+                                                value={footerCopyright}
+                                                maxLength={160}
+                                                showCount
+                                                placeholder={`© ${new Date().getFullYear()} ${draftBrandName}. All rights reserved.`}
+                                                onChange={(event) => setFooterCopyright(event.target.value)}
+                                            />
+                                        </Form.Item>
+                                        <Form.Item label="备案号" extra="请填写真实备案号，例如“蜀ICP备XXXXXXXX号”；系统不会替你申请或核验备案。">
+                                            <Input value={icpFilingNumber} maxLength={64} showCount placeholder="例如：蜀ICP备XXXXXXXX号" onChange={(event) => setIcpFilingNumber(event.target.value)} />
+                                        </Form.Item>
+                                    </Form>
+                                    <div className="admin-appearance-logo-frame-option">
+                                        <div className="admin-appearance-logo-frame-copy">
+                                            <strong>在首页底部显示备案号</strong>
+                                            <p id="appearance-icp-help">启用后，备案号会显示在登录、注册和找回密码页底部，并链接至 https://beian.miit.gov.cn/ 供公众查询。</p>
+                                        </div>
+                                        <div className="admin-appearance-logo-frame-control">
+                                            <span>{icpFilingEnabled ? "已显示" : "未显示"}</span>
+                                            <Switch checked={icpFilingEnabled} disabled={saving || refreshing || restoring} aria-label="在首页底部显示备案号" aria-describedby="appearance-icp-help" onChange={setIcpFilingEnabled} />
+                                        </div>
+                                    </div>
+                                </div>
+                            </SettingsSectionCard>
+                        ) : null}
+
+                        {activeTab === "skins" ? (
+                            <div className="space-y-4">
+                                <SettingsSectionCard
+                                    className="admin-appearance-section"
+                                    icon={<Layers2 className="size-4" aria-hidden="true" />}
+                                    title="全局弹窗风格"
+                                    description="统一全站所有弹窗的外壳材质、清晰边界与顺滑开合动效；支持 4 套高阶风格随时切换，默认采用方案 D（冰青流光画布）。"
+                                    status={<AdminStatusBadge label={`方案 ${modalStyleOption(modalStyle).code} · ${modalStyleOption(modalStyle).name}`} tone="info" />}
+                                >
+                                    <div className="admin-appearance-section-form">
+                                        <ModalStyleSelector
+                                            value={modalStyle}
+                                            disabled={saving || refreshing || restoring}
+                                            onChange={(next) => {
+                                                setModalStyle(next);
+                                                applyModalStyle(next, document, false);
+                                            }}
+                                        />
+                                    </div>
+                                </SettingsSectionCard>
+                                <SettingsSectionCard
+                                    className="admin-appearance-section"
+                                    icon={<Type className="size-4" aria-hidden="true" />}
+                                    title="皮肤主题"
+                                    description="经典黑白采用黑白底色与紫蓝渐变主按钮；复制后可调整浅色、深色、按钮填充及控件参数，所有修改统一保存。"
+                                    status={<AdminStatusBadge label={selectedSkin.name} tone="info" />}
+                                >
+                                    <SkinThemeEditor
+                                        themes={skinThemes}
+                                        selectedID={skinId}
+                                        disabled={saving || refreshing || restoring}
+                                        onSelect={setSkinId}
+                                        onCreate={() => duplicateSkin("classic")}
+                                        onDuplicate={duplicateSkin}
+                                        onDelete={deleteSkin}
+                                        onChange={changeSkin}
+                                    />
+                                </SettingsSectionCard>
+                            </div>
+                        ) : null}
+
+                        {activeTab === "canvas" ? <CanvasAppearanceEditor value={canvas} onChange={setCanvas} disabled={saving || refreshing || restoring || canvasUploading} onUploading={setCanvasUploading} /> : null}
+                        {activeTab === "updates" ? <UpdateAnnouncementEditor value={updates} onChange={setUpdates} disabled={saving || refreshing || restoring || canvasUploading} onUploading={setCanvasUploading} /> : null}
+                    </div>
                 </div>
             )}
         </AdminPageFrame>

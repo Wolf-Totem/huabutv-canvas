@@ -1,4 +1,4 @@
-import { Alert, App, Button, DatePicker, Tabs, Tag } from "antd";
+import { Alert, App, Button, DatePicker, Tag } from "antd";
 import { Tooltip } from "@/pages/admin/ui/controls";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -13,6 +13,8 @@ import { exportAdminAnalytics, getAdminAnalytics, listAdminUsers, type AdminRefe
 import { analyticsFinanceColumns, formatCredits, formatFinanceCost, formatFinanceMargin } from "./analytics-finance";
 import { formatCountDelta, formatNumber, formatRateDelta } from "./analytics-trend-delta";
 import { Select } from "@/components/ui/base/select";
+import { AdminSettingsTabs } from "./admin-settings-nova";
+import "./analytics-panel.css";
 
 type Props = {
     users: AdminReferenceData["users"];
@@ -450,55 +452,48 @@ export default function AnalyticsPanel({ users, channels }: Props) {
             </div>
 
             <section id="admin-analytics-analysis" className="admin-analytics-analysis-section">
-                <div className="admin-analytics-analysis-heading">
-                    <div>
+                <div className="admin-analytics-analysis-header">
+                    <div className="admin-analytics-analysis-heading">
                         <h2>深度分析</h2>
                         <p>按模型、用户或异常类型继续核对当前统计范围。</p>
                     </div>
+                    <AdminSettingsTabs<AnalysisTab>
+                        ariaLabel="深度分析视图"
+                        activeKey={analysisTab}
+                        onChange={setAnalysisTab}
+                        items={[
+                            { key: "models", label: "模型分析" },
+                            { key: "users", label: "用户活动" },
+                            {
+                                key: "failures",
+                                label: "异常定位",
+                                dirtyCount: data?.failures.length ? data.failures.reduce((sum, item) => sum + item.count, 0) : undefined,
+                            },
+                        ]}
+                    />
                 </div>
-                <Tabs
-                    activeKey={analysisTab}
-                    onChange={(key) => setAnalysisTab(key as AnalysisTab)}
-                    className="admin-analytics-tabs"
-                    items={[
-                        {
-                            key: "models",
-                            label: "模型分析",
-                            children: (
-                                <AdminDataTable
-                                    table={{ rowKey: (row) => `${row.model}:${row.capability}`, size: "small", loading, columns: modelColumns, dataSource: pageRows(modelRows, modelPage), pagination: false, scroll: { x: 1600 } }}
-                                    empty={<AdminTableEmpty />}
-                                    skeletonColumns={12}
-                                    footer={<PaginationBar alwaysShow current={modelPage} pageSize={analyticsPageSize} total={modelRows.length} onChange={(page) => setModelPage(page)} pageSizeOptions={[analyticsPageSize]} />}
-                                />
-                            ),
-                        },
-                        {
-                            key: "users",
-                            label: "用户活动",
-                            children: (
-                                <AdminDataTable
-                                    table={{ rowKey: "userId", size: "small", loading, columns: userColumns, dataSource: pageRows(userRows, userPage), pagination: false, scroll: { x: 900 } }}
-                                    empty={<AdminTableEmpty />}
-                                    skeletonColumns={7}
-                                    footer={<PaginationBar alwaysShow current={userPage} pageSize={analyticsPageSize} total={userRows.length} onChange={(page) => setUserPage(page)} pageSizeOptions={[analyticsPageSize]} />}
-                                />
-                            ),
-                        },
-                        {
-                            key: "failures",
-                            label: `异常定位${data?.failures.length ? ` (${data.failures.reduce((sum, item) => sum + item.count, 0)})` : ""}`,
-                            children: (
-                                <AdminDataTable
-                                    table={{ rowKey: (row) => `${row.type}:${row.model}`, size: "small", loading, columns: failureColumns, dataSource: pageRows(failureRows, failurePage), pagination: false, scroll: { x: 900 } }}
-                                    empty={<AdminTableEmpty />}
-                                    skeletonColumns={5}
-                                    footer={<PaginationBar alwaysShow current={failurePage} pageSize={analyticsPageSize} total={failureRows.length} onChange={(page) => setFailurePage(page)} pageSizeOptions={[analyticsPageSize]} />}
-                                />
-                            ),
-                        },
-                    ]}
-                />
+                {analysisTab === "models" ? (
+                    <AdminDataTable
+                        table={{ rowKey: (row) => `${row.model}:${row.capability}`, size: "small", loading, columns: modelColumns, dataSource: pageRows(modelRows, modelPage), pagination: false, scroll: { x: 1600 } }}
+                        empty={<AdminTableEmpty />}
+                        skeletonColumns={12}
+                        footer={<PaginationBar alwaysShow current={modelPage} pageSize={analyticsPageSize} total={modelRows.length} onChange={(page) => setModelPage(page)} pageSizeOptions={[analyticsPageSize]} />}
+                    />
+                ) : analysisTab === "users" ? (
+                    <AdminDataTable
+                        table={{ rowKey: "userId", size: "small", loading, columns: userColumns, dataSource: pageRows(userRows, userPage), pagination: false, scroll: { x: 900 } }}
+                        empty={<AdminTableEmpty />}
+                        skeletonColumns={7}
+                        footer={<PaginationBar alwaysShow current={userPage} pageSize={analyticsPageSize} total={userRows.length} onChange={(page) => setUserPage(page)} pageSizeOptions={[analyticsPageSize]} />}
+                    />
+                ) : (
+                    <AdminDataTable
+                        table={{ rowKey: (row) => `${row.type}:${row.model}`, size: "small", loading, columns: failureColumns, dataSource: pageRows(failureRows, failurePage), pagination: false, scroll: { x: 900 } }}
+                        empty={<AdminTableEmpty />}
+                        skeletonColumns={5}
+                        footer={<PaginationBar alwaysShow current={failurePage} pageSize={analyticsPageSize} total={failureRows.length} onChange={(page) => setFailurePage(page)} pageSizeOptions={[analyticsPageSize]} />}
+                    />
+                )}
             </section>
         </div>
     );

@@ -1,0 +1,208 @@
+/* 资源与策略配置页（画布TV 极简居中 7 组胶囊 Tab + 4 列紧凑网格 + 白底内嵌单位输入） */
+
+.rp-nova-search-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--admin-border, #e5e5e5);
+    color: var(--admin-text-muted, #666666);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.rp-nova-form [hidden] {
+    display: none;
+}
+
+.rp-nova-section-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 16px;
+}
+
+.rp-nova-section-tag {
+    color: var(--admin-text, #111111);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.rp-nova-subgroup {
+    padding-block: 20px;
+    border-bottom: 1px solid var(--admin-border, #e5e5e5);
+}
+
+.rp-nova-subgroup-title {
+    margin: 0 0 14px;
+    color: var(--admin-text-muted, #666666);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.rp-nova-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px 24px;
+}
+
+.rp-nova-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.rp-nova-setting-title-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+}
+
+.rp-nova-setting-label {
+    color: var(--admin-text, #111111);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.rp-nova-field-orig {
+    color: var(--admin-status-warning, #b45309);
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.rp-nova-control-item {
+    margin-bottom: 0;
+}
+
+.rp-nova-control-item .ant-form-item-explain-error {
+    margin-top: 4px;
+    color: var(--admin-status-error, #dc2626);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.rp-nova-unit-box {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 248px;
+    height: 34px;
+    border: 1px solid var(--admin-border, #e5e5e5);
+    border-radius: 8px;
+    background: var(--admin-surface, #ffffff);
+    transition:
+        border-color 120ms ease,
+        box-shadow 120ms ease;
+}
+
+.rp-nova-unit-box:hover {
+    border-color: var(--admin-border-strong, #cfcfcf);
+}
+
+.rp-nova-unit-box:focus-within {
+    border-color: var(--admin-accent, #111111);
+    box-shadow: 0 0 0 2px rgba(17, 17, 17, 0.08);
+}
+
+.rp-nova-field.is-dirty .rp-nova-unit-box {
+    border-color: rgba(180, 83, 9, 0.58);
+}
+
+.rp-nova-control-item.ant-form-item-has-error .rp-nova-unit-box {
+    border-color: var(--admin-status-error, #dc2626);
+}
+
+.rp-nova-unit-box .ant-input-number {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.rp-nova-unit-box .ant-input-number-input-wrap,
+.rp-nova-unit-box .ant-input-number-input {
+    height: 100%;
+    background: transparent;
+}
+
+.rp-nova-unit-box .ant-input-number-input {
+    padding: 0 6px 0 10px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--admin-text, #111111);
+}
+
+.rp-nova-unit-box .ant-input-number-handler-wrap {
+    display: none;
+}
+
+.rp-nova-unit-suffix {
+    flex: none;
+    padding-right: 10px;
+    color: var(--admin-text-muted, #737373);
+    font-size: 12px;
+    white-space: nowrap;
+    user-select: none;
+}
+
+.rp-nova-setting-desc {
+    margin: 5px 0 0;
+    color: var(--admin-text-muted, #737373);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.rp-nova-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding-block: 48px;
+    border-bottom: 1px solid var(--admin-border, #e5e5e5);
+    color: var(--admin-text-muted, #737373);
+    font-size: 13px;
+}
+
+.rp-nova-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 16px;
+    color: var(--admin-text-muted, #737373);
+    font-size: 12px;
+}
+
+@media (max-width: 1180px) {
+    .rp-nova-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .rp-nova-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .rp-nova-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rp-nova-unit-box {
+        max-width: none;
+    }
+}

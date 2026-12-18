@@ -11,6 +11,7 @@ import { getAdminEmailSetting, updateAdminEmailSetting, type EmailSetting } from
 import { useUserStore } from "@/stores/use-user-store";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { AdminStatusBadge, configuredSecretText, SettingsSectionCard } from "./admin-ui";
+import { AdminSettingsTabs } from "./admin-settings-nova";
 import "./email-test-popover.css";
 
 type EmailFormValues = Pick<EmailSetting, "enabled" | "host" | "port" | "username" | "password" | "encryption" | "fromEmail" | "fromName"> & {
@@ -21,9 +22,12 @@ type NormalizedEmailFormValues = Omit<EmailFormValues, "registrationAllowedDomai
     registrationAllowedDomains: string[];
 };
 
+type EmailTab = "smtp" | "domains";
+
 export default function EmailSettingsPanel() {
     const { message, modal } = App.useApp();
     const brandName = useAppearanceStore((state) => state.appearance.brandName);
+    const [activeTab, setActiveTab] = useState<EmailTab>("smtp");
     const [setting, setSetting] = useState<EmailSetting | null>(null);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -225,32 +229,40 @@ export default function EmailSettingsPanel() {
     const smtpReady = Boolean(currentValues.host && currentValues.port && currentValues.fromEmail);
 
     return (
-        <div className="admin-settings-stack admin-email-settings">
-            <div className={cn("admin-email-command-bar", dirty && "is-dirty")}>
-                <div className="admin-email-command-copy" aria-live="polite">
-                    <span className="admin-email-command-icon">
-                        <MailCheck className="size-4" aria-hidden="true" />
-                    </span>
-                    <div>
-                        <strong>{dirty ? "有未保存的邮件调整" : `账户邮件：${setting.enabled ? "已启用" : "未启用"}`}</strong>
-                        <p>{dirty ? "完成当前配置后保存生效。" : formatSettingTime(setting.updatedAt, "使用系统默认值")}</p>
-                    </div>
-                </div>
-                <div className="admin-email-command-actions">
-                    {dirty ? (
-                        <Button icon={<RotateCcw className="size-4" />} disabled={saving} onClick={resetDraft}>
-                            撤销调整
-                        </Button>
-                    ) : null}
-                    <Link to="/admin/email-logs">
-                        <Button icon={<ScrollText className="size-4" />}>发送记录</Button>
-                    </Link>
-                    <TestEmailButton disabled={dirty || saving || !smtpReady} disabledReason={dirty ? "请先保存当前调整" : !smtpReady ? "请先保存 SMTP 主机、端口和发件邮箱" : ""} />
-                    <Button icon={<RefreshCw className="size-4" />} loading={refreshing} disabled={saving} onClick={requestRefresh}>
-                        刷新状态
-                    </Button>
-                </div>
+        <div className="admin-nova-page">
+            <div className="admin-nova-nav">
+                <AdminSettingsTabs<EmailTab>
+                    ariaLabel="邮件服务分组"
+                    activeKey={activeTab}
+                    onChange={setActiveTab}
+                    items={[
+                        { key: "smtp", label: "发信与 SMTP", hasDot: dirty },
+                        { key: "domains", label: "注册域名白名单" },
+                    ]}
+                    rightSlot={
+                        <div className="admin-nova-actions" aria-live="polite">
+                            <AdminStatusBadge label={setting.enabled ? "已启用" : "未启用"} tone={setting.enabled ? "success" : "neutral"} />
+                            {dirty ? (
+                                <button type="button" className="admin-nova-btn" disabled={saving} onClick={resetDraft}>
+                                    <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                                    撤销
+                                </button>
+                            ) : null}
+                            <Link to="/admin/email-logs" className="admin-nova-btn is-ghost">
+                                <ScrollText className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                                发送记录
+                            </Link>
+                            <TestEmailButton disabled={dirty || saving || !smtpReady} disabledReason={dirty ? "请先保存当前调整" : !smtpReady ? "请先保存 SMTP 主机、端口和发件邮箱" : ""} />
+                            <button type="button" className="admin-nova-btn" disabled={saving || refreshing} onClick={requestRefresh}>
+                                <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} strokeWidth={1.75} aria-hidden="true" />
+                                刷新
+                            </button>
+                        </div>
+                    }
+                />
             </div>
+
+            <div className="admin-settings-stack admin-email-settings">
 
             {loadError || saveError ? (
                 <div className="admin-email-inline-alert" role="alert">
@@ -259,7 +271,7 @@ export default function EmailSettingsPanel() {
                 </div>
             ) : null}
 
-            <div id="admin-email-delivery" className="admin-settings-anchor">
+            <div id="admin-email-delivery" className="admin-settings-anchor admin-tab-panel" hidden={activeTab !== "smtp"}>
                 <SettingsSectionCard
                     className="admin-email-section admin-email-delivery-section"
                     icon={<Send className="size-4" aria-hidden="true" />}
@@ -322,7 +334,7 @@ export default function EmailSettingsPanel() {
                 </Form.Item>
 
                 {draftEnabled ? (
-                    <div id="admin-email-smtp" className="admin-settings-anchor">
+                    <div id="admin-email-smtp" className="admin-settings-anchor admin-tab-panel" hidden={activeTab !== "smtp"}>
                         <SettingsSectionCard
                             className="admin-email-section admin-email-configuration-section"
                             icon={<Server className="size-4" aria-hidden="true" />}
@@ -422,7 +434,7 @@ export default function EmailSettingsPanel() {
                     </div>
                 ) : null}
 
-                <div id="admin-email-registration-domains" className="admin-settings-anchor">
+                <div id="admin-email-registration-domains" className="admin-settings-anchor admin-tab-panel" hidden={activeTab !== "domains"}>
                     <SettingsSectionCard
                         className="admin-email-section"
                         icon={<MailCheck className="size-4" aria-hidden="true" />}
@@ -460,6 +472,7 @@ export default function EmailSettingsPanel() {
                     </SettingsSectionCard>
                 </div>
             </Form>
+            </div>
         </div>
     );
 }

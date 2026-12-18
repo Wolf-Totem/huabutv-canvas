@@ -1,11 +1,12 @@
 import { App, Button, Form, Input, InputNumber, Skeleton } from "antd";
-import { Clock3, CloudUpload, Database, Download, KeyRound, RefreshCw, Save, ShieldCheck, Square, Wifi } from "lucide-react";
+import { Clock3, CloudUpload, Database, Download, KeyRound, RefreshCw, ShieldCheck, Square, Wifi } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useBlocker } from "react-router";
 import { saveAs } from "file-saver";
 import { Switch } from "@/pages/admin/ui/controls";
 import { Select } from "@/components/ui/base/select";
 import { getS3PresetHints, S3_PRESET_OPTIONS, type OSSProvider, type S3Preset } from "@/lib/oss-settings";
+import { AdminSettingsActions, AdminSettingsTabs } from "../components/admin-settings-nova";
 import { AdminPageFrame } from "../components/admin-shell";
 import { AdminStatusBadge, AdminTableEmpty, SettingsSectionCard } from "../components/admin-ui";
 import { accessKeyIdLabel, accessKeySecretLabel, storageProviderLabel } from "./storage-settings-model";
@@ -50,8 +51,11 @@ function storageError(draft: DatabaseBackupDraft, configured?: DatabaseBackupSet
     return "";
 }
 
+type BackupTab = "plan" | "key" | "history";
+
 export default function DatabaseBackupSettingsPage() {
     const { message, modal } = App.useApp();
+    const [activeTab, setActiveTab] = useState<BackupTab>("plan");
     const [data, setData] = useState<DatabaseBackupSettings | null>(null);
     const [draft, setDraft] = useState<DatabaseBackupDraft | null>(null);
     const [items, setItems] = useState<DatabaseBackupRecord[]>([]);
@@ -286,8 +290,19 @@ export default function DatabaseBackupSettingsPage() {
         });
     };
 
-    const page = (content: ReactNode) => (
-        <AdminPageFrame title="数据库备份" description="定时保存加密数据库备份，按保留份数清理历史副本。" scroll>
+    const resetDraft = () => {
+        if (!data || busy) return;
+        const fresh = draftFrom(data);
+        setDraft(fresh);
+        form.setFieldsValue(fresh);
+        form.setFields([]);
+        setError("");
+        setTestResult("");
+        message.info("已撤销尚未保存的备份配置");
+    };
+
+    const page = (content: ReactNode, actions?: ReactNode) => (
+        <AdminPageFrame title="数据库备份" scroll actions={actions}>
             {content}
         </AdminPageFrame>
     );
@@ -312,59 +327,100 @@ export default function DatabaseBackupSettingsPage() {
         setError("");
     };
 
+    const headerActions = (
+        <AdminSettingsActions
+            dirty={dirty}
+            saving={busy === "save"}
+            disabled={loading || Boolean(busy && busy !== "save")}
+            onReset={resetDraft}
+            onSave={() => void save()}
+            leadingActions={
+                <>
+                    <button
+                        type="button"
+                        className="admin-nova-btn"
+                        disabled={!canStart}
+                        onClick={() => {
+                            setActiveTab("history");
+                            void backupNow();
+                        }}
+                    >
+                        <Database className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        立即备份
+                    </button>
+                    <button type="button" className="admin-nova-btn" disabled={Boolean(busy)} onClick={refresh}>
+                        <RefreshCw className={loading ? "size-3.5 animate-spin" : "size-3.5"} strokeWidth={1.75} aria-hidden="true" />
+                        刷新
+                    </button>
+                </>
+            }
+        />
+    );
+
     return page(
-        <div className="admin-settings-stack admin-db-backup">
-            <div className="admin-db-backup-toolbar">
-                <div>
-                    <AdminStatusBadge label={data.setting.enabled ? "自动备份已开启" : "自动备份已关闭"} tone={data.setting.enabled ? "success" : "neutral"} />
-                    <span>
-                        {data.capability.databaseType} · 下次计划：{dateText(data.nextRunAt)}
-                    </span>
-                </div>
-                <div className="admin-db-backup-actions">
-                    <Button icon={<RefreshCw className="size-4" />} disabled={Boolean(busy)} loading={loading} onClick={refresh}>
-                        重新读取
-                    </Button>
-                    <Button type="primary" icon={<Save className="size-4" />} disabled={!dirty || loading || Boolean(busy)} loading={busy === "save"} onClick={() => void save()}>
-                        保存配置
-                    </Button>
-                </div>
+        <div className="admin-nova-page admin-db-backup">
+            <div className="admin-nova-nav">
+                <AdminSettingsTabs<BackupTab>
+                    ariaLabel="数据库备份分组"
+                    activeKey={activeTab}
+                    onChange={setActiveTab}
+                    items={[
+                        { key: "plan", label: "备份计划与存储", hasDot: dirty },
+                        { key: "key", label: "恢复密钥", hasDot: !data.key.exported },
+                        { key: "history", label: "备份记录", dirtyCount: hasActive ? 1 : undefined },
+                    ]}
+                    rightSlot={
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--admin-text-muted)]">
+                            <AdminStatusBadge label={data.setting.enabled ? "自动备份已开启" : "自动备份已关闭"} tone={data.setting.enabled ? "success" : "neutral"} />
+                            <span>
+                                {data.capability.databaseType} · 下次：{dateText(data.nextRunAt)}
+                            </span>
+                        </div>
+                    }
+                />
             </div>
+
             {error ? (
-                <div className="admin-db-backup-error" role="alert">
+                <div className="admin-db-backup-error mb-3" role="alert">
                     {error}
                 </div>
             ) : null}
             {!data.capability.available ? (
-                <div className="admin-db-backup-note" role="status">
+                <div className="admin-db-backup-note mb-3" role="status">
                     {data.capability.message || "当前数据库环境不支持执行备份，可先保存配置。"}
                 </div>
             ) : null}
-            <SettingsSectionCard
-                icon={<KeyRound className="size-4" />}
-                title="恢复密钥"
-                description="备份采用 age 加密。恢复密钥用于离线解密，请与备份文件分开保管。"
-                status={<AdminStatusBadge label={!data.key.configured ? "待生成" : data.key.exported ? "已导出" : "待下载"} tone={data.key.exported ? "success" : "warning"} />}
-            >
-                <div className="admin-db-backup-section">
-                    <p>备份包含数据库以及当前实例已有的 .settings-key。媒体文件需单独备份。</p>
-                    <p className="admin-db-backup-note">单份备份最大 4 GiB；大型数据库请使用专用备份工具。</p>
-                    {data.key.configured ? (
-                        <p className="admin-db-backup-fingerprint">
-                            密钥指纹 <code>{data.key.fingerprint}</code>
-                        </p>
-                    ) : null}
-                    <div className="admin-db-backup-actions">
-                        <Button icon={<KeyRound className="size-4" />} disabled={data.key.configured || Boolean(busy) || loading} loading={busy === "key"} onClick={() => void generateKey()}>
-                            生成恢复密钥
-                        </Button>
-                        <Button icon={<Download className="size-4" />} disabled={!data.key.configured || Boolean(busy) || loading} loading={busy === "key-download"} onClick={() => void downloadKey()}>
-                            下载恢复密钥
-                        </Button>
-                    </div>
+
+            <div className="admin-settings-stack">
+                <div className="admin-tab-panel" hidden={activeTab !== "key"}>
+                    <SettingsSectionCard
+                        icon={<KeyRound className="size-4" />}
+                        title="恢复密钥"
+                        description="备份采用 age 加密。恢复密钥用于离线解密，请与备份文件分开保管。"
+                        status={<AdminStatusBadge label={!data.key.configured ? "待生成" : data.key.exported ? "已导出" : "待下载"} tone={data.key.exported ? "success" : "warning"} />}
+                    >
+                        <div className="admin-db-backup-section">
+                            <p>备份包含数据库以及当前实例已有的 .settings-key。媒体文件需单独备份。</p>
+                            <p className="admin-db-backup-note">单份备份最大 4 GiB；大型数据库请使用专用备份工具。</p>
+                            {data.key.configured ? (
+                                <p className="admin-db-backup-fingerprint">
+                                    密钥指纹 <code>{data.key.fingerprint}</code>
+                                </p>
+                            ) : null}
+                            <div className="admin-db-backup-actions">
+                                <Button icon={<KeyRound className="size-4" />} disabled={data.key.configured || Boolean(busy) || loading} loading={busy === "key"} onClick={() => void generateKey()}>
+                                    生成恢复密钥
+                                </Button>
+                                <Button icon={<Download className="size-4" />} disabled={!data.key.configured || Boolean(busy) || loading} loading={busy === "key-download"} onClick={() => void downloadKey()}>
+                                    下载恢复密钥
+                                </Button>
+                            </div>
+                        </div>
+                    </SettingsSectionCard>
                 </div>
-            </SettingsSectionCard>
-            <Form form={form} layout="vertical" requiredMark={false} disabled={Boolean(busy) || loading} initialValues={draft} onValuesChange={updateDraft} className="admin-db-backup-form">
+
+                <div className="admin-tab-panel" hidden={activeTab !== "plan"}>
+                    <Form form={form} layout="vertical" requiredMark={false} disabled={Boolean(busy) || loading} initialValues={draft} onValuesChange={updateDraft} className="admin-db-backup-form">
                 <SettingsSectionCard icon={<Clock3 className="size-4" />} title="备份计划" description="按所选时区执行，建议安排在业务访问较少的时间。">
                     <div className="admin-db-backup-section">
                         <Form.Item name="enabled" valuePropName="checked" label="启用自动备份">
@@ -503,7 +559,10 @@ export default function DatabaseBackupSettingsPage() {
                     </div>
                 </SettingsSectionCard>
             </Form>
-            <SettingsSectionCard
+                </div>
+
+                <div className="admin-tab-panel" hidden={activeTab !== "history"}>
+                    <SettingsSectionCard
                 layout="stacked"
                 icon={<Database className="size-4" />}
                 title="备份记录"
@@ -609,6 +668,9 @@ export default function DatabaseBackupSettingsPage() {
                     )}
                 </div>
             </SettingsSectionCard>
+                </div>
+            </div>
         </div>,
+        headerActions,
     );
 }

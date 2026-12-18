@@ -12,7 +12,7 @@
 }
 
 [data-admin-root] .admin-sidebar-identity {
-    display: flex;
+    display: none;
     min-height: 48px;
     align-items: center;
     padding: 8px 10px 4px;
@@ -55,7 +55,7 @@
     --sidebar-menu-step: 0.225rem;
     --sidebar-menu-font-size: 0.8125rem;
     --sidebar-menu-line-height: 1.38;
-    padding: 6px 10px 12px;
+    padding: 12px 10px 12px;
     font-family: var(--admin-font);
     font-size: var(--sidebar-menu-font-size);
     font-weight: 400;
@@ -257,16 +257,39 @@
     background: var(--admin-sidebar);
 }
 
-/* 页面头部：纯白画布 + 简洁标题与面包屑 */
+/* 页面居中版心与头部（对标画布TV MaomaoTV 1200px 居中版心 + 无多余横线顶栏，以高优先级压过旧 admin-ui.css） */
+#admin-root[data-admin-root] .admin-page-frame,
 [data-admin-root] .admin-page-frame {
-    padding: 16px 24px 20px;
+    padding: 20px 0 18px;
 }
 
+#admin-root[data-admin-root] .admin-page-frame.admin-page-frame-scrollable,
+[data-admin-root] .admin-page-frame.admin-page-frame-scrollable {
+    padding: 0 0 36px;
+}
+
+#admin-root[data-admin-root] .admin-page-frame > *,
+#admin-root[data-admin-root] .admin-page-frame.admin-page-frame-scrollable > *,
+#admin-root[data-admin-root] .admin-page-frame.admin-page-frame-scrollable > .admin-settings-stack,
+#admin-root[data-admin-root] .admin-page-frame.admin-page-frame-scrollable > .admin-settings-stack.admin-feature-availability,
+[data-admin-root] .admin-page-frame > * {
+    width: calc(100% - var(--admin-content-gutter) * 2);
+    max-width: var(--admin-content-max-width);
+    margin-inline: auto;
+}
+
+#admin-root[data-admin-root] .admin-page-header,
 [data-admin-root] .admin-page-header {
-    min-height: 46px;
-    padding-bottom: 12px;
-    margin-bottom: 14px;
-    border-bottom: 1px solid var(--admin-border);
+    min-height: 44px;
+    padding-bottom: 0;
+    margin-bottom: 16px;
+    border-bottom: 0;
+}
+
+#admin-root[data-admin-root] .admin-page-frame.admin-page-frame-scrollable > .admin-page-header,
+[data-admin-root] .admin-page-frame-scrollable > .admin-page-header {
+    min-height: 64px;
+    padding-top: 20px;
 }
 
 [data-admin-root] .admin-page-location {
@@ -276,49 +299,133 @@
 
 [data-admin-root] .admin-page-location-section {
     color: var(--admin-text-muted);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
 }
 
+#admin-root[data-admin-root] .admin-page-title,
 [data-admin-root] .admin-page-title {
     color: var(--admin-text);
     font-family: var(--admin-page-title-font);
-    font-size: var(--admin-page-title-size-desktop);
-    font-weight: var(--admin-page-title-weight);
-    letter-spacing: var(--admin-page-title-tracking);
-    line-height: var(--admin-page-title-line-height-desktop);
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.75rem;
 }
 
 [data-admin-root] .admin-page-description {
-    margin: 3px 0 0;
+    margin: 2px 0 0;
     color: var(--admin-text-muted);
-    font-size: 12px;
-    line-height: 18px;
+    font-size: 13px;
+    line-height: 19px;
 }
 
-[data-admin-root] .admin-density-toggle {
+/* 后台通用胶囊 Tab 与极简黑白按钮/控件收口 */
+[data-admin-root] .ant-tabs-top > .ant-tabs-nav::before {
+    border-bottom-color: var(--admin-border);
+}
+
+[data-admin-root] .ant-tabs-tab {
+    color: var(--admin-text-muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+[data-admin-root] .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+    color: var(--admin-text);
+    font-weight: 500;
+}
+
+[data-admin-root] .ant-tabs-ink-bar {
+    background: var(--admin-accent);
+}
+
+/* 后台黑白极简主开关（让各配置页一致） */
+#admin-root[data-admin-root] .admin-settings-stack .ant-switch,
+#admin-root[data-admin-root] .admin-nova-body .ant-switch {
+    background: #d4d4d8;
+}
+
+#admin-root[data-admin-root] .admin-settings-stack .ant-switch.ant-switch-checked,
+#admin-root[data-admin-root] .admin-nova-body .ant-switch.ant-switch-checked {
+    background: var(--admin-accent);
+}
+
+/* 后台白底表单输入框收口（避免过重的灰底 input） */
+#admin-root[data-admin-root] .admin-settings-stack .ant-input,
+#admin-root[data-admin-root] .admin-settings-stack .ant-input-affix-wrapper,
+#admin-root[data-admin-root] .admin-settings-stack .ant-input-number,
+#admin-root[data-admin-root] .admin-settings-stack .ant-select-selector,
+#admin-root[data-admin-root] .admin-nova-body .ant-input,
+#admin-root[data-admin-root] .admin-nova-body .ant-input-affix-wrapper,
+#admin-root[data-admin-root] .admin-nova-body .ant-input-number,
+#admin-root[data-admin-root] .admin-nova-body .ant-select-selector {
+    background-color: var(--admin-surface);
+    border-color: var(--admin-border);
+    border-radius: 8px;
+}
+
+#admin-root[data-admin-root] .admin-settings-stack .ant-input:hover,
+#admin-root[data-admin-root] .admin-settings-stack .ant-input-affix-wrapper:hover,
+#admin-root[data-admin-root] .admin-settings-stack .ant-input-number:hover,
+#admin-root[data-admin-root] .admin-settings-stack .ant-select-selector:hover,
+#admin-root[data-admin-root] .admin-nova-body .ant-input:hover,
+#admin-root[data-admin-root] .admin-nova-body .ant-input-affix-wrapper:hover,
+#admin-root[data-admin-root] .admin-nova-body .ant-input-number:hover,
+#admin-root[data-admin-root] .admin-nova-body .ant-select-selector:hover {
+    border-color: var(--admin-border-strong);
+}
+
+/* 旧式 AdminSettingsSection 在新居中版心下统一为无重阴影的清爽极细横线布局 */
+#admin-root[data-admin-root] .admin-settings-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding-top: 0;
+}
+
+#admin-root[data-admin-root] .admin-settings-stack .admin-settings-section,
+#admin-root[data-admin-root] .admin-settings-stack .admin-settings-section:not(.is-stacked) {
+    border-radius: 0;
+    border: 0;
+    border-top: 1px solid var(--admin-border);
+    background: transparent;
+    padding: 0;
+    max-width: none;
+    box-shadow: none;
+}
+
+#admin-root[data-admin-root] .admin-settings-stack .admin-settings-section-summary,
+#admin-root[data-admin-root] .admin-settings-stack .admin-settings-section:not(.is-stacked) .admin-settings-section-summary {
+    padding: 20px 0 12px;
+    border-bottom: 0;
+    background: transparent;
+}
+
+#admin-root[data-admin-root] .admin-settings-stack .admin-settings-section-content {
+    padding: 0 0 20px;
+    background: transparent;
+}
+
+#admin-root[data-admin-root] .admin-settings-stack .admin-settings-section-footer {
+    border-top: 1px solid var(--admin-row-border);
+    background: transparent;
+}
+
+/* 卡片类保留 1px 轻边框与 10px 圆角 */
+[data-admin-root] .admin-card {
+    border-radius: 10px;
     border: 1px solid var(--admin-border);
     background: var(--admin-surface);
-    color: var(--admin-text-secondary);
-    border-radius: 8px;
-    transition:
-        border-color var(--admin-motion),
-        background-color var(--admin-motion),
-        color var(--admin-motion);
+    box-shadow: none;
 }
 
-[data-admin-root] .admin-density-toggle:hover {
-    border-color: var(--admin-border-strong);
-    background: var(--admin-surface-2);
-    color: var(--admin-text);
-}
-
-/* 统计卡片与配置分区：MaomaoTV 扁平 1px 细边框风格 */
+/* 统计卡片：MaomaoTV 扁平 1px 细边框风格 */
 [data-admin-root] .admin-stat-tile {
     border-radius: 10px;
     border: 1px solid var(--admin-border);
     background: var(--admin-surface);
-    padding: 14px 16px;
+    padding: 16px 18px;
     box-shadow: none;
     transition: border-color var(--admin-motion);
 }
@@ -334,20 +441,22 @@
 }
 
 [data-admin-root] .admin-stat-tile-value {
-    margin-top: 4px;
-    font-size: 22px;
+    margin-top: 6px;
+    font-size: 24px;
     font-weight: 700;
     letter-spacing: -0.025em;
     font-variant-numeric: tabular-nums;
     color: var(--admin-text);
 }
 
-[data-admin-root] .admin-settings-section,
-[data-admin-root] .admin-card {
-    border-radius: 10px;
-    border-color: var(--admin-border);
-    background: var(--admin-surface);
-    box-shadow: none;
+@media (max-width: 768px) {
+    [data-admin-root] {
+        --admin-content-gutter: 12px;
+    }
+
+    [data-admin-root] .admin-page-frame {
+        padding: 14px 0 16px;
+    }
 }
 
 /* 移动端下拉导航（纯 shadcn，零 AntD Dropdown） */

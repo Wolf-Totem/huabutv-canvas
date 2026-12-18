@@ -11,6 +11,7 @@ import { type OSSConnectionTestResult, changesRequireOSSRetest, getS3PresetHints
 import { getAdminOSSSetting, updateAdminOSSSetting, type AdminOSSSetting, testAdminOSSConnection } from "@/services/api/auth";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { AdminStatusBadge, configuredSecretText, SettingsSectionCard } from "../components/admin-ui";
+import { AdminSettingsActions, AdminSettingsTabs } from "../components/admin-settings-nova";
 import {
     accessKeySecretLabel,
     formValues,
@@ -43,9 +44,12 @@ const STORAGE_MODES: Array<{ mode: StorageMode; label: string; short: string; de
     { mode: "s3", label: "S3 兼容存储", short: "对象存储", description: "支持 AWS S3、Cloudflare R2、Backblaze B2、RustFS 与自定义 S3 Endpoint。" },
 ];
 
+type StorageTab = "storage" | "r2";
+
 export default function StorageSettingsPage() {
     const { message, modal } = App.useApp();
     const brandSlug = useAppearanceStore((state) => state.appearance.brandSlug);
+    const [activeTab, setActiveTab] = useState<StorageTab>("storage");
     const [setting, setSetting] = useState<AdminOSSSetting | null>(null);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -322,39 +326,53 @@ export default function StorageSettingsPage() {
     const hasCurrentProviderSecret = draftMode !== "local" && setting.provider === draftMode && setting.hasAccessKeySecret;
     void backfillTick;
 
+    const headerActions = (
+        <AdminSettingsActions
+            dirty={dirty}
+            saving={saving}
+            disabled={loading || refreshing}
+            onReset={resetDraft}
+            onSave={() => void submitSave()}
+            leadingActions={
+                <button type="button" className="admin-nova-btn" disabled={saving || refreshing} onClick={requestRefresh}>
+                    <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} strokeWidth={1.75} aria-hidden="true" />
+                    刷新
+                </button>
+            }
+        />
+    );
+
     return (
-        <AdminPageFrame title="存储服务" description="配置新增资源的默认存储位置" scroll data-backfill-tick={backfillTick}>
-            <div className="admin-settings-stack admin-storage-settings">
-                <div className={cn("admin-storage-command-bar", dirty && "is-dirty")}>
-                    <div className="admin-storage-command-copy" aria-live="polite">
-                        <span className="admin-storage-command-icon">
-                            <Database className="size-4" aria-hidden="true" />
-                        </span>
-                        <div>
-                            <strong>{dirty ? "有未保存的存储调整" : `当前使用：${storageProviderLabel(draftMode)}`}</strong>
-                            <p>{dirty ? "保存后仅影响新增资源。" : formatSettingTime(setting.updatedAt, "使用系统默认值")}</p>
-                        </div>
-                    </div>
-                    <div className="admin-storage-command-actions">
-                        {dirty ? (
-                            <Button icon={<RotateCcw className="size-4" />} disabled={saving} onClick={resetDraft}>
-                                撤销调整
-                            </Button>
-                        ) : null}
-                        <Button icon={<RefreshCw className="size-4" />} loading={refreshing} disabled={saving} onClick={requestRefresh}>
-                            刷新状态
-                        </Button>
-                    </div>
+        <AdminPageFrame title="存储服务" scroll actions={headerActions} data-backfill-tick={backfillTick}>
+            <div className="admin-nova-page">
+                <div className="admin-nova-nav">
+                    <AdminSettingsTabs<StorageTab>
+                        ariaLabel="存储服务分组"
+                        activeKey={activeTab}
+                        onChange={setActiveTab}
+                        items={[
+                            { key: "storage", label: "存储位置与接入", hasDot: dirty },
+                            { key: "r2", label: "R2 档案管理" },
+                        ]}
+                        rightSlot={
+                            <div className="flex items-center gap-2 text-xs text-[var(--admin-text-muted)]">
+                                <Database className="size-3.5" aria-hidden="true" />
+                                <span>当前使用：{storageProviderLabel(draftMode)}</span>
+                            </div>
+                        }
+                    />
                 </div>
 
-                {loadError || saveError ? (
-                    <div className="admin-storage-inline-alert" role="alert">
-                        <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-                        <span>{saveError || `${loadError}。页面仍显示上一次成功读取的配置。`}</span>
-                    </div>
-                ) : null}
+                <div className="admin-settings-stack admin-storage-settings">
+                    {loadError || saveError ? (
+                        <div className="admin-storage-inline-alert" role="alert">
+                            <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+                            <span>{saveError || `${loadError}。页面仍显示上一次成功读取的配置。`}</span>
+                        </div>
+                    ) : null}
 
-                <div id="admin-storage-mode" className="admin-settings-anchor">
+                    <div className="admin-tab-panel" hidden={activeTab !== "storage"}>
+                        <div id="admin-storage-mode" className="admin-settings-anchor">
                     <SettingsSectionCard
                         className="admin-storage-section admin-storage-mode-section"
                         icon={<HardDrive className="size-4" aria-hidden="true" />}
@@ -645,7 +663,12 @@ export default function StorageSettingsPage() {
                         </Form>
                     </SettingsSectionCard>
                 </div>
-                <R2ProfilePanel onActivated={() => void load(false, true)} />
+                    </div>
+
+                    <div className="admin-tab-panel" hidden={activeTab !== "r2"}>
+                        <R2ProfilePanel onActivated={() => void load(false, true)} />
+                    </div>
+                </div>
             </div>
         </AdminPageFrame>
     );

@@ -38,7 +38,6 @@ import {
     PersonStanding,
     PlugZap,
     RadioTower,
-    Rows3,
     Search,
     Settings2,
     Shapes,
@@ -461,18 +460,6 @@ export function AdminPageFrame({
                         ) : null}
                         <div className="admin-page-title-block min-w-0">
                             <nav className="admin-page-location" aria-label="当前位置">
-                                <span className="admin-page-location-section">{current?.group.label ?? "管理后台"}</span>
-                                {current?.subGroup ? (
-                                    <>
-                                        <span className="admin-page-location-separator" aria-hidden="true">
-                                            /
-                                        </span>
-                                        <span className="admin-page-location-section">{current.subGroup.label}</span>
-                                    </>
-                                ) : null}
-                                <span className="admin-page-location-separator" aria-hidden="true">
-                                    /
-                                </span>
                                 {back && current ? (
                                     <>
                                         <Link to={current.item.path} className="admin-page-location-section is-link">
@@ -488,26 +475,11 @@ export function AdminPageFrame({
                             {description ? <p className="admin-page-description">{description}</p> : null}
                         </div>
                     </div>
-                    <div className="admin-page-actions flex shrink-0 flex-wrap items-center">
-                        {actions}
-                        <AdminDensityButton />
-                    </div>
+                    {actions ? <div className="admin-page-actions flex shrink-0 flex-wrap items-center">{actions}</div> : null}
                 </header>
                 {children}
             </div>
         </div>
-    );
-}
-
-function AdminDensityButton() {
-    const { density, toggleDensity } = useAdminDensity();
-    return (
-        <AdminTooltip title={density === "compact" ? "切换为舒适行距" : "切换为紧凑行距"}>
-            <button type="button" className="admin-density-toggle" onClick={toggleDensity} aria-label="紧凑表格行距" aria-pressed={density === "compact"}>
-                <Rows3 className="size-4" aria-hidden="true" />
-                <span className="admin-density-label">{density === "compact" ? "紧凑" : "舒适"}</span>
-            </button>
-        </AdminTooltip>
     );
 }
 

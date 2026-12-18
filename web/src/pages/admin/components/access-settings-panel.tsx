@@ -11,6 +11,7 @@ import type { AuthLoginMode } from "@/services/api/auth";
 import { useAuthSettingsStore } from "@/stores/use-auth-settings-store";
 import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
 import { AdminStatusBadge, configuredSecretText, SettingsSectionCard } from "./admin-ui";
+import { AdminSettingsTabs } from "./admin-settings-nova";
 import { Select } from "@/components/ui/base/select";
 import { getAdminWechatSetting, type WechatSetting } from "@/services/api/wechat";
 import { WechatSettingsSection } from "./wechat-settings-section";
@@ -41,10 +42,12 @@ const DEFAULT_AGREEMENT_TEMPLATE = `一、服务说明与接受
 平台有权根据业务发展、技术升级或合规要求适时调整服务内容及本协议条款。修改后的条款一经发布即发生效力。`;
 
 type LinuxDOFormValues = Omit<LinuxDOSetting, "hasClientSecret" | "updatedAt">;
+type AccessTab = "registration" | "captcha" | "oauth" | "agreement";
 
 export default function AccessSettingsPanel() {
     const { message, modal } = App.useApp();
     const brandName = useAppearanceStore((state) => state.appearance.brandName) || "平台";
+    const [activeTab, setActiveTab] = useState<AccessTab>("registration");
     const [linuxdo, setLinuxdo] = useState<LinuxDOSetting | null>(null);
     const [wechat, setWechat] = useState<WechatSetting | null>(null);
     const [wechatDirty, setWechatDirty] = useState(false);
@@ -357,42 +360,44 @@ export default function AccessSettingsPanel() {
     }
 
     return (
-        <div className="admin-settings-stack admin-access-settings">
-            <div className={cn("admin-access-command-bar", (dirty || wechatDirty || captchaDirty) && "is-dirty")}>
-                <div className="admin-access-command-copy" aria-live="polite">
-                    <span className="admin-access-command-icon">
-                        <ShieldCheck className="size-4" aria-hidden="true" />
-                    </span>
-                    <div>
-                        <strong>{dirty || wechatDirty || captchaDirty ? "登录方式有未保存的调整" : "登录与注册设置"}</strong>
-                        <p>
-                            {dirty || wechatDirty || captchaDirty
-                                ? "完成接入信息后保存生效。"
-                                : `新用户注册${registration.enabled ? "已开放" : "已关闭"} · Linux.do ${linuxdo.enabled ? "已启用" : "未启用"} · 微信 ${wechat.enabled ? "已启用" : "未启用"} · ${(registration.loginMode ?? "modal") === "page" ? "独立页面登录" : "弹窗登录"}`}
-                        </p>
-                    </div>
-                </div>
-                <div className="admin-access-command-actions">
-                    <Link to="/admin/settings/sms">短信渠道与验证码策略</Link>
-                    {dirty ? (
-                        <Button icon={<RotateCcw className="size-4" />} disabled={savingLinuxDO} onClick={resetLinuxDODraft}>
-                            撤销调整
-                        </Button>
-                    ) : null}
-                    <Button icon={<RefreshCw className="size-4" />} loading={refreshing} disabled={savingAny} onClick={requestRefresh}>
-                        刷新状态
-                    </Button>
-                </div>
+        <div className="admin-nova-page">
+            <div className="admin-nova-nav">
+                <AdminSettingsTabs<AccessTab>
+                    ariaLabel="登录与注册分组"
+                    activeKey={activeTab}
+                    onChange={setActiveTab}
+                    items={[
+                        { key: "registration", label: "注册与登录方式" },
+                        { key: "captcha", label: "人机验证", hasDot: captchaDirty },
+                        { key: "oauth", label: "第三方登录", hasDot: dirty || wechatDirty },
+                        { key: "agreement", label: "服务协议", hasDot: agreementDirty },
+                    ]}
+                    rightSlot={
+                        <div className="admin-nova-actions">
+                            <Link to="/admin/settings/sms" className="admin-nova-btn is-ghost">
+                                短信与验证码策略
+                            </Link>
+                            <button type="button" className="admin-nova-btn" disabled={savingAny || refreshing} onClick={requestRefresh}>
+                                <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} strokeWidth={1.75} aria-hidden="true" />
+                                刷新
+                            </button>
+                        </div>
+                    }
+                />
             </div>
 
             {loadError || saveError ? (
-                <div className="admin-access-inline-alert" role="alert">
-                    <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-                    <span>{saveError || `${loadError}。页面仍显示上一次成功读取的配置。`}</span>
+                <div className="admin-nova-alert mb-4" role="alert">
+                    <div className="flex items-start gap-2">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                        <span>{saveError || `${loadError}。页面仍显示上一次成功读取的配置。`}</span>
+                    </div>
                 </div>
             ) : null}
 
-            <div id="admin-access-registration" className="admin-settings-anchor">
+            <div className="admin-settings-stack admin-access-settings">
+                <div className="admin-tab-panel" hidden={activeTab !== "registration"}>
+                    <div id="admin-access-registration" className="admin-settings-anchor">
                 <SettingsSectionCard
                     className="admin-access-section admin-access-registration-section"
                     icon={<UserPlus className="size-4" aria-hidden="true" />}
@@ -455,7 +460,59 @@ export default function AccessSettingsPanel() {
                 </SettingsSectionCard>
             </div>
 
-            <div id="admin-access-linuxdo" className="admin-settings-anchor">
+                    <div id="admin-access-login-mode" className="admin-settings-anchor">
+                        <SettingsSectionCard
+                            className="admin-access-section admin-access-login-mode-section"
+                            icon={<AppWindow className="size-4" aria-hidden="true" />}
+                            title="5. 登录与注册的打开方式"
+                            description="决定用户点击「登录」或访问需要登录的页面时，登录与注册界面以弹窗还是独立页面呈现。"
+                            status={<AdminStatusBadge label="切换即保存" tone="info" />}
+                        >
+                            <div className="admin-storage-mode-content">
+                                <div className="admin-storage-mode-grid" role="radiogroup" aria-label="登录与注册的打开方式">
+                                    {LOGIN_MODES.map((item) => {
+                                        const selected = (registration.loginMode ?? "modal") === item.mode;
+                                        return (
+                                            <button
+                                                key={item.mode}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={selected}
+                                                className={cn("admin-storage-mode-choice", selected && "is-selected")}
+                                                disabled={loading || refreshing || savingLoginMode}
+                                                onClick={() => void changeLoginMode(item.mode)}
+                                            >
+                                                <span className="admin-storage-mode-icon">{item.mode === "modal" ? <AppWindow className="size-4" aria-hidden="true" /> : <PanelsTopLeft className="size-4" aria-hidden="true" />}</span>
+                                                <span className="admin-storage-mode-copy">
+                                                    <strong>{item.label}</strong>
+                                                    <small>{item.description}</small>
+                                                </span>
+                                                <span className="admin-storage-mode-meta">{item.short}</span>
+                                                {selected ? (
+                                                    <span className="admin-storage-mode-selected">
+                                                        <Check className="size-3.5" aria-hidden="true" />
+                                                        当前方式
+                                                    </span>
+                                                ) : null}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <div className="admin-storage-history-note">
+                                    <ShieldCheck className="size-4" aria-hidden="true" />
+                                    <span>两种方式使用同一套登录、注册与找回密码流程，Linux.do 回跳和推广链接 /register?ref= 均可用。需要保留未发送内容的入口（如首页创作输入框）始终使用弹窗。</span>
+                                </div>
+                            </div>
+                        </SettingsSectionCard>
+                    </div>
+                </div>
+
+                <div className="admin-tab-panel" hidden={activeTab !== "captcha"}>
+                    <CaptchaSettingsSection setting={captcha} refreshing={refreshing || savingAny} onSaved={setCaptcha} onDirtyChange={setCaptchaDirty} onSavingChange={setCaptchaSaving} onRefresh={requestRefresh} />
+                </div>
+
+                <div className="admin-tab-panel" hidden={activeTab !== "oauth"}>
+                    <div id="admin-access-linuxdo" className="admin-settings-anchor">
                 <SettingsSectionCard
                     className="admin-access-section admin-access-linuxdo-section"
                     icon={<KeyRound className="size-4" aria-hidden="true" />}
@@ -590,8 +647,10 @@ export default function AccessSettingsPanel() {
             </div>
 
             <WechatSettingsSection setting={wechat} refreshing={refreshing || savingAny} onSaved={setWechat} onDirtyChange={setWechatDirty} onSavingChange={setWechatSaving} onRefresh={requestRefresh} />
+                </div>
 
-            <div id="admin-access-agreement" className="admin-settings-anchor">
+                <div className="admin-tab-panel" hidden={activeTab !== "agreement"}>
+                    <div id="admin-access-agreement" className="admin-settings-anchor">
                 <SettingsSectionCard
                     className="admin-access-section admin-access-agreement-section"
                     icon={<FileText className="size-4" aria-hidden="true" />}
@@ -677,53 +736,8 @@ export default function AccessSettingsPanel() {
                     </Form>
                 </SettingsSectionCard>
             </div>
-
-            <div id="admin-access-login-mode" className="admin-settings-anchor">
-                <SettingsSectionCard
-                    className="admin-access-section admin-access-login-mode-section"
-                    icon={<AppWindow className="size-4" aria-hidden="true" />}
-                    title="5. 登录与注册的打开方式"
-                    description="决定用户点击「登录」或访问需要登录的页面时，登录与注册界面以弹窗还是独立页面呈现。"
-                    status={<AdminStatusBadge label="切换即保存" tone="info" />}
-                >
-                    <div className="admin-storage-mode-content">
-                        <div className="admin-storage-mode-grid" role="radiogroup" aria-label="登录与注册的打开方式">
-                            {LOGIN_MODES.map((item) => {
-                                const selected = (registration.loginMode ?? "modal") === item.mode;
-                                return (
-                                    <button
-                                        key={item.mode}
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={selected}
-                                        className={cn("admin-storage-mode-choice", selected && "is-selected")}
-                                        disabled={loading || refreshing || savingLoginMode}
-                                        onClick={() => void changeLoginMode(item.mode)}
-                                    >
-                                        <span className="admin-storage-mode-icon">{item.mode === "modal" ? <AppWindow className="size-4" aria-hidden="true" /> : <PanelsTopLeft className="size-4" aria-hidden="true" />}</span>
-                                        <span className="admin-storage-mode-copy">
-                                            <strong>{item.label}</strong>
-                                            <small>{item.description}</small>
-                                        </span>
-                                        <span className="admin-storage-mode-meta">{item.short}</span>
-                                        {selected ? (
-                                            <span className="admin-storage-mode-selected">
-                                                <Check className="size-3.5" aria-hidden="true" />
-                                                当前方式
-                                            </span>
-                                        ) : null}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        <div className="admin-storage-history-note">
-                            <ShieldCheck className="size-4" aria-hidden="true" />
-                            <span>两种方式使用同一套登录、注册与找回密码流程，Linux.do 回跳和推广链接 /register?ref= 均可用。需要保留未发送内容的入口（如首页创作输入框）始终使用弹窗。</span>
-                        </div>
-                    </div>
-                </SettingsSectionCard>
+                </div>
             </div>
-            <CaptchaSettingsSection setting={captcha} refreshing={refreshing || savingAny} onSaved={setCaptcha} onDirtyChange={setCaptchaDirty} onSavingChange={setCaptchaSaving} onRefresh={requestRefresh} />
         </div>
     );
 }
