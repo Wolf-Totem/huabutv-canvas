@@ -116,7 +116,7 @@ export function AdminUserStoragePanel({ userId }: { userId: string }) {
                     pagination: false,
                     columns: [
                         { title: "生效时间", dataIndex: "startsAt", width: 150, render: (value) => formatStorageDate(value) },
-                        { title: "来源", key: "source", width: 160, ellipsis: true, render: (_, item) => item.productName || (item.source === "admin" ? "管理员赠送" : item.source) },
+                        { title: "来源", key: "source", width: 160, ellipsis: true, render: (_, item) => item.productName || (item.source === "admin" ? "管理员赠送" : item.source === "redeem" ? "兑换码扩容" : item.source) },
                         { title: "容量", dataIndex: "bytes", width: 100, align: "right", render: (value) => `+${formatStorageCapacity(value)}` },
                         { title: "有效期", key: "duration", width: 170, render: (_, item) => (item.expiresAt ? `${formatStorageDuration(item.durationDays)} · ${formatStorageDate(item.expiresAt)} 到期` : "永久有效") },
                         {

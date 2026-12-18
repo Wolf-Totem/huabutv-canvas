@@ -18,6 +18,7 @@ const (
 	FeatureShortDrama            = "shortDrama"
 	FeatureTaskCenter            = "taskCenter"
 	FeatureCredits               = "credits"
+	FeatureOnlinePayment         = "onlinePayment"
 	FeatureTeams                 = "teams"
 	FeatureCustomChannels        = "customChannels"
 	FeatureFrontendModels        = "frontendModels"
@@ -49,6 +50,7 @@ type FeatureAvailability struct {
 	ShortDramaEnabled            bool   `json:"shortDramaEnabled"`
 	TaskCenterEnabled            bool   `json:"taskCenterEnabled"`
 	CreditsEnabled               bool   `json:"creditsEnabled"`
+	OnlinePaymentEnabled         bool   `json:"onlinePaymentEnabled"`
 	TeamsEnabled                 bool   `json:"teamsEnabled"`
 	CustomChannelsEnabled        bool   `json:"customChannelsEnabled"`
 	FrontendModelsEnabled        bool   `json:"frontendModelsEnabled"`
@@ -77,6 +79,7 @@ func DefaultFeatureAvailability() FeatureAvailability {
 		ShortDramaEnabled:            true,
 		TaskCenterEnabled:            true,
 		CreditsEnabled:               true,
+		OnlinePaymentEnabled:         true,
 		TeamsEnabled:                 false,
 		CustomChannelsEnabled:        true,
 		FrontendModelsEnabled:        false,
@@ -158,6 +161,8 @@ func (value FeatureAvailability) Enabled(feature string) (bool, error) {
 		return value.TaskCenterEnabled, nil
 	case FeatureCredits:
 		return value.CreditsEnabled, nil
+	case FeatureOnlinePayment:
+		return value.OnlinePaymentEnabled, nil
 	case FeatureTeams:
 		return value.TeamsEnabled, nil
 	case FeatureCustomChannels:
@@ -200,6 +205,8 @@ func (s *Service) RequireFeature(feature string) error {
 		return kernel.Forbidden("任务中心暂未开放")
 	case FeatureCredits:
 		return kernel.Forbidden("积分功能暂未开放")
+	case FeatureOnlinePayment:
+		return kernel.Forbidden("在线支付暂未开放，请使用兑换码充值")
 	case FeatureTeams:
 		err := kernel.Forbidden("团队空间暂未开放")
 		err.Reason = "team_feature_disabled"

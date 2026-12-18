@@ -14,6 +14,7 @@ import "./workspace-account-card.css";
 export function WorkspaceAccountCard({ onWallet, onNavigate, onSpaceCredits }: { onWallet: () => void; onNavigate: () => void; onSpaceCredits?: () => void }) {
     const user = useUserStore((state) => state.user);
     const creditsEnabled = useUserStore((state) => state.features.creditsEnabled);
+    const onlinePaymentEnabled = useUserStore((state) => state.features.onlinePaymentEnabled);
     const referralAvailable = useUserStore((state) => state.referralAvailable);
     const { availableMicrocredits, account, refreshing, refresh } = useWalletBalance(user?.id, creditsEnabled);
     const { handleLogout, loggingOut } = useWorkspaceLogout();
@@ -56,7 +57,9 @@ export function WorkspaceAccountCard({ onWallet, onNavigate, onSpaceCredits }: {
                         </span>
                         <span className="workspace-account-card-copy">
                             <strong className="workspace-account-card-balance">{balance ?? "—"}</strong>
-                            <span className="workspace-account-card-meta">{balance === null ? t("shell.account.refreshBalance") : poolParts.length ? poolParts.join(" · ") : t("shell.account.topup")}</span>
+                            <span className="workspace-account-card-meta">
+                                {balance === null ? t("shell.account.refreshBalance") : poolParts.length ? poolParts.join(" · ") : onlinePaymentEnabled ? t("shell.account.topup") : t("account.wallet.tabRedeem")}
+                            </span>
                         </span>
                         {balance === null ? <RefreshCw aria-hidden className={refreshing ? "motion-safe:animate-spin" : undefined} /> : <ChevronRight aria-hidden />}
                     </button>

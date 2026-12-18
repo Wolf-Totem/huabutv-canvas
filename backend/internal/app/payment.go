@@ -161,6 +161,9 @@ func (s *Service) CreatePaymentOrder(ctx context.Context, actor *model.User, req
 	if actor == nil {
 		return nil, Unauthorized("请先登录")
 	}
+	if err := s.RequireFeature(FeatureOnlinePayment); err != nil {
+		return nil, err
+	}
 	idempotencyKey := strings.TrimSpace(request.IdempotencyKey)
 	if idempotencyKey == "" {
 		return nil, BadAuthRequest("支付幂等标识不能为空")

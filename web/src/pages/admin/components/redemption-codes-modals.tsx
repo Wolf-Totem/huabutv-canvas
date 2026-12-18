@@ -1,17 +1,22 @@
-// 兑换码批次的创建抽屉、生成结果与批次明细弹窗。
+// 兑换码批次的创建抽屉、生成结果与批次明细弹窗（支持积分卡、云端容量卡、会员卡）。
 
 import { App, Button, Form, Input, InputNumber, Popconfirm, Segmented, Space, Switch } from "antd";
 import { AdminDrawer, AdminModal } from "@/pages/admin/ui/overlays";
 import { AdminFieldTag, AdminRecordCell, AdminRecordFacts, AdminRecordTime } from "../ui/record";
 import { Ban, Copy, KeyRound, TicketCheck } from "lucide-react";
 import { formatCredits } from "@/constant/credits";
-import { disableAdminRedeemCode, listAdminRedeemBatchCodes, redeemCapabilityLabel, type AdminRedeemCode, type RedeemAllowedCapability, type RedeemBatch } from "@/services/api/wallet";
+import { formatStorageCapacity, formatStorageDuration } from "@/lib/account-storage-usage";
+import type { TopupProduct } from "@/services/api/payments";
+import type { UserGroup } from "@/services/api/user-groups";
+import { disableAdminRedeemCode, listAdminRedeemBatchCodes, normalizeRedeemKind, redeemCapabilityLabel, redeemKindLabel, type AdminRedeemCode, type RedeemAllowedCapability, type RedeemBatch, type RedeemKind } from "@/services/api/wallet";
 import { AdminDataTable, AdminExportButton, AdminStatusBadge, AdminTableEmpty } from "./admin-ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { type ColumnsType } from "antd/es/table";
 import { Select } from "@/components/ui/base/select";
 import { PaginationBar } from "@/pages/admin/components/admin-ui";
 import {
+    BYTES_PER_GB,
+    BYTES_PER_TB,
     DEFAULT_CREATE_VALUES,
     DETAIL_STATUS_LABELS,
     type DetailStatus,
@@ -19,9 +24,11 @@ import {
     MICRO_CREDITS_PER_CREDIT,
     type PendingRedeemBatch,
     type RedeemFormValues,
+    formatRedeemRewardSummary,
     formatTime,
     isMutationResultUncertain,
     renderCodeStatus,
+    renderRedeemKindBadge,
 } from "./redemption-codes-panel";
 
 export function CreateRedeemBatchDrawer({
@@ -29,6 +36,8 @@ export function CreateRedeemBatchDrawer({
     creating,
     pending,
     form,
+    userGroups,
+    topupProducts,
     watchedAmount,
     watchedCount,
     draftTotal,
@@ -41,6 +50,8 @@ export function CreateRedeemBatchDrawer({
     creating: boolean;
     pending: PendingRedeemBatch | null;
     form: ReturnType<typeof Form.useForm<RedeemFormValues>>[0];
+    userGroups: UserGroup[];
+    topupProducts: TopupProduct[];
     watchedAmount?: number | null;
     watchedCount?: number | null;
     draftTotal: number | null;
@@ -49,15 +60,93 @@ export function CreateRedeemBatchDrawer({
     onPendingChange: (values: PendingRedeemBatch | null) => void;
     onConfirm: () => void;
 }) {
+    const watchedKind = normalizeRedeemKind(Form.useWatch("kind", form));
+    const watchedStorageValue = Form.useWatch("storageValue", form);
+    const watchedStorageUnit = (Form.useWatch("storageUnit", form) as "GB" | "TB" | undefined) || "GB";
+    const watchedStorageDurationMode = (Form.useWatch("storageDurationMode", form) as "permanent" | "days" | undefined) || "days";
+    const watchedStorageDurationDays = Form.useWatch("storageDurationDays", form);
+    const watchedMembershipGroup = Form.useWatch("membershipGroup", form) as string | undefined;
+    const watchedMembershipDays = Form.useWatch("membershipDays", form);
+    const watchedMembershipBonusCredits = Form.useWatch("membershipBonusCredits", form);
     const watchedOnePerUser = Form.useWatch("onePerUser", form);
     const watchedAllowedCapability = Form.useWatch("allowedCapability", form) as RedeemAllowedCapability | undefined;
     const watchedExpiresAt = Form.useWatch("expiresAt", form) as string | undefined;
+
+    const applyTemplateProduct = (productId: string) => {
+        const product = topupProducts.find((item) => item.id === productId);
+        if (!product) return;
+        if (product.kind === "storage") {
+            const isTB = product.storageBytes >= BYTES_PER_TB && product.storageBytes % BYTES_PER_TB === 0;
+            const value = isTB ? product.storageBytes / BYTES_PER_TB : Number((product.storageBytes / BYTES_PER_GB).toFixed(2));
+            form.setFieldsValue({
+                kind: "storage",
+                storageValue: value,
+                storageUnit: isTB ? "TB" : "GB",
+                storageDurationMode: product.storageDurationDays > 0 ? "days" : "permanent",
+                storageDurationDays: product.storageDurationDays > 0 ? product.storageDurationDays : 30,
+                note: product.name,
+            });
+            return;
+        }
+        if (product.kind === "membership") {
+            form.setFieldsValue({
+                kind: "membership",
+                membershipGroup: product.membershipGroup || userGroups[0]?.code,
+                membershipDays: product.membershipDays || 30,
+                membershipBonusCredits: product.creditsMicrocredits ? Number((product.creditsMicrocredits / MICRO_CREDITS_PER_CREDIT).toFixed(6)) : 0,
+                note: product.name,
+            });
+            return;
+        }
+        form.setFieldsValue({
+            kind: "credits",
+            amount: Number((product.creditsMicrocredits / MICRO_CREDITS_PER_CREDIT).toFixed(6)),
+            note: product.name,
+        });
+    };
+
+    const singleRewardPreview = (() => {
+        if (watchedKind === "storage") {
+            const val = Number(watchedStorageValue);
+            if (!Number.isFinite(val) || val <= 0) return "--";
+            const bytes = Math.round(val * (watchedStorageUnit === "TB" ? BYTES_PER_TB : BYTES_PER_GB));
+            const duration = watchedStorageDurationMode === "permanent" ? "永久有效" : Number(watchedStorageDurationDays) > 0 ? formatStorageDuration(Number(watchedStorageDurationDays)) : "--";
+            return `+${formatStorageCapacity(bytes)} · ${duration}`;
+        }
+        if (watchedKind === "membership") {
+            const groupLabel = userGroups.find((group) => group.code === watchedMembershipGroup)?.name || watchedMembershipGroup || "未选用户组";
+            const days = Number(watchedMembershipDays);
+            const bonus = Number(watchedMembershipBonusCredits || 0);
+            const bonusText = bonus > 0 ? `（赠 ${formatCredits(Math.round(bonus * MICRO_CREDITS_PER_CREDIT))} 积分）` : "";
+            return days > 0 ? `${groupLabel} · ${days} 天${bonusText}` : "--";
+        }
+        return Number(watchedAmount) > 0 ? `${formatCredits(Math.round(Number(watchedAmount) * MICRO_CREDITS_PER_CREDIT))} 积分` : "--";
+    })();
+
+    const batchTotalPreview = (() => {
+        const count = Number(watchedCount);
+        if (!Number.isInteger(count) || count <= 0) return "--";
+        if (watchedKind === "storage") {
+            const val = Number(watchedStorageValue);
+            if (!Number.isFinite(val) || val <= 0) return "--";
+            const totalBytes = Math.round(val * (watchedStorageUnit === "TB" ? BYTES_PER_TB : BYTES_PER_GB)) * count;
+            return Number.isSafeInteger(totalBytes) ? `共 +${formatStorageCapacity(totalBytes)}` : "--";
+        }
+        if (watchedKind === "membership") {
+            const days = Number(watchedMembershipDays);
+            const bonus = Number(watchedMembershipBonusCredits || 0);
+            const bonusTotal = bonus > 0 ? ` · 赠 ${formatCredits(Math.round(bonus * MICRO_CREDITS_PER_CREDIT) * count)} 积分` : "";
+            return days > 0 ? `${count} 张 × ${days} 天${bonusTotal}` : "--";
+        }
+        return draftTotal !== null ? `${formatCredits(draftTotal)} 积分` : "--";
+    })();
+
     return (
         <>
             <AdminDrawer
                 title="生成兑换码批次"
                 open={open && !pending}
-                size="min(600px, 100vw)"
+                size="min(620px, 100vw)"
                 onClose={onClose}
                 rootClassName="admin-redemption-drawer"
                 destroyOnHidden
@@ -80,50 +169,198 @@ export function CreateRedeemBatchDrawer({
                         <KeyRound className="size-4" />
                     </span>
                     <div>
-                        <strong>批量生成敏感凭证</strong>
-                        <p>确认后会一次性写入完整批次。接口没有自动重试，遇到网络异常时请先回到列表核对。</p>
+                        <strong>批量生成多类型兑换码（积分 / 云端容量 / 会员卡）</strong>
+                        <p>确认后会一次性写入完整批次，可直接导出 TXT 上架到发卡平台。接口没有自动重试，遇到网络异常请先回列表核对。</p>
                     </div>
                 </div>
                 <Form form={form} layout="vertical" requiredMark={false} initialValues={DEFAULT_CREATE_VALUES} onFinish={onPreview}>
                     <section className="admin-redemption-drawer-section">
                         <div className="admin-redemption-drawer-section-heading">
-                            <h3>批次参数</h3>
-                            <p>积分最多保留 6 位小数；单批最多生成 5,000 个兑换码。</p>
+                            <h3>兑换权益与批次参数</h3>
+                            <p>支持直接生成积分、存储扩容和会员卡；也可从已有充值商品一键套用参数。</p>
                         </div>
-                        <div className="admin-redemption-form-grid">
-                            <Form.Item
-                                name="amount"
-                                label="每个兑换码的积分"
-                                rules={[
-                                    { required: true, message: "请填写积分面额" },
-                                    {
-                                        validator: (_, value) => {
-                                            const numberValue = Number(value);
-                                            const microcredits = Math.round(numberValue * MICRO_CREDITS_PER_CREDIT);
-                                            return Number.isFinite(numberValue) && numberValue > 0 && Number.isSafeInteger(microcredits) && microcredits > 0 ? Promise.resolve() : Promise.reject(new Error("请输入可安全处理且大于 0 的积分"));
+
+                        {topupProducts.length > 0 ? (
+                            <Form.Item label="从已有在线商品一键套用（可选）" extra="选择后会自动填好类型、面额/容量/会员参数和备注，您也可以继续手动微调。">
+                                <Select<string>
+                                    allowClear
+                                    placeholder="选择已有商品快速填参…"
+                                    onChange={(value) => {
+                                        if (value) applyTemplateProduct(value);
+                                    }}
+                                    options={topupProducts.map((product) => ({
+                                        value: product.id,
+                                        label: `[${redeemKindLabel(product.kind)}] ${product.name}`,
+                                    }))}
+                                />
+                            </Form.Item>
+                        ) : null}
+
+                        <Form.Item name="kind" label="兑换码类型">
+                            <Segmented<RedeemKind>
+                                block
+                                options={[
+                                    { label: "积分卡", value: "credits" },
+                                    { label: "云端容量卡", value: "storage" },
+                                    { label: "会员卡", value: "membership" },
+                                ]}
+                            />
+                        </Form.Item>
+
+                        {watchedKind === "credits" ? (
+                            <div className="admin-redemption-form-grid">
+                                <Form.Item
+                                    name="amount"
+                                    label="每个兑换码的积分"
+                                    rules={[
+                                        { required: true, message: "请填写积分面额" },
+                                        {
+                                            validator: (_, value) => {
+                                                const numberValue = Number(value);
+                                                const microcredits = Math.round(numberValue * MICRO_CREDITS_PER_CREDIT);
+                                                return Number.isFinite(numberValue) && numberValue > 0 && Number.isSafeInteger(microcredits) && microcredits > 0 ? Promise.resolve() : Promise.reject(new Error("请输入大于 0 的积分"));
+                                            },
                                         },
-                                    },
-                                ]}
-                            >
-                                <InputNumber className="w-full" min={0.000001} precision={6} placeholder="例如 10" />
-                            </Form.Item>
-                            <Form.Item
-                                name="count"
-                                label="生成数量"
-                                rules={[
-                                    { required: true, message: "请填写生成数量" },
-                                    {
-                                        validator: (_, value) => (Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 5000 ? Promise.resolve() : Promise.reject(new Error("请输入 1–5000 的整数"))),
-                                    },
-                                ]}
-                            >
-                                <InputNumber className="w-full" min={1} max={5000} precision={0} placeholder="例如 100" />
-                            </Form.Item>
-                        </div>
+                                    ]}
+                                >
+                                    <InputNumber className="w-full" min={0.000001} precision={6} placeholder="例如 100" />
+                                </Form.Item>
+                                <Form.Item
+                                    name="count"
+                                    label="生成数量"
+                                    rules={[
+                                        { required: true, message: "请填写生成数量" },
+                                        { validator: (_, value) => (Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 5000 ? Promise.resolve() : Promise.reject(new Error("请输入 1–5000 的整数"))) },
+                                    ]}
+                                >
+                                    <InputNumber className="w-full" min={1} max={5000} precision={0} placeholder="例如 100" />
+                                </Form.Item>
+                            </div>
+                        ) : null}
+
+                        {watchedKind === "storage" ? (
+                            <>
+                                <div className="admin-redemption-form-grid">
+                                    <Form.Item
+                                        name="storageValue"
+                                        label="单码扩容大小"
+                                        rules={[{ required: true, message: "请填写扩容大小" }, { validator: (_, value) => (Number(value) > 0 ? Promise.resolve() : Promise.reject(new Error("容量必须大于 0"))) }]}
+                                    >
+                                        <InputNumber className="w-full" min={1} max={102400} precision={2} placeholder="例如 100" />
+                                    </Form.Item>
+                                    <Form.Item name="storageUnit" label="容量单位">
+                                        <Segmented
+                                            block
+                                            options={[
+                                                { label: "GB", value: "GB" },
+                                                { label: "TB", value: "TB" },
+                                            ]}
+                                        />
+                                    </Form.Item>
+                                </div>
+                                <div className="admin-redemption-form-grid">
+                                    <Form.Item name="storageDurationMode" label="扩容有效期方式">
+                                        <Segmented
+                                            block
+                                            options={[
+                                                { label: "指定天数", value: "days" },
+                                                { label: "永久有效", value: "permanent" },
+                                            ]}
+                                        />
+                                    </Form.Item>
+                                    <Form.Item
+                                        name="count"
+                                        label="生成数量"
+                                        rules={[
+                                            { required: true, message: "请填写生成数量" },
+                                            { validator: (_, value) => (Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 5000 ? Promise.resolve() : Promise.reject(new Error("请输入 1–5000 的整数"))) },
+                                        ]}
+                                    >
+                                        <InputNumber className="w-full" min={1} max={5000} precision={0} placeholder="例如 50" />
+                                    </Form.Item>
+                                </div>
+                                {watchedStorageDurationMode === "days" ? (
+                                    <Form.Item
+                                        name="storageDurationDays"
+                                        label="扩容有效天数"
+                                        extra={
+                                            <Space size={6} className="mt-1">
+                                                {[
+                                                    { label: "月卡 30 天", days: 30 },
+                                                    { label: "季卡 90 天", days: 90 },
+                                                    { label: "半年 180 天", days: 180 },
+                                                    { label: "年卡 365 天", days: 365 },
+                                                ].map((preset) => (
+                                                    <Button key={preset.days} size="small" onClick={() => form.setFieldValue("storageDurationDays", preset.days)}>
+                                                        {preset.label}
+                                                    </Button>
+                                                ))}
+                                            </Space>
+                                        }
+                                        rules={[
+                                            { required: true, message: "请填写有效天数" },
+                                            { validator: (_, value) => (Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 3650 ? Promise.resolve() : Promise.reject(new Error("请输入 1–3650 的整数"))) },
+                                        ]}
+                                    >
+                                        <InputNumber className="w-full" min={1} max={3650} precision={0} suffix="天" />
+                                    </Form.Item>
+                                ) : null}
+                            </>
+                        ) : null}
+
+                        {watchedKind === "membership" ? (
+                            <>
+                                <div className="admin-redemption-form-grid">
+                                    <Form.Item name="membershipGroup" label="开通用户组（会员等级）" rules={[{ required: true, message: "请选择绑定的用户组" }]}>
+                                        <Select<string> placeholder="选择会员对应的用户组" options={userGroups.map((group) => ({ value: group.code, label: `${group.name} (${group.code})` }))} />
+                                    </Form.Item>
+                                    <Form.Item
+                                        name="count"
+                                        label="生成数量"
+                                        rules={[
+                                            { required: true, message: "请填写生成数量" },
+                                            { validator: (_, value) => (Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 5000 ? Promise.resolve() : Promise.reject(new Error("请输入 1–5000 的整数"))) },
+                                        ]}
+                                    >
+                                        <InputNumber className="w-full" min={1} max={5000} precision={0} placeholder="例如 50" />
+                                    </Form.Item>
+                                </div>
+                                <div className="admin-redemption-form-grid">
+                                    <Form.Item
+                                        name="membershipDays"
+                                        label="会员有效天数"
+                                        extra={
+                                            <Space size={4} wrap className="mt-1">
+                                                {[
+                                                    { label: "周卡 7天", days: 7 },
+                                                    { label: "月卡 30天", days: 30 },
+                                                    { label: "季卡 90天", days: 90 },
+                                                    { label: "年卡 365天", days: 365 },
+                                                ].map((preset) => (
+                                                    <Button key={preset.days} size="small" onClick={() => form.setFieldValue("membershipDays", preset.days)}>
+                                                        {preset.label}
+                                                    </Button>
+                                                ))}
+                                            </Space>
+                                        }
+                                        rules={[
+                                            { required: true, message: "请填写会员有效天数" },
+                                            { validator: (_, value) => (Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 3650 ? Promise.resolve() : Promise.reject(new Error("请输入 1–3650 的整数"))) },
+                                        ]}
+                                    >
+                                        <InputNumber className="w-full" min={1} max={3650} precision={0} suffix="天" />
+                                    </Form.Item>
+                                    <Form.Item name="membershipBonusCredits" label="额外赠送积分（可选）" extra="填 0 表示只开会员不赠积分；多张会员卡兑换自动按时间顺延叠加。">
+                                        <InputNumber className="w-full" min={0} precision={6} placeholder="例如 100（可为 0）" />
+                                    </Form.Item>
+                                </div>
+                            </>
+                        ) : null}
+
                         <Form.Item
                             name="expiresAt"
-                            label="过期时间"
-                            extra="留空表示永久有效；最终以服务器时间为准。"
+                            label="卡密兑换截止时间"
+                            extra="留空表示卡密永不过期；用户在此时间前完成核销即可。"
                             rules={[
                                 {
                                     validator: (_, value) => {
@@ -136,16 +373,20 @@ export function CreateRedeemBatchDrawer({
                         >
                             <Input type="datetime-local" aria-label="批次过期时间" />
                         </Form.Item>
-                        <Form.Item name="allowedCapability" label="可用能力范围" extra="可选。限制本次卡密积分仅能用于图片或视频（充值渠道通用积分无限制，Agent 对话也不受限制）。">
-                            <Segmented
-                                block
-                                options={[
-                                    { label: "无限制", value: "" },
-                                    { label: "仅限图片", value: "image" },
-                                    { label: "仅限视频", value: "video" },
-                                ]}
-                            />
-                        </Form.Item>
+
+                        {watchedKind === "credits" ? (
+                            <Form.Item name="allowedCapability" label="可用能力范围" extra="可选。限制本次卡密积分仅能用于图片或视频（通用积分无限制）。">
+                                <Segmented
+                                    block
+                                    options={[
+                                        { label: "无限制", value: "" },
+                                        { label: "仅限图片", value: "image" },
+                                        { label: "仅限视频", value: "video" },
+                                    ]}
+                                />
+                            </Form.Item>
+                        ) : null}
+
                         <div className="mb-5 flex items-center justify-between gap-4 rounded-lg border border-[var(--admin-card-border)] px-3.5 py-2.5">
                             <div className="min-w-0">
                                 <div className="text-[13px] font-medium text-[var(--admin-text-primary)]">限制单账号兑换次数</div>
@@ -155,32 +396,34 @@ export function CreateRedeemBatchDrawer({
                                 <Switch aria-label="限制单账号兑换次数" />
                             </Form.Item>
                         </div>
-                        <Form.Item name="note" label="批次备注" extra="用于列表检索和后续追溯，不会展示给兑换用户。">
-                            <Input.TextArea rows={3} maxLength={500} showCount placeholder="例如：2026 年秋季活动发放" />
+
+                        <Form.Item name="note" label="批次备注" extra="用于后台列表区分和发卡商品名称显示（容量卡/会员卡兑换后会作为权益名称展示）。">
+                            <Input.TextArea rows={2} maxLength={500} showCount placeholder="例如：月卡-SVIP 100GB 云端存储 / VIP 月卡（赠 100 积分）" />
                         </Form.Item>
+
                         <dl className="admin-redemption-live-summary" aria-label="待生成批次摘要">
                             <div>
-                                <dt>单码积分</dt>
-                                <dd>{Number(watchedAmount) > 0 ? formatCredits(Math.round(Number(watchedAmount) * MICRO_CREDITS_PER_CREDIT)) : "--"}</dd>
+                                <dt>兑换类型</dt>
+                                <dd>{redeemKindLabel(watchedKind)}</dd>
+                            </div>
+                            <div>
+                                <dt>单码权益</dt>
+                                <dd>{singleRewardPreview}</dd>
+                            </div>
+                            <div className="is-emphasis">
+                                <dt>批次总量</dt>
+                                <dd>{batchTotalPreview}</dd>
                             </div>
                             <div>
                                 <dt>生成数量</dt>
                                 <dd>{Number.isInteger(Number(watchedCount)) && Number(watchedCount) > 0 ? `${Number(watchedCount)} 个` : "--"}</dd>
-                            </div>
-                            <div className="is-emphasis">
-                                <dt>批次总面值</dt>
-                                <dd>{draftTotal !== null ? formatCredits(draftTotal) : "--"}</dd>
-                            </div>
-                            <div>
-                                <dt>可用范围</dt>
-                                <dd>{redeemCapabilityLabel(watchedAllowedCapability)}</dd>
                             </div>
                             <div>
                                 <dt>账号限兑</dt>
                                 <dd>{watchedOnePerUser ? "单账号限兑 1 次" : "不限次数"}</dd>
                             </div>
                             <div>
-                                <dt>有效期</dt>
+                                <dt>卡密有效期</dt>
                                 <dd>{watchedExpiresAt ? watchedExpiresAt.replace("T", " ") : "永久有效"}</dd>
                             </div>
                         </dl>
@@ -205,28 +448,30 @@ export function CreateRedeemBatchDrawer({
             >
                 {pending ? (
                     <div className="admin-operation-confirmation">
-                        <p className="admin-operation-confirmation-copy">请核对本批次的总发放额度和有效期。确认后会立即生成，不能撤销整批记录。</p>
+                        <p className="admin-operation-confirmation-copy">请核对本批次的兑换类型、单码权益和数量。确认后会立即生成，不能撤销整批记录。</p>
                         <dl className="admin-operation-confirmation-grid">
                             <div>
-                                <dt>单码积分</dt>
-                                <dd>{formatCredits(pending.amountMicrocredits)}</dd>
+                                <dt>兑换类型</dt>
+                                <dd>{redeemKindLabel(pending.kind)}</dd>
+                            </div>
+                            <div>
+                                <dt>单码权益</dt>
+                                <dd className="is-positive">{formatRedeemRewardSummary(pending, pending.membershipGroupName ? new Map([[pending.membershipGroup, pending.membershipGroupName]]) : undefined)}</dd>
                             </div>
                             <div>
                                 <dt>生成数量</dt>
                                 <dd>{pending.count} 个</dd>
                             </div>
                             <div>
-                                <dt>批次总面值</dt>
-                                <dd className="is-positive">{formatCredits(pending.totalMicrocredits)}</dd>
-                            </div>
-                            <div>
-                                <dt>过期时间</dt>
+                                <dt>卡密截止时间</dt>
                                 <dd>{pending.expiresAt ? formatTime(pending.expiresAt) : "永久有效"}</dd>
                             </div>
-                            <div>
-                                <dt>可用范围</dt>
-                                <dd>{redeemCapabilityLabel(pending.allowedCapability)}</dd>
-                            </div>
+                            {pending.kind === "credits" ? (
+                                <div>
+                                    <dt>可用范围</dt>
+                                    <dd>{redeemCapabilityLabel(pending.allowedCapability)}</dd>
+                                </div>
+                            ) : null}
                             <div>
                                 <dt>账号限兑</dt>
                                 <dd>{pending.onePerUser ? "单账号限兑 1 次" : "不限次数"}</dd>
@@ -289,7 +534,7 @@ export function GeneratedCodesModal({ codes, batchId, onClose }: { codes: string
             width={760}
         >
             <div className="admin-redemption-sensitive-notice" role="status">
-                兑换码已加密保存，可在批次明细中再次查看；它们仍属于敏感信息，不会写入浏览器存储，建议立即下载一份用于发放。
+                兑换码已加密保存，可在批次明细中再次查看；它们仍属于敏感信息，不会写入浏览器存储，建议立即下载一份用于上架发卡平台。
             </div>
             {codes.length > GENERATED_PREVIEW_LIMIT ? (
                 <p className="admin-generated-codes-preview-note">
@@ -301,7 +546,7 @@ export function GeneratedCodesModal({ codes, batchId, onClose }: { codes: string
     );
 }
 
-export function RedeemBatchCodesDrawer({ batch, onClose, onBatchChanged }: { batch: RedeemBatch | null; onClose: () => void; onBatchChanged: () => void | Promise<unknown> }) {
+export function RedeemBatchCodesDrawer({ batch, groupNameByCode, onClose, onBatchChanged }: { batch: RedeemBatch | null; groupNameByCode?: Map<string, string>; onClose: () => void; onBatchChanged: () => void | Promise<unknown> }) {
     const { message } = App.useApp();
     const [batchSummary, setBatchSummary] = useState<RedeemBatch | null>(batch);
     const [codes, setCodes] = useState<AdminRedeemCode[]>([]);
@@ -428,7 +673,7 @@ export function RedeemBatchCodesDrawer({ batch, onClose, onBatchChanged }: { bat
                 item.status === "unused" ? (
                     <Popconfirm
                         title={`禁用尾号 ${item.codeSuffix} 的兑换码？`}
-                        description={`该兑换码面值 ${formatCredits(item.amountMicrocredits)} 积分，禁用后无法恢复。`}
+                        description={`该兑换码权益：${formatRedeemRewardSummary(item, groupNameByCode)}，禁用后无法恢复。`}
                         okText="确认禁用"
                         cancelText="取消"
                         okButtonProps={{ danger: true }}
@@ -473,12 +718,13 @@ export function RedeemBatchCodesDrawer({ batch, onClose, onBatchChanged }: { bat
                             title="批次概要"
                             entries={[
                                 ["批次编号", batchSummary.id],
+                                ["兑换类型", renderRedeemKindBadge(batchSummary.kind)],
+                                ["单码权益", formatRedeemRewardSummary(batchSummary, groupNameByCode)],
                                 ["批次备注", batchSummary.note || "未备注"],
                                 ["创建时间", formatTime(batchSummary.createdAt)],
                                 ["过期时间", batchSummary.expiresAt ? formatTime(batchSummary.expiresAt) : <AdminFieldTag>永久有效</AdminFieldTag>],
-                                ["单码积分", formatCredits(batchSummary.amountMicrocredits)],
                                 ["兑换码总数", batchSummary.count],
-                                ["可用能力", redeemCapabilityLabel(batchSummary.allowedCapability)],
+                                ...(normalizeRedeemKind(batchSummary.kind) === "credits" ? ([["可用能力", redeemCapabilityLabel(batchSummary.allowedCapability)]] as Array<[string, ReactNode]>) : []),
                                 ["兑换限制", batchSummary.onePerUser ? "单账号限兑 1 次" : "不限账号兑换次数"],
                             ]}
                         />

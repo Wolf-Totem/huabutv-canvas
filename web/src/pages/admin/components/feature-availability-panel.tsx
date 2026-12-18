@@ -17,6 +17,7 @@ type FeatureKey =
     | "shortDramaEnabled"
     | "taskCenterEnabled"
     | "creditsEnabled"
+    | "onlinePaymentEnabled"
     | "teamsEnabled"
     | "customChannelsEnabled"
     | "inspirationSourcesVisible"
@@ -56,6 +57,7 @@ const editableFeatureKeys: FeatureKey[] = [
     "shortDramaEnabled",
     "taskCenterEnabled",
     "creditsEnabled",
+    "onlinePaymentEnabled",
     "teamsEnabled",
     "customChannelsEnabled",
     "inspirationSourcesVisible",
@@ -175,6 +177,14 @@ const featureGroups: FeatureGroup[] = [
                 location: "账户菜单 · 积分",
                 description: "关闭后新任务不再扣积分，已有余额和流水保留。",
                 icon: <Coins className="size-4" aria-hidden="true" />,
+            },
+            {
+                key: "onlinePaymentEnabled",
+                title: "在线支付与订单",
+                location: "钱包中心 · 充值 / 我的订单",
+                description: "关闭后前台隐藏在线充值和「我的订单」页签，仅保留兑换码购买与兑换入口；支持随时重新开启。",
+                icon: <Wallet className="size-4" aria-hidden="true" />,
+                link: { to: "/admin/payments", label: "支付与商品配置" },
             },
         ],
     },
@@ -616,6 +626,7 @@ function toEditablePayload(features: FeatureAvailability) {
         shortDramaEnabled: features.shortDramaEnabled,
         taskCenterEnabled: features.taskCenterEnabled,
         creditsEnabled: features.creditsEnabled,
+        onlinePaymentEnabled: features.onlinePaymentEnabled,
         teamsEnabled: features.teamsEnabled,
         customChannelsEnabled: features.customChannelsEnabled,
         inspirationSourcesVisible: features.inspirationSourcesVisible,
@@ -642,6 +653,7 @@ function parseFeatureAvailability(value: unknown): FeatureAvailability {
     if (!value || typeof value !== "object") throw new Error("功能开放配置响应格式无效");
     const record = value as Record<string, unknown>;
     for (const key of editableFeatureKeys) {
+        if (key === "onlinePaymentEnabled") continue;
         if (typeof record[key] !== "boolean") throw new Error("功能开放配置响应缺少有效开关状态");
     }
     return {
@@ -649,6 +661,7 @@ function parseFeatureAvailability(value: unknown): FeatureAvailability {
         shortDramaEnabled: record.shortDramaEnabled as boolean,
         taskCenterEnabled: record.taskCenterEnabled as boolean,
         creditsEnabled: record.creditsEnabled as boolean,
+        onlinePaymentEnabled: typeof record.onlinePaymentEnabled === "boolean" ? record.onlinePaymentEnabled : true,
         teamsEnabled: record.teamsEnabled as boolean,
         customChannelsEnabled: record.customChannelsEnabled as boolean,
         inspirationSourcesVisible: record.inspirationSourcesVisible as boolean,

@@ -3,6 +3,37 @@ import type { ModelTag } from "@/lib/model-tags";
 import type { AuthLoginMode } from "@/services/api/auth";
 
 export type RedeemAllowedCapability = "" | "image" | "video";
+export type RedeemKind = "credits" | "storage" | "membership";
+
+export function normalizeRedeemKind(kind?: string): RedeemKind {
+    if (kind === "storage" || kind === "membership") return kind;
+    return "credits";
+}
+
+export function redeemKindLabel(kind?: string): string {
+    switch (normalizeRedeemKind(kind)) {
+        case "storage":
+            return "云端容量";
+        case "membership":
+            return "会员卡";
+        default:
+            return "积分";
+    }
+}
+
+export type RedeemRewardSummary = {
+    kind: RedeemKind;
+    amountMicrocredits?: number;
+    allowedCapability?: RedeemAllowedCapability;
+    storageBytes?: number;
+    storageDurationDays?: number;
+    membershipGroup?: string;
+    membershipGroupName?: string;
+    membershipDays?: number;
+    membershipStartsAt?: string;
+    membershipEndsAt?: string;
+    note?: string;
+};
 
 export type CreditAccount = {
     userId: string;
@@ -283,7 +314,12 @@ export function redeemCapabilityLabel(capability?: RedeemAllowedCapability | str
 
 export type RedeemBatch = {
     id: string;
+    kind?: RedeemKind;
     amountMicrocredits: number;
+    storageBytes?: number;
+    storageDurationDays?: number;
+    membershipGroup?: string;
+    membershipDays?: number;
     count: number;
     note?: string;
     onePerUser?: boolean;
@@ -299,6 +335,7 @@ export type RedeemBatch = {
 
 export type AdminRedeemCode = {
     id: string;
+    kind?: RedeemKind;
     code?: string;
     codeSuffix: string;
     status: "unused" | "redeemed" | "disabled" | "expired";
@@ -309,6 +346,12 @@ export type AdminRedeemCode = {
     redeemedIp?: string;
     expiresAt?: string;
     amountMicrocredits: number;
+    storageBytes?: number;
+    storageDurationDays?: number;
+    membershipGroup?: string;
+    membershipDays?: number;
+    membershipStartsAt?: string;
+    membershipEndsAt?: string;
 };
 
 export type AdminRedeemCodePage = {
@@ -369,7 +412,7 @@ export function getWallet(page = 1, pageSize = 30, type: WalletHistoryType = "al
 }
 
 export function redeemCredits(code: string) {
-    return http.post<{ account: CreditAccount }>("/wallet/redeem", { code });
+    return http.post<{ account: CreditAccount; reward?: RedeemRewardSummary }>("/wallet/redeem", { code });
 }
 
 export function checkinCredits() {
@@ -618,7 +661,21 @@ export function listAdminRedeemBatches(params: AdminFinanceListParams = {}) {
     return http.get<{ batches: RedeemBatch[]; total: number; page: number; pageSize: number }>("/admin/redeem-batches", { params });
 }
 
-export function createAdminRedeemBatch(input: { amountMicrocredits: number; count: number; note?: string; onePerUser?: boolean; allowedCapability?: RedeemAllowedCapability; expiresAt?: string }) {
+export type CreateAdminRedeemBatchInput = {
+    kind?: RedeemKind;
+    amountMicrocredits?: number;
+    storageBytes?: number;
+    storageDurationDays?: number;
+    membershipGroup?: string;
+    membershipDays?: number;
+    count: number;
+    note?: string;
+    onePerUser?: boolean;
+    allowedCapability?: RedeemAllowedCapability;
+    expiresAt?: string;
+};
+
+export function createAdminRedeemBatch(input: CreateAdminRedeemBatchInput) {
     return http.post<{ batch: RedeemBatch; codes: string[] }>("/admin/redeem-batches", input, { timeout: 30_000 });
 }
 

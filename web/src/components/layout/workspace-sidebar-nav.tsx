@@ -75,12 +75,12 @@ function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boo
                 ...(features.videoWorkbenchEnabled ? [{ id: "toolbox-video", title: t("nav.sidebar.toolboxVideo"), collapsedTitle: "视频", icon: Video, to: "/toolbox/video" }] : []),
                 { ...toolItem("canvas", "/canvas", t), title: t("nav.sidebar.canvas"), collapsedTitle: "画布", badge: "Hot", badgeTone: "hot" as const },
                 { ...toolItem("assets", "/assets", t), title: t("nav.sidebar.assets"), collapsedTitle: "资产" },
+                ...(features.shortDramaEnabled ? [{ ...toolItem("projects", "/projects", t), title: t("nav.sidebar.projects"), collapsedTitle: "短剧", badge: "New", badgeTone: "new" as const }] : []),
             ],
         },
         {
             heading: t("nav.sidebar.headingTools"),
             items: [
-                ...(features.shortDramaEnabled ? [{ ...toolItem("projects", "/projects", t), title: t("nav.sidebar.projects"), collapsedTitle: "短剧", badge: "New", badgeTone: "new" as const }] : []),
                 ...(features.ecommerceEnabled ? [{ id: "ecommerce", title: t("nav.sidebar.ecommerce"), collapsedTitle: "电商", icon: Store, to: "/ecommerce" }] : []),
                 ...(canUseSkills ? [{ ...toolItem("skills", "/skills", t), title: t("nav.sidebar.skills"), collapsedTitle: "技能" }] : []),
                 ...(isAdmin && features.pluginCenterEnabled ? [{ ...toolItem("plugins", "/plugins", t), title: t("nav.sidebar.plugins"), collapsedTitle: "插件" }] : []),

@@ -4,7 +4,7 @@ import type { AccountFileStorageUsage } from "@/services/api/resources";
 export type UserStorageGrant = {
     id: string;
     userId: string;
-    source: "payment" | "admin" | string;
+    source: "payment" | "admin" | "redeem" | string;
     paymentOrderId?: string;
     productId?: string;
     productName?: string;

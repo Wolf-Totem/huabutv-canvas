@@ -5,7 +5,9 @@ export const WORKSPACE_WALLET_OPEN_EVENT = "wallet:open";
 export type WorkspaceWalletOpenDetail = {
     paymentOrderId?: string;
     paymentInvalid?: boolean;
-    /** 打开后所在的标签，默认“充值”。 */
+    /** 若链接携带 ?redeem=32位码，打开弹窗后自动填入并触发兑换。 */
+    redeemCode?: string;
+    /** 打开后所在的标签，默认“充值”（在线支付关闭时默认“兑换”）。 */
     tab?: "topup" | "redeem" | "income" | "history" | "orders";
     /** 充值页的商品分类，默认“全部”。 */
     category?: "all" | "credits" | "storage";

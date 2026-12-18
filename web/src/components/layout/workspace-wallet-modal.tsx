@@ -1,129 +1,52 @@
-import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { App, Button, Input, Skeleton } from "antd";
-import { ChevronLeft, ChevronRight, CircleAlert, Coins, CreditCard, HardDrive, History, RefreshCw, TicketCheck, WalletCards } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { App, Button, Input, Skeleton, type InputRef } from "antd";
+import { CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, ClipboardPaste, Coins, CreditCard, Crown, ExternalLink, HardDrive, History, Maximize2, Minimize2, RefreshCw, Sparkles, TicketCheck, WalletCards } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
+import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import { UserAvatar } from "@/components/layout/user-avatar";
 import { WalletTopupPanel, type TopupCategory } from "@/components/layout/workspace-wallet-topup";
 import { WalletHistoryRow } from "@/components/layout/workspace-wallet-history-row";
+import { fetchWalletTopupConfig, walletTopupConfigQueryKey } from "@/components/layout/workspace-wallet-host";
 import { usePaymentOrderFlow } from "@/components/payment/use-payment-order-flow";
-import { membershipQueryKey, refreshMembershipAccess, useMembershipBoundary } from "@/components/payment/membership";
+import { membershipQueryKey, refreshMembershipAccess } from "@/components/payment/membership";
 import { getMembership } from "@/services/api/membership";
 import { PaymentOrdersPanel, paymentOrdersQueryKey } from "@/components/payment/payment-orders-panel";
 import { AppModal } from "@/components/ui/product/app-modal";
 import { formatCredits } from "@/constant/credits";
 import { useAccountFileStorageUsage } from "@/hooks/use-account-file-storage-usage";
 import { accountFileStorageUsageQueryKey, accountStorageMeter } from "@/lib/account-storage-usage";
-import { estimatePaymentCharge, paymentOptionsFromProviders, type PaymentOption } from "@/lib/payment-options";
-import { getPaymentSettings, listPaymentProviders, listTopupProducts, type PaymentOrder, type TopupProduct, type TopupProductKind } from "@/services/api/payments";
+import { estimatePaymentCharge, type PaymentOption } from "@/lib/payment-options";
+import { extractRedeemCode, formatRedeemSuccessMessage } from "@/lib/redeem-code";
+import { type PaymentOrder, type TopupProduct, type TopupProductKind } from "@/services/api/payments";
 import { listMyStorageGrants } from "@/services/api/storage-grants";
 import { getWallet, redeemCredits, type WalletHistoryType, type WalletSummary } from "@/services/api/wallet";
-import { openWorkspaceWallet, WORKSPACE_WALLET_OPEN_EVENT, type WorkspaceWalletOpenDetail } from "@/lib/workspace-wallet";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { useUserStore } from "@/stores/use-user-store";
 
 type WalletModalTab = "topup" | "redeem" | "income" | "history" | "orders";
 
 const storageGrantsQueryKey = ["account-storage-grants"] as const;
-const walletTopupConfigQueryKey = ["wallet-topup-config"] as const;
-
-async function fetchWalletTopupConfig() {
-    const [productResult, providerResult, settingsResult] = await Promise.all([listTopupProducts(), listPaymentProviders(), getPaymentSettings()]);
-    const enabledProducts = productResult.products.filter((item) => item.enabled);
-    const usableProviders = providerResult.providers.filter((item) => item.enabled && item.pluginEnabled && item.configured);
-    const options = paymentOptionsFromProviders(usableProviders);
-    return {
-        products: enabledProducts,
-        paymentOptions: options,
-        usdCnyRate: settingsResult.settings.usdCnyRate || "",
-    };
-}
-
-/** 登录后空闲或鼠标悬停「充值」按钮时预热套餐与支付渠道，点击打开钱包实现 0ms 秒开。 */
-export function prefetchWalletTopupConfig(queryClient: QueryClient) {
-    void queryClient.prefetchQuery({
-        queryKey: walletTopupConfigQueryKey,
-        queryFn: fetchWalletTopupConfig,
-        staleTime: 60_000,
-    });
-}
-
-export function WorkspaceWalletHost() {
-    useMembershipBoundary();
-    const queryClient = useQueryClient();
-    const creditsEnabled = useUserStore((state) => state.features.creditsEnabled);
-    const loggedIn = useUserStore((state) => Boolean(state.user));
-    const userId = useUserStore((state) => state.user?.id);
-    const { pathname, search } = useLocation();
-    const navigate = useNavigate();
-    const [open, setOpen] = useState(false);
-    const [openDetail, setOpenDetail] = useState<WorkspaceWalletOpenDetail>({});
-
-    useEffect(() => {
-        if (!loggedIn || !userId) return;
-        const timer = window.setTimeout(() => {
-            prefetchWalletTopupConfig(queryClient);
-        }, 1200);
-        return () => window.clearTimeout(timer);
-    }, [loggedIn, userId, queryClient]);
-
-    // 积分关闭时仍要能打开充值页购买存储空间，只是隐藏积分余额、兑换和积分记录。
-    const applyOpen = (detail: WorkspaceWalletOpenDetail = {}) => {
-        setOpenDetail(detail);
-        setOpen(true);
-    };
-
-    useEffect(() => {
-        const handleOpen = (raw: Event) => {
-            applyOpen((raw as CustomEvent<WorkspaceWalletOpenDetail>).detail || {});
-        };
-        window.addEventListener(WORKSPACE_WALLET_OPEN_EVENT, handleOpen);
-        return () => window.removeEventListener(WORKSPACE_WALLET_OPEN_EVENT, handleOpen);
-    }, []);
-
-    useEffect(() => {
-        if (pathname !== "/wallet") return;
-        const params = new URLSearchParams(search);
-        openWorkspaceWallet({
-            paymentOrderId: params.get("paymentOrder") || undefined,
-            paymentInvalid: params.get("payment") === "invalid",
-        });
-        navigate("/", { replace: true });
-    }, [navigate, pathname, search]);
-
-    if (!loggedIn) return null;
-    return (
-        <WorkspaceWalletModal
-            open={open}
-            creditsEnabled={creditsEnabled}
-            initialTab={openDetail.tab}
-            initialCategory={openDetail.category}
-            pendingPaymentOrderId={openDetail.paymentOrderId}
-            paymentInvalid={openDetail.paymentInvalid}
-            onClose={() => {
-                setOpen(false);
-                setOpenDetail({});
-            }}
-        />
-    );
-}
 
 export function WorkspaceWalletModal({
     open,
     onClose,
     creditsEnabled = true,
+    onlinePaymentEnabled = true,
     initialTab,
     initialCategory,
+    initialRedeemCode,
     pendingPaymentOrderId,
     paymentInvalid,
 }: {
     open: boolean;
     onClose: () => void;
     creditsEnabled?: boolean;
+    onlinePaymentEnabled?: boolean;
     initialTab?: WalletModalTab;
     initialCategory?: TopupCategory;
+    initialRedeemCode?: string;
     pendingPaymentOrderId?: string;
     paymentInvalid?: boolean;
 }) {
@@ -132,7 +55,8 @@ export function WorkspaceWalletModal({
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const redeemPurchaseUrl = useAppearanceStore((state) => state.appearance.redeemPurchaseUrl);
-    const [tab, setTab] = useState<WalletModalTab>("topup");
+    const defaultTab: WalletModalTab = onlinePaymentEnabled ? "topup" : "redeem";
+    const [tab, setTab] = useState<WalletModalTab>(defaultTab);
     const [focusKind, setFocusKind] = useState<TopupProductKind | undefined>();
     const [focusToken, setFocusToken] = useState(0);
     const [walletResult, setWalletResult] = useState<{ type: WalletHistoryType; data: WalletSummary } | null>(null);
@@ -143,12 +67,17 @@ export function WorkspaceWalletModal({
     const [selectedOptionKey, setSelectedOptionKey] = useState("");
     const [code, setCode] = useState("");
     const [redeeming, setRedeeming] = useState(false);
+    const [lastRedeemNotice, setLastRedeemNotice] = useState("");
+    const [shopCropped, setShopCropped] = useState(true);
+    const [shopFrameKey, setShopFrameKey] = useState(0);
+    const redeemInputRef = useRef<InputRef>(null);
+    const redeemingRef = useRef(false);
     const requestSequence = useRef(0);
     const storageQuery = useAccountFileStorageUsage(open);
     const topupConfigQuery = useQuery({
         queryKey: walletTopupConfigQueryKey,
         queryFn: fetchWalletTopupConfig,
-        enabled: open,
+        enabled: open && onlinePaymentEnabled,
         staleTime: 60_000,
         gcTime: 10 * 60_000,
     });
@@ -156,34 +85,51 @@ export function WorkspaceWalletModal({
     const paymentOptions = topupConfigQuery.data?.paymentOptions || [];
     const usdCnyRate = topupConfigQuery.data?.usdCnyRate || "";
     const paymentsLoading = topupConfigQuery.isLoading && !topupConfigQuery.data;
-    const membershipEnd = useUserStore((state) => state.userGroup?.membershipEndsAt);
+    const userGroup = useUserStore((state) => state.userGroup);
+    const membershipEnd = userGroup?.membershipEndsAt;
     const currentUser = useUserStore((state) => state.user);
     const userId = currentUser?.id;
-    const membership = useQuery({ queryKey: [...membershipQueryKey, userId], queryFn: getMembership, enabled: open && (Boolean(membershipEnd) || products.some((p) => p.kind === "membership")) });
+    const membership = useQuery({
+        queryKey: [...membershipQueryKey, userId],
+        queryFn: getMembership,
+        enabled: open && (Boolean(membershipEnd) || !onlinePaymentEnabled || products.some((p) => p.kind === "membership")),
+    });
     const grantsQuery = useQuery({ queryKey: storageGrantsQueryKey, queryFn: listMyStorageGrants, enabled: open, staleTime: 60_000 });
     const storageMeter = accountStorageMeter(storageQuery.data);
 
     const selectedProduct = useMemo(() => products.find((item) => item.id === selectedProductId), [products, selectedProductId]);
     const selectedOption = useMemo(() => paymentOptions.find((item) => item.key === selectedOptionKey), [paymentOptions, selectedOptionKey]);
-    const activeTab: WalletModalTab = creditsEnabled || tab === "orders" ? tab : "topup";
+
+    const activeTab: WalletModalTab = useMemo(() => {
+        if (!onlinePaymentEnabled) {
+            if (tab === "income" || tab === "history") return creditsEnabled ? tab : "redeem";
+            return "redeem";
+        }
+        if (creditsEnabled || tab === "orders" || tab === "redeem") return tab;
+        return "topup";
+    }, [onlinePaymentEnabled, creditsEnabled, tab]);
+
     const historyType = activeTab === "income" ? "income" : "expenses";
     const wallet = walletResult?.data;
     const historyWallet = walletResult?.type === historyType ? wallet : undefined;
 
-    const reloadWallet = async (targetPage = page, targetType: WalletHistoryType = historyType) => {
-        if (!creditsEnabled) return;
-        const sequence = ++requestSequence.current;
-        setWalletLoading(true);
-        setWalletError("");
-        try {
-            const result = await getWallet(targetPage, 20, targetType);
-            if (sequence === requestSequence.current) setWalletResult({ type: targetType, data: result });
-        } catch (error) {
-            if (sequence === requestSequence.current) setWalletError(error instanceof Error ? error.message : t("account.wallet.loadFailed"));
-        } finally {
-            if (sequence === requestSequence.current) setWalletLoading(false);
-        }
-    };
+    const reloadWallet = useCallback(
+        async (targetPage = page, targetType: WalletHistoryType = historyType) => {
+            if (!creditsEnabled) return;
+            const sequence = ++requestSequence.current;
+            setWalletLoading(true);
+            setWalletError("");
+            try {
+                const result = await getWallet(targetPage, 20, targetType);
+                if (sequence === requestSequence.current) setWalletResult({ type: targetType, data: result });
+            } catch (error) {
+                if (sequence === requestSequence.current) setWalletError(error instanceof Error ? error.message : t("account.wallet.loadFailed"));
+            } finally {
+                if (sequence === requestSequence.current) setWalletLoading(false);
+            }
+        },
+        [creditsEnabled, historyType, page, t],
+    );
 
     const openHistory = (nextTab: "income" | "history") => {
         setTab(nextTab);
@@ -191,38 +137,81 @@ export function WorkspaceWalletModal({
         void reloadWallet(1, nextTab === "income" ? "income" : "expenses");
     };
 
-    useEffect(() => {
-        if (!open) return;
-        setTab(initialTab || "topup");
-        setFocusKind(initialCategory && initialCategory !== "all" ? initialCategory : undefined);
+    const announceWalletUpdated = useCallback(async () => {
         setPage(1);
-        void reloadWallet(1, initialTab === "income" ? "income" : "expenses");
-    }, [open]);
+        await reloadWallet(1);
+        window.dispatchEvent(new CustomEvent("wallet:updated"));
+    }, [reloadWallet]);
+
+    const redeemByCode = useCallback(
+        async (rawCode?: string) => {
+            if (redeemingRef.current) return;
+            const candidate = rawCode !== undefined ? rawCode : code;
+            const extracted = extractRedeemCode(candidate) || candidate.trim().toLowerCase();
+            if (extracted.length !== 32) {
+                message.error(t("account.wallet.redeemCodeInvalid"));
+                return;
+            }
+            redeemingRef.current = true;
+            setRedeeming(true);
+            try {
+                const result = await redeemCredits(extracted);
+                setCode("");
+                const reward = result.reward;
+                const successText = formatRedeemSuccessMessage(reward);
+                setLastRedeemNotice(successText);
+                const refreshes: Promise<unknown>[] = [announceWalletUpdated()];
+                if (!reward || reward.kind === "storage") {
+                    refreshes.push(queryClient.invalidateQueries({ queryKey: accountFileStorageUsageQueryKey }), queryClient.invalidateQueries({ queryKey: storageGrantsQueryKey }));
+                }
+                if (!reward || reward.kind === "membership") {
+                    refreshes.push(membership.refetch(), refreshMembershipAccess(), queryClient.invalidateQueries({ queryKey: ["drama-models"] }));
+                }
+                await Promise.allSettled(refreshes);
+                message.success(successText);
+            } catch (error) {
+                message.error(error instanceof Error ? error.message : t("account.wallet.redeemFailed"));
+            } finally {
+                redeemingRef.current = false;
+                setRedeeming(false);
+            }
+        },
+        [announceWalletUpdated, code, membership, message, queryClient, t],
+    );
 
     useEffect(() => {
-        if (!open || !topupConfigQuery.data) return;
+        if (!open) return;
+        const resolvedInitial: WalletModalTab = !onlinePaymentEnabled ? (initialTab === "income" || initialTab === "history" ? initialTab : "redeem") : initialTab || "topup";
+        setTab(resolvedInitial);
+        setFocusKind(initialCategory && initialCategory !== "all" ? initialCategory : undefined);
+        setPage(1);
+        setLastRedeemNotice("");
+        void reloadWallet(1, resolvedInitial === "income" ? "income" : "expenses");
+        if (initialRedeemCode) {
+            setCode(initialRedeemCode);
+            void redeemByCode(initialRedeemCode);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, onlinePaymentEnabled, initialRedeemCode]);
+
+    useEffect(() => {
+        if (!open || !onlinePaymentEnabled || !topupConfigQuery.data) return;
         const { products: enabledProducts, paymentOptions: options } = topupConfigQuery.data;
         const preferred = enabledProducts.filter((item) => !initialCategory || initialCategory === "all" || item.kind === initialCategory);
         setSelectedProductId((current) => (current && enabledProducts.some((item) => item.id === current) && !initialCategory ? current : preferred.find((item) => item.canPurchase)?.id || enabledProducts.find((item) => item.canPurchase)?.id || ""));
         setSelectedOptionKey((current) => (current && options.some((item) => item.key === current) ? current : options[0]?.key || ""));
-    }, [open, topupConfigQuery.data, initialCategory]);
+    }, [open, onlinePaymentEnabled, topupConfigQuery.data, initialCategory]);
 
     useEffect(() => {
-        if (!open || !topupConfigQuery.isError) return;
+        if (!open || !onlinePaymentEnabled || !topupConfigQuery.isError) return;
         const error = topupConfigQuery.error;
         message.error(error instanceof Error ? error.message : t("account.wallet.configLoadFailed"));
-    }, [open, topupConfigQuery.isError, topupConfigQuery.error]);
+    }, [open, onlinePaymentEnabled, topupConfigQuery.isError, topupConfigQuery.error, message, t]);
 
     useEffect(() => {
         if (!open || !paymentInvalid) return;
         message.error(t("account.wallet.paymentInvalid"));
-    }, [open, paymentInvalid]);
-
-    const announceWalletUpdated = async () => {
-        setPage(1);
-        await reloadWallet(1);
-        window.dispatchEvent(new CustomEvent("wallet:updated"));
-    };
+    }, [open, paymentInvalid, message, t]);
 
     const announceGranted = async (order: PaymentOrder) => {
         if (order.productKind === "membership") {
@@ -244,6 +233,7 @@ export function WorkspaceWalletModal({
 
     useEffect(() => {
         payment.resetIdempotency();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedProductId, selectedOptionKey]);
 
     // 换了套餐后，当前支付入口可能因币种无法换算而不可用，改选第一个可用入口。
@@ -256,26 +246,40 @@ export function WorkspaceWalletModal({
     }, [selectedProduct, paymentOptions, selectedOption, usdCnyRate]);
 
     useEffect(() => {
-        if (!open || !pendingPaymentOrderId) return;
+        if (!open || !onlinePaymentEnabled || !pendingPaymentOrderId) return;
         void payment.showOrder(pendingPaymentOrderId);
-    }, [open, pendingPaymentOrderId]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, onlinePaymentEnabled, pendingPaymentOrderId]);
 
-    const redeem = async () => {
-        const normalized = code.trim().toLowerCase();
-        if (normalized.length !== 32) {
-            message.error(t("account.wallet.redeemCodeInvalid"));
+    const handleRedeemPaste = (event: ClipboardEvent<HTMLInputElement>) => {
+        const pasted = event.clipboardData?.getData("text") || "";
+        const extracted = extractRedeemCode(pasted);
+        if (!extracted) return;
+        event.preventDefault();
+        setCode(extracted);
+        void redeemByCode(extracted);
+    };
+
+    const handleClipboardPasteAndRedeem = async () => {
+        if (redeeming) return;
+        if (typeof navigator === "undefined" || !navigator.clipboard?.readText) {
+            redeemInputRef.current?.focus();
+            message.info("浏览器未开放剪贴板读取，请直接在输入框按 Ctrl+V 粘贴兑换码即可自动兑换");
             return;
         }
-        setRedeeming(true);
         try {
-            await redeemCredits(normalized);
-            setCode("");
-            await announceWalletUpdated();
-            message.success(t("account.wallet.redeemSuccess"));
-        } catch (error) {
-            message.error(error instanceof Error ? error.message : t("account.wallet.redeemFailed"));
-        } finally {
-            setRedeeming(false);
+            const text = await navigator.clipboard.readText();
+            const extracted = extractRedeemCode(text);
+            if (!extracted) {
+                redeemInputRef.current?.focus();
+                message.warning("剪贴板里没识别到 32 位兑换码，请先在下方付款后复制卡密，再点此按钮");
+                return;
+            }
+            setCode(extracted);
+            await redeemByCode(extracted);
+        } catch {
+            redeemInputRef.current?.focus();
+            message.info("请允许读取剪贴板，或直接点输入框按 Ctrl+V 粘贴兑换码即可自动兑换");
         }
     };
 
@@ -305,8 +309,13 @@ export function WorkspaceWalletModal({
         await payment.start(targetProduct.id, resolvedOption.providerId, resolvedOption.method, targetProduct.kind === "membership" ? targetProduct.updatedAt : undefined);
     };
 
-    // 定位到某类套餐：滚动到分组，并在当前选中项不属于该类时改选该类第一个可买套餐。
+    // 定位到某类套餐：在线支付关闭时直接聚焦兑换输入框。
     const focusProducts = (kind: TopupProductKind) => {
+        if (!onlinePaymentEnabled) {
+            setTab("redeem");
+            window.requestAnimationFrame(() => redeemInputRef.current?.focus());
+            return;
+        }
         setTab("topup");
         setFocusKind(kind);
         setFocusToken((value) => value + 1);
@@ -320,6 +329,15 @@ export function WorkspaceWalletModal({
     const reserved = account ? account.reservedMicrocredits + (account.imageReservedMicrocredits || 0) + (account.videoReservedMicrocredits || 0) : 0;
     const hasRestrictedCredits = Boolean(account && ((account.imageAvailableMicrocredits || 0) > 0 || (account.videoAvailableMicrocredits || 0) > 0));
     const totalPages = Math.max(1, Math.ceil((historyWallet?.total || 0) / 20));
+    const activeMembershipLabel = useMemo(() => {
+        const activePeriod = membership.data?.periods?.[0];
+        const endsAt = activePeriod?.endsAt || membershipEnd;
+        if (!endsAt) return "";
+        const date = new Date(endsAt);
+        if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) return "";
+        const groupTitle = userGroup?.name || activePeriod?.productName || "会员";
+        return `${groupTitle} · 至 ${date.toLocaleDateString("zh-CN")}`;
+    }, [membership.data?.periods, membershipEnd, userGroup?.name]);
 
     return (
         <>
@@ -353,23 +371,33 @@ export function WorkspaceWalletModal({
                                 <HardDrive className="size-3.5" aria-hidden="true" />
                                 <span>{storageQuery.data ? `${storageMeter.usedLabel} / ${storageMeter.totalLabel}` : "--"}</span>
                             </button>
+                            {activeMembershipLabel ? (
+                                <span className="wallet-theater-stat-pill is-membership" title={activeMembershipLabel}>
+                                    <Crown className="size-3.5" aria-hidden="true" />
+                                    <span>{activeMembershipLabel}</span>
+                                </span>
+                            ) : null}
                         </div>
 
                         <div className="workspace-wallet-tabs wallet-theater-tabs" role="tablist" aria-label={t("nav.tools.wallet")}>
-                            <button type="button" role="tab" aria-selected={activeTab === "topup"} onClick={() => setTab("topup")}>
-                                <WalletCards />
-                                {t("account.wallet.tabTopup")}
-                            </button>
-                            <button type="button" role="tab" aria-selected={activeTab === "orders"} onClick={() => setTab("orders")}>
-                                <CreditCard />
-                                {t("account.payment.ordersTitle")}
+                            {onlinePaymentEnabled ? (
+                                <>
+                                    <button type="button" role="tab" aria-selected={activeTab === "topup"} onClick={() => setTab("topup")}>
+                                        <WalletCards />
+                                        {t("account.wallet.tabTopup")}
+                                    </button>
+                                    <button type="button" role="tab" aria-selected={activeTab === "orders"} onClick={() => setTab("orders")}>
+                                        <CreditCard />
+                                        {t("account.payment.ordersTitle")}
+                                    </button>
+                                </>
+                            ) : null}
+                            <button type="button" role="tab" aria-selected={activeTab === "redeem"} onClick={() => setTab("redeem")}>
+                                <TicketCheck />
+                                {t("account.wallet.tabRedeem")}
                             </button>
                             {creditsEnabled ? (
                                 <>
-                                    <button type="button" role="tab" aria-selected={activeTab === "redeem"} onClick={() => setTab("redeem")}>
-                                        <TicketCheck />
-                                        {t("account.wallet.tabRedeem")}
-                                    </button>
                                     <button type="button" role="tab" aria-selected={activeTab === "income"} onClick={() => openHistory("income")}>
                                         <Coins />
                                         {t("account.wallet.tabIncome")}
@@ -383,9 +411,9 @@ export function WorkspaceWalletModal({
                         </div>
                     </header>
 
-                    {activeTab === "orders" ? (
+                    {onlinePaymentEnabled && activeTab === "orders" ? (
                         <PaymentOrdersPanel onOpen={(id) => void payment.showOrder(id)} />
-                    ) : activeTab === "topup" ? (
+                    ) : onlinePaymentEnabled && activeTab === "topup" ? (
                         <WalletTopupPanel
                             loading={paymentsLoading}
                             products={products}
@@ -409,29 +437,121 @@ export function WorkspaceWalletModal({
                             }}
                         />
                     ) : activeTab === "redeem" ? (
-                        <div className="workspace-wallet-content is-redeem">
-                            <section className="workspace-wallet-section is-redeem">
-                                <div className="workspace-wallet-section-heading">
-                                    <div>
-                                        <h3>{t("account.wallet.redeemTitle")}</h3>
-                                        <p>
-                                            {t("account.wallet.redeemDescription")}
-                                            {redeemPurchaseUrl ? (
-                                                <a className="workspace-wallet-redeem-link" href={redeemPurchaseUrl} target="_blank" rel="noopener noreferrer">
-                                                    {t("account.wallet.redeemGet")}
-                                                </a>
-                                            ) : null}
-                                        </p>
+                        <div className="workspace-wallet-content is-redeem wallet-redeem-theater">
+                            <section className="wallet-redeem-hero" aria-label="兑换码核销区">
+                                <div className="wallet-redeem-hero-head">
+                                    <div className="wallet-redeem-hero-title">
+                                        <span className="wallet-redeem-hero-icon" aria-hidden="true">
+                                            <TicketCheck className="size-5" />
+                                        </span>
+                                        <div>
+                                            <h3>兑换码中心</h3>
+                                            <p>支持兑换积分卡、云端存储容量卡与 VIP 会员卡；复制卡密后粘贴到下方即可自动提取并立即到账</p>
+                                        </div>
                                     </div>
-                                    <TicketCheck />
+                                    <div className="wallet-redeem-perks" aria-label="支持的兑换权益">
+                                        <span>
+                                            <Coins className="size-3.5" />
+                                            创作积分
+                                        </span>
+                                        <span>
+                                            <HardDrive className="size-3.5" />
+                                            云端容量
+                                        </span>
+                                        <span>
+                                            <Crown className="size-3.5" />
+                                            会员卡
+                                        </span>
+                                    </div>
                                 </div>
-                                <div className="workspace-wallet-redeem-row">
-                                    <Input size="large" value={code} maxLength={32} placeholder={t("account.wallet.redeemPlaceholder")} onChange={(event) => setCode(event.target.value.replace(/\s/g, ""))} onPressEnter={() => void redeem()} />
-                                    <Button size="large" loading={redeeming} disabled={code.trim().length !== 32} onClick={() => void redeem()}>
+
+                                <div className="wallet-redeem-steps" role="note" aria-label="兑换使用步骤提示">
+                                    <span className="wallet-redeem-step">
+                                        <i>1</i>
+                                        在下方选择套餐并付款购买兑换码
+                                    </span>
+                                    <span className="wallet-redeem-step-arrow" aria-hidden="true">
+                                        →
+                                    </span>
+                                    <span className="wallet-redeem-step">
+                                        <i>2</i>
+                                        复制付款成功页显示的 32 位兑换码
+                                    </span>
+                                    <span className="wallet-redeem-step-arrow" aria-hidden="true">
+                                        →
+                                    </span>
+                                    <span className="wallet-redeem-step is-highlight">
+                                        <i>3</i>
+                                        点「一键粘贴并兑换」或直接 Ctrl+V 粘贴即自动秒兑
+                                    </span>
+                                </div>
+
+                                <div className="wallet-redeem-input-bar">
+                                    <Input
+                                        ref={redeemInputRef}
+                                        size="large"
+                                        allowClear
+                                        value={code}
+                                        maxLength={128}
+                                        placeholder="购买完兑换码后，在此输入或直接 Ctrl+V 粘贴（自动提取 32 位卡密并立即兑换）"
+                                        onPaste={handleRedeemPaste}
+                                        onChange={(event) => {
+                                            const raw = event.target.value;
+                                            const extracted = extractRedeemCode(raw);
+                                            setCode(extracted || raw.replace(/\s/g, ""));
+                                        }}
+                                        onPressEnter={() => void redeemByCode()}
+                                    />
+                                    <Button size="large" icon={<ClipboardPaste className="size-4" />} loading={redeeming} onClick={() => void handleClipboardPasteAndRedeem()}>
+                                        一键粘贴并兑换
+                                    </Button>
+                                    <Button size="large" type="primary" loading={redeeming} disabled={extractRedeemCode(code).length !== 32 && code.trim().length !== 32} onClick={() => void redeemByCode()}>
                                         {t("account.wallet.redeemSubmit")}
                                     </Button>
                                 </div>
+
+                                {lastRedeemNotice ? (
+                                    <div className="wallet-redeem-success-banner" role="status">
+                                        <CheckCircle2 className="size-4 shrink-0" />
+                                        <span>{lastRedeemNotice}</span>
+                                    </div>
+                                ) : null}
                             </section>
+
+                            {redeemPurchaseUrl ? (
+                                <section className="wallet-redeem-shop" aria-label="内置兑换码购买页">
+                                    <header className="wallet-redeem-shop-bar">
+                                        <div className="wallet-redeem-shop-title">
+                                            <Sparkles className="size-4" aria-hidden="true" />
+                                            <strong>自助购买兑换码</strong>
+                                            <span>买完复制卡密，回上方粘贴即可自动到账</span>
+                                        </div>
+                                        <div className="wallet-redeem-shop-actions">
+                                            <button type="button" className="wallet-redeem-shop-btn" onClick={() => setShopCropped((value) => !value)}>
+                                                {shopCropped ? <Maximize2 className="size-3.5" /> : <Minimize2 className="size-3.5" />}
+                                                <span>{shopCropped ? "查看完整页（含订单查询）" : "精简商品区"}</span>
+                                            </button>
+                                            <button type="button" className="wallet-redeem-shop-btn" onClick={() => setShopFrameKey((key) => key + 1)}>
+                                                <RefreshCw className="size-3.5" />
+                                                <span>刷新</span>
+                                            </button>
+                                            <a className="wallet-redeem-shop-btn" href={redeemPurchaseUrl} target="_blank" rel="noopener noreferrer">
+                                                <ExternalLink className="size-3.5" />
+                                                <span>新窗口打开</span>
+                                            </a>
+                                        </div>
+                                    </header>
+                                    <div className={`wallet-redeem-shop-viewport${shopCropped ? " is-cropped" : ""}`}>
+                                        <iframe key={`${redeemPurchaseUrl}:${shopFrameKey}`} src={redeemPurchaseUrl} title="兑换码购买" className="wallet-redeem-shop-iframe" referrerPolicy="no-referrer-when-downgrade" allow="clipboard-write; payment" />
+                                    </div>
+                                </section>
+                            ) : (
+                                <div className="wallet-redeem-shop-empty">
+                                    <TicketCheck className="size-6 opacity-50" />
+                                    <strong>暂未配置兑换码购买链接</strong>
+                                    <p>管理员可在后台「兑换码管理」或「站点及外观」里填写发卡店铺链接，配置后会直接内嵌展示在此处。</p>
+                                </div>
+                            )}
                         </div>
                     ) : (
                         <div className="workspace-wallet-content is-history">
