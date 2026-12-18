@@ -1326,10 +1326,13 @@
 }
 
 .admin-modal-root .ant-modal-content,
-.admin-channel-modal-root .ant-modal-content {
-    background: var(--hb-modal-bg, var(--admin-surface)) !important;
+.admin-channel-modal-root .ant-modal-content,
+body.admin-overlays .ant-modal-root .ant-modal-content,
+body.admin-overlays .ant-modal-root .ant-modal-container {
+    background: var(--admin-surface) !important;
     color: var(--admin-text) !important;
-    box-shadow: var(--hb-modal-shadow, var(--admin-shadow-overlay));
+    border: 1px solid var(--admin-border) !important;
+    box-shadow: var(--hb-modal-shadow, var(--admin-shadow-overlay)) !important;
 }
 
 .admin-drawer .ant-drawer-header,
@@ -1343,23 +1346,26 @@
 }
 
 .admin-modal-root .ant-modal-header,
-.admin-channel-modal-root .ant-modal-header {
-    background: var(--hb-modal-header-bg, var(--admin-surface)) !important;
-    color: var(--admin-text);
-    border-bottom: 1px solid var(--hb-modal-divider, var(--admin-border));
+.admin-channel-modal-root .ant-modal-header,
+body.admin-overlays .ant-modal-root .ant-modal-header {
+    background: var(--admin-surface) !important;
+    color: var(--admin-text) !important;
+    border-bottom: 1px solid var(--admin-border) !important;
 }
 
 .admin-modal-root .ant-modal-body,
-.admin-channel-modal-root .ant-modal-body {
+.admin-channel-modal-root .ant-modal-body,
+body.admin-overlays .ant-modal-root .ant-modal-body {
     background: transparent !important;
-    color: var(--admin-text);
+    color: var(--admin-text) !important;
 }
 
 .admin-modal-root .ant-modal-footer,
-.admin-channel-modal-root .ant-modal-footer {
-    background: var(--hb-modal-footer-bg, var(--admin-surface)) !important;
-    color: var(--admin-text);
-    border-top: 1px solid var(--hb-modal-divider, var(--admin-border));
+.admin-channel-modal-root .ant-modal-footer,
+body.admin-overlays .ant-modal-root .ant-modal-footer {
+    background: var(--admin-surface-2) !important;
+    color: var(--admin-text) !important;
+    border-top: 1px solid var(--admin-border) !important;
 }
 
 .admin-drawer .ant-drawer-header,
@@ -1374,10 +1380,102 @@
 
 .admin-drawer .ant-drawer-title,
 .admin-modal-root .ant-modal-title,
-.admin-channel-modal-root .ant-modal-title {
-    color: var(--admin-text);
-    font-size: 14px;
+.admin-channel-modal-root .ant-modal-title,
+body.admin-overlays .ant-modal-root .ant-modal-title {
+    color: var(--admin-text) !important;
+    font-size: 15px;
     font-weight: 600;
+}
+
+/* 后台页面与后台弹窗内全部表单控件统一画布TV浅白风格（彻底隔绝前台透明/暗黑输入和下拉框覆盖） */
+:is([data-admin-root], body.admin-overlays .ant-modal-root, body.admin-overlays .ant-drawer)
+    :is(
+        .ant-input:not(textarea):not(.ant-input-borderless),
+        textarea.ant-input:not(.ant-input-borderless),
+        .ant-input-affix-wrapper:not(.ant-input-affix-wrapper-borderless),
+        .ant-input-number:not(.ant-input-number-borderless),
+        .ant-select:not(.ant-select-borderless) .ant-select-selector,
+        .ant-select.app-unified-select,
+        .ant-select.ant-select-outlined,
+        .ant-select.ant-select-filled,
+        .ant-picker
+    ) {
+    background-color: var(--admin-surface) !important;
+    border: 1px solid var(--admin-border) !important;
+    color: var(--admin-text) !important;
+}
+
+:is([data-admin-root], body.admin-overlays .ant-modal-root, body.admin-overlays .ant-drawer)
+    :is(
+        .ant-input:not(textarea):not(.ant-input-disabled):not(.ant-input-borderless):hover,
+        textarea.ant-input:not(.ant-input-disabled):not(.ant-input-borderless):hover,
+        .ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled):not(.ant-input-affix-wrapper-borderless):hover,
+        .ant-input-number:not(.ant-input-number-disabled):not(.ant-input-number-borderless):hover,
+        .ant-select:not(.ant-select-disabled):not(.ant-select-borderless):hover .ant-select-selector,
+        .ant-select.app-unified-select:hover:not(.ant-select-disabled),
+        .ant-select.ant-select-outlined:hover:not(.ant-select-disabled),
+        .ant-select.ant-select-filled:hover:not(.ant-select-disabled),
+        .ant-picker:hover
+    ) {
+    border-color: var(--admin-border-strong) !important;
+    background-color: var(--admin-surface) !important;
+}
+
+:is([data-admin-root], body.admin-overlays .ant-modal-root, body.admin-overlays .ant-drawer)
+    :is(.ant-select .ant-select-selection-item, .ant-select .ant-select-content, .ant-select .ant-select-selection-search-input, .ant-input, .ant-input-number-input) {
+    color: var(--admin-text) !important;
+}
+
+:is([data-admin-root], body.admin-overlays .ant-modal-root, body.admin-overlays .ant-drawer)
+    :is(.ant-select .ant-select-selection-placeholder, .ant-input::placeholder, .ant-input-number-input::placeholder) {
+    color: var(--admin-text-placeholder) !important;
+}
+
+:is([data-admin-root], body.admin-overlays .ant-modal-root, body.admin-overlays .ant-drawer)
+    .ant-select-multiple .ant-select-selection-item {
+    background: var(--admin-surface-2) !important;
+    border: 1px solid var(--admin-border) !important;
+    color: var(--admin-text) !important;
+}
+
+/* 后台内层输入框（被 affix-wrapper / rp-nova-unit-box / AntD v6 外框包裹的子节点）保持无双层边框 */
+:is([data-admin-root], body.admin-overlays .ant-modal-root, body.admin-overlays .ant-drawer)
+    :is(
+        .ant-input-affix-wrapper > .ant-input,
+        .rp-nova-unit-box .ant-input-number,
+        .ant-select.app-unified-select .ant-select-selector,
+        .ant-select-outlined .ant-select-selector,
+        .ant-select-filled .ant-select-selector
+    ) {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+/* 后台弹出菜单（Select / Dropdown / Popover / Picker）确保纯白底+轻细边框 */
+body.admin-overlays :is(.ant-select-dropdown, .ant-dropdown-menu, .ant-picker-dropdown, .ant-cascader-dropdown) {
+    background: var(--admin-surface) !important;
+    border: 1px solid var(--admin-border) !important;
+    color: var(--admin-text) !important;
+}
+
+/* 后台内 SegmentedControl 浅灰轨道 + 纯白激活块（修复 MCP 管理分段条变黑） */
+[data-admin-root] .app-segmented {
+    background: var(--admin-surface-2) !important;
+    border: 1px solid var(--admin-border);
+}
+
+[data-admin-root] .app-segmented .app-segmented-thumb {
+    background: var(--admin-surface) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+[data-admin-root] .app-segmented .app-segmented-item {
+    color: var(--admin-text-muted);
+}
+
+[data-admin-root] .app-segmented .app-segmented-item[aria-checked="true"] {
+    color: var(--admin-text);
 }
 
 :is(.admin-drawer, .admin-secondary-drawer) .ant-drawer-content {

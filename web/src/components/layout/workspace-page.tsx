@@ -231,7 +231,7 @@ export function PaginationBar({
                         onChange={(event) => onChange(1, Number(event.target.value))}
                     >
                         {pageSizeOptions.map((size) => (
-                            <option key={size} value={size} className="bg-[#151518] text-[#f5f5f7]">
+                            <option key={size} value={size} className="bg-[var(--jm-surface)] text-[var(--user-ink)]">
                                 {t("account.layout.pagination.perPage", { size, item })}
                             </option>
                         ))}

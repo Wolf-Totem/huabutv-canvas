@@ -33,4 +33,27 @@ describe("全站主动巡检与暗黑模式防退化守卫", () => {
         expect(webSrc("components/layout/workspace-page.tsx")).toContain("const safeTotal = Number.isFinite(total)");
         expect(webSrc("pages/admin/referral/referral-admin-page.tsx")).toContain(".setting ?? null");
     });
+
+    test("管理后台防火墙封死全部前台暗黑变量与弹窗皮肤，杜绝黑底黑字串色", () => {
+        const tokens = webSrc("pages/admin/theme/admin-tokens.css");
+        const chrome = webSrc("pages/admin/theme/admin-chrome.css");
+        const pagination = webSrc("components/layout/workspace-page.tsx");
+
+        for (const requiredToken of [
+            "--hb-modal-bg: #ffffff;",
+            "--jm-surface-elevated: var(--admin-surface);",
+            "--user-ink: var(--admin-text);",
+            "--library-surface: var(--admin-surface-2);",
+            "--bg-tertiary: var(--admin-surface-2);",
+            "--workspace-surface-strong: var(--admin-surface);",
+            "--text-secondary: var(--admin-text-secondary);",
+            "--unified-input-surface: var(--admin-surface);",
+        ]) {
+            expect(tokens).toContain(requiredToken);
+        }
+
+        expect(chrome).toContain("body.admin-overlays .ant-modal-root .ant-modal-content");
+        expect(chrome).toContain("[data-admin-root] .app-segmented");
+        expect(pagination).not.toContain("bg-[#151518] text-[#f5f5f7]");
+    });
 });

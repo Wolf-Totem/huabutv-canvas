@@ -45,7 +45,7 @@ type SyncProgress = { running: boolean; succeeded: number; failed: number; lastE
 /** 体系数量会随导入增长；折叠并在展开时限高，避免把下方筛选和姿势列表挤出屏幕。 */
 export function PoseLibrarySystems({ systems, sourceName, onBulk }: { systems: AdminPoseLibrarySystem[]; sourceName: Map<string, string>; onBulk: (action: PoseLibraryBulkAction, target: AdminPoseLibrarySystem) => void }) {
     return (
-        <section className="rounded-[var(--card-radius)] bg-[var(--library-surface)] p-4">
+        <section className="rounded-[var(--card-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
             <details className="pose-library-systems">
                 <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium">
                     <span>按体系管理</span>
@@ -272,7 +272,7 @@ export default function PoseLibraryAdminPage() {
                 <AdminStatTile label="同步失败" value={stats?.failed ?? "—"} />
             </section>
 
-            <section className="rounded-[var(--card-radius)] bg-[var(--library-surface)] p-4">
+            <section className="rounded-[var(--card-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
                 <div className="flex flex-wrap items-center gap-3">
                     <div className="min-w-0 flex-1">
                         <div className="text-sm font-medium">图片同步</div>
