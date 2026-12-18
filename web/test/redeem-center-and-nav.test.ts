@@ -44,21 +44,26 @@ test("collapsed sidebar rail pins short drama (projects) directly in primary gro
     expect(toolsGroup).not.toContain('toolItem("projects", "/projects", t)');
 });
 
-test("wallet host and modal honor onlinePaymentEnabled toggle and native redeem shop catalog", async () => {
-    const [hostSource, modalSource, topbarSource] = await Promise.all([
+test("wallet host and modal honor onlinePaymentEnabled toggle and native online-pay redeem shop", async () => {
+    const [hostSource, modalSource, shopSource, topbarSource] = await Promise.all([
         Bun.file(new URL("../src/components/layout/workspace-wallet-host.tsx", import.meta.url)).text(),
         Bun.file(new URL("../src/components/layout/workspace-wallet-modal.tsx", import.meta.url)).text(),
+        Bun.file(new URL("../src/components/layout/workspace-redeem-shop.tsx", import.meta.url)).text(),
         Bun.file(new URL("../src/components/layout/workspace-top-bar.tsx", import.meta.url)).text(),
     ]);
     expect(hostSource).toContain("onlinePaymentEnabled={onlinePaymentEnabled}");
     expect(hostSource).toContain("initialRedeemCode={openDetail.redeemCode}");
     expect(hostSource).toContain('params.get("redeem")');
     expect(modalSource).toContain("{onlinePaymentEnabled ? (");
-    expect(modalSource).toContain("getRedeemShopCatalog");
-    expect(modalSource).toContain("wallet-redeem-goods-grid");
-    expect(modalSource).toContain("新窗口购买");
+    expect(modalSource).toContain("WorkspaceRedeemShop");
     expect(modalSource).toContain("一键粘贴并兑换");
     expect(modalSource).toContain("onPaste={handleRedeemPaste}");
     expect(modalSource).not.toContain("<iframe");
+    expect(shopSource).toContain("getRedeemShopCatalog");
+    expect(shopSource).toContain("createRedeemShopOrder");
+    expect(shopSource).toContain("queryRedeemShopOrder");
+    expect(shopSource).toContain("立即支付并自动兑换");
+    expect(shopSource).toContain("PaymentCheckoutCode");
+    expect(shopSource).not.toContain("<iframe");
     expect(topbarSource).toContain('onlinePaymentEnabled ? t("account.wallet.tabTopup") : t("account.wallet.tabRedeem")');
 });

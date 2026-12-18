@@ -66,6 +66,40 @@ func RegisterFinanceRoutes(r *gin.RouterGroup, svc *service.Service) {
 		}
 		ok(c, gin.H{"catalog": catalog})
 	})
+	r.POST("/wallet/redeem-shop/order", func(c *gin.Context) {
+		user, err := currentUser(c, svc)
+		if err != nil {
+			failService(c, err)
+			return
+		}
+		if !enforceRateLimit(c, "redeem-shop-order:"+user.ID, 30, time.Hour) {
+			return
+		}
+		var req service.CreateRedeemShopOrderRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			fail(c, http.StatusBadRequest, err)
+			return
+		}
+		order, err := svc.CreateRedeemShopOrder(c.Request.Context(), user, req, c.ClientIP())
+		if err != nil {
+			failService(c, err)
+			return
+		}
+		ok(c, gin.H{"order": order})
+	})
+	r.GET("/wallet/redeem-shop/order/:tradeNo", func(c *gin.Context) {
+		user, err := currentUser(c, svc)
+		if err != nil {
+			failService(c, err)
+			return
+		}
+		order, err := svc.QueryRedeemShopOrder(c.Request.Context(), user, c.Param("tradeNo"), c.ClientIP())
+		if err != nil {
+			failService(c, err)
+			return
+		}
+		ok(c, gin.H{"order": order})
+	})
 	r.POST("/wallet/checkin", func(c *gin.Context) {
 		user, err := currentUser(c, svc)
 		if err != nil {

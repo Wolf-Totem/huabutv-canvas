@@ -709,6 +709,14 @@ export type RedeemShopCategory = {
     goodsCount: number;
 };
 
+export type RedeemShopChannel = {
+    id: number;
+    name: string;
+    code: string;
+    payTypeName?: string;
+    brand: "alipay" | "wechat" | "qq" | "usdt" | "other";
+};
+
 export type RedeemShopGood = {
     key: string;
     name: string;
@@ -720,6 +728,9 @@ export type RedeemShopGood = {
     stockCount: number;
     stockLabel: string;
     inStock: boolean;
+    limitCount?: number;
+    contactFormat?: string;
+    queryPasswordStatus?: number;
     link: string;
 };
 
@@ -730,8 +741,44 @@ export type RedeemShopCatalog = {
     shopName?: string;
     totalGoods: number;
     categories: RedeemShopCategory[];
+    channels: RedeemShopChannel[];
     goods: RedeemShopGood[];
     fetchedAt?: string;
+};
+
+export type CreateRedeemShopOrderInput = {
+    goodsKey: string;
+    quantity: number;
+    channelId: number;
+    contact?: string;
+    queryPassword?: string;
+};
+
+export type RedeemShopDeliveredCard = {
+    raw: string;
+    code?: string;
+    redeemed: boolean;
+    message?: string;
+    reward?: RedeemRewardSummary;
+};
+
+export type RedeemShopOrderView = {
+    tradeNo: string;
+    status: "pending" | "paid";
+    goodsKey: string;
+    goodsName: string;
+    quantity: number;
+    totalAmount: number;
+    channelId: number;
+    channelName?: string;
+    channelBrand?: string;
+    payUrl?: string;
+    qrCode?: string;
+    cards?: RedeemShopDeliveredCard[];
+    redeemedCount: number;
+    account?: CreditAccount;
+    createdAt: string;
+    paidAt?: string;
 };
 
 export function getRedeemShopCatalog(refresh = false) {
@@ -739,6 +786,14 @@ export function getRedeemShopCatalog(refresh = false) {
         params: refresh ? { refresh: 1 } : undefined,
         timeout: 15_000,
     });
+}
+
+export function createRedeemShopOrder(input: CreateRedeemShopOrderInput) {
+    return http.post<{ order: RedeemShopOrderView }>("/wallet/redeem-shop/order", input, { timeout: 20_000 });
+}
+
+export function queryRedeemShopOrder(tradeNo: string) {
+    return http.get<{ order: RedeemShopOrderView }>(`/wallet/redeem-shop/order/${encodeURIComponent(tradeNo)}`, { timeout: 15_000 });
 }
 
 export function resolveAdminBillingOrders(input: { ids: string[]; action: "settle" | "refund"; note: string }) {

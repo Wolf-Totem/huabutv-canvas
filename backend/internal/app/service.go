@@ -38,6 +38,7 @@ type Service struct {
 	redeemBatchMu            sync.Mutex
 	redeemShopMu             sync.Mutex
 	redeemShopCache          map[string]redeemShopCacheEntry
+	redeemShopOrders         map[string]*redeemShopOrderSession
 	redeemShopClient         *http.Client
 	billingAutoRefund        billingAutoRefundScan
 	storageMu                sync.Mutex

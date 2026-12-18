@@ -189,6 +189,7 @@ type (
 	CreateProjectUnitRequest                  = app.CreateProjectUnitRequest
 	CreateRedeemBatchRequest                  = app.CreateRedeemBatchRequest
 	CreateRedeemBatchResult                   = app.CreateRedeemBatchResult
+	CreateRedeemShopOrderRequest              = app.CreateRedeemShopOrderRequest
 	CreateTaskRequest                         = app.CreateTaskRequest
 	CreationCanvasOp                          = app.CreationCanvasOp
 	CreationDetail                            = app.CreationDetail
