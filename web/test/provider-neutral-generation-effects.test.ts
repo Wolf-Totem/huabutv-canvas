@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import localforage from "localforage";
-import { createProviderNeutralGenerationTaskEffectStore } from "@/services/provider-neutral-generation-effects";
+import { fileURLToPath } from "node:url";
 
 import type { GenerationTaskEffectClaim } from "@/services/generation-task-materializer";
 
@@ -23,7 +22,6 @@ function sharedBrowserHarness(gateFirstRead = false) {
     const firstRead = deferred<void>();
     let heldRead: (() => void) | undefined;
     let firstReadSeen = false;
-    let storageReads = 0;
     let lockRequests = 0;
     function reply(worker: Worker, id: number, value?: unknown) {
         worker.postMessage({ kind: "response", id, value });
@@ -44,7 +42,6 @@ function sharedBrowserHarness(gateFirstRead = false) {
             }
             const [name, value] = message.args as [string, unknown];
             if (message.action === "get") {
-                storageReads += 1;
                 const snapshot = values.get(name) ?? null;
                 if (gateFirstRead && !firstReadSeen) {
                     firstReadSeen = true;
@@ -92,46 +89,10 @@ function sharedBrowserHarness(gateFirstRead = false) {
     return {
         createRealm,
         firstRead: firstRead.promise,
-        get storageReads() {
-            return storageReads;
-        },
         get lockRequests() {
             return lockRequests;
         },
         dispose: () => workers.forEach((worker) => worker.terminate()),
-    };
-}
-
-function browserWithoutLocks(required: boolean) {
-    const descriptors = ["window", "document", "navigator"].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
-    const originalGet = localforage.getItem;
-    const originalSet = localforage.setItem;
-    const values = new Map<string, unknown>();
-    let storageReads = 0;
-    Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage: { getItem: () => "no-lock-test" } } });
-    Object.defineProperty(globalThis, "document", { configurable: true, value: {} });
-    Object.defineProperty(globalThis, "navigator", { configurable: true, value: {} });
-    localforage.getItem = (async (key: string) => {
-        storageReads++;
-        return values.get(key) ?? null;
-    }) as typeof localforage.getItem;
-    localforage.setItem = (async (key: string, value: unknown) => {
-        values.set(key, value);
-        return value;
-    }) as typeof localforage.setItem;
-    return {
-        effects: createProviderNeutralGenerationTaskEffectStore({ requireCrossRealmLock: required }),
-        get storageReads() {
-            return storageReads;
-        },
-        dispose() {
-            localforage.getItem = originalGet;
-            localforage.setItem = originalSet;
-            for (const [key, descriptor] of descriptors) {
-                if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-                else Reflect.deleteProperty(globalThis, key);
-            }
-        },
     };
 }
 
@@ -158,36 +119,10 @@ describe("生成副作用跨标签租约", () => {
         }
     });
 
-    test("生产要求跨标签锁而浏览器未提供时，降级为进程内互斥仍可领取", async () => {
-        const harness = sharedBrowserHarness();
-        try {
-            const realm = harness.createRealm();
-            await realm.invoke("initialize", { browserLocks: false, required: true });
-            const owner = await realm.invoke<GenerationTaskEffectClaim>("claim", "materialize:no-lock:0", "no-lock");
-            expect(owner.status).toBe("claimed");
-            if (owner.status !== "claimed") throw new Error("Expected a claimed lease");
-            await realm.invoke("complete", "materialize:no-lock:0", "no-lock", { materializedAssetId: "saved-without-web-locks" }, owner.binding);
-            await expect(realm.invoke("claim", "materialize:no-lock:0", "no-lock")).resolves.toEqual({
-                status: "completed",
-                result: { materializedAssetId: "saved-without-web-locks" },
-            });
-            expect(harness.lockRequests).toBe(0);
-            expect(harness.storageReads).toBeGreaterThan(0);
-        } finally {
-            harness.dispose();
-        }
-    });
-
-    test("未要求跨标签锁的现有调用仍可使用进程内降级", async () => {
-        const harness = browserWithoutLocks(false);
-        try {
-            const owner = await harness.effects.claim("materialize:fallback:0", "fallback");
-            expect(owner.status).toBe("claimed");
-            if (owner.status !== "claimed") throw new Error("Expected a claimed lease");
-            await harness.effects.complete("materialize:fallback:0", "fallback", {}, owner.binding);
-            await expect(harness.effects.claim("materialize:fallback:0", "fallback")).resolves.toEqual({ status: "completed", result: {} });
-        } finally {
-            harness.dispose();
-        }
-    });
+    test("没有 Web Locks 时仍能在单标签互斥领取并持久化完成结果", async () => {
+        const fixture = fileURLToPath(new URL("./fixtures/generation-effect-fallback.harness.ts", import.meta.url));
+        const child = Bun.spawn([process.execPath, "test", fixture], { timeout: 20000, stdout: "pipe", stderr: "pipe" });
+        const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+        expect(exitCode, stdout + stderr).toBe(0);
+    }, 25000);
 });

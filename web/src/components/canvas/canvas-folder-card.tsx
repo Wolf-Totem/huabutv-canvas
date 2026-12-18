@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { ProjectPreview } from "@/components/canvas/canvas-project-card";
 import { ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, ShadcnDropdownMenuSeparator, ShadcnDropdownMenuTrigger, ShadcnInput, useShadcnFeedback } from "@/components/ui/shadcn";
-import { exportCanvasProjects } from "@/lib/canvas/canvas-export";
+import { useCanvasExport } from "./use-canvas-export";
 import { formatAbsoluteDateTime, formatRelativeTime } from "@/lib/relative-time";
 import { cn } from "@/lib/utils";
 import type { CanvasLibrarySummary } from "@/services/api/user-data";
@@ -27,6 +27,7 @@ type CanvasFolderCardProps = {
 export function CanvasFolderCard({ project, projectName, onClick, onPrefetch, opening = false }: CanvasFolderCardProps) {
     const { message } = useShadcnFeedback();
     const { t } = useTranslation();
+    const { exporting, exportProjects, canTransfer, transferHint } = useCanvasExport();
     const renameProject = useCanvasStore((state) => state.renameProject);
     const selectedIds = useCanvasUiStore((state) => state.selectedProjectIds);
     const editingId = useCanvasUiStore((state) => state.editingProjectId);
@@ -52,13 +53,14 @@ export function CanvasFolderCard({ project, projectName, onClick, onPrefetch, op
         }
     };
     const exportProject = async () => {
-        try {
-            const fullProject = await loadCanvasProjectForEditing(project.id);
-            if (!fullProject) throw new Error(t("canvasB.folderCard.notFound"));
-            await exportCanvasProjects([fullProject], project.title || t("canvasB.common.canvas"));
-        } catch (error) {
-            message.error(error instanceof Error ? error.message : t("canvasB.common.exportFailed"));
-        }
+        await exportProjects(
+            async () => {
+                const fullProject = await loadCanvasProjectForEditing(project.id);
+                if (!fullProject) throw new Error(t("canvasB.folderCard.notFound"));
+                return [fullProject];
+            },
+            project.title || t("canvasB.common.canvas"),
+        );
     };
 
     const handleOpenKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -160,7 +162,7 @@ export function CanvasFolderCard({ project, projectName, onClick, onPrefetch, op
                             <Pencil className="size-3.5" />
                             <span>{t("canvasB.common.rename")}</span>
                         </ShadcnDropdownMenuItem>
-                        <ShadcnDropdownMenuItem onSelect={() => void exportProject()}>
+                        <ShadcnDropdownMenuItem disabled={exporting || !canTransfer} title={transferHint} onSelect={() => void exportProject()}>
                             <Download className="size-3.5" />
                             <span>{t("canvasB.folderCard.exportCanvas")}</span>
                         </ShadcnDropdownMenuItem>

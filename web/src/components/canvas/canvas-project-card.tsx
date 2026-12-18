@@ -7,7 +7,7 @@ import { ShadcnDropdownMenu, ShadcnDropdownMenuContent, ShadcnDropdownMenuItem, 
 
 import { useCanvasStore, type CanvasProject } from "@/stores/canvas/use-canvas-store";
 import { useCanvasUiStore } from "@/stores/canvas/use-canvas-ui-store";
-import { exportCanvasProjects } from "@/lib/canvas/canvas-export";
+import { useCanvasExport } from "./use-canvas-export";
 import { CanvasNodeType, type CanvasNodeData } from "@/types/canvas";
 import { resourceFileUrl, resourceIdFromStorageKey } from "@/services/api/resources";
 import { resolveBackendApiUrl } from "@/stores/use-config-store";
@@ -36,6 +36,7 @@ export function CanvasCreateCard({ disabled, onClick }: { disabled?: boolean; on
 
 export function CanvasProjectCard({ project, projectName, variant = "library", readOnly = false, footer }: { project: CanvasProject; projectName?: string; variant?: "library" | "recent"; readOnly?: boolean; footer?: ReactNode }) {
     const { message } = useShadcnFeedback();
+    const { exporting, exportProjects, canTransfer, transferHint } = useCanvasExport();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const renameProject = useCanvasStore((state) => state.renameProject);
@@ -133,7 +134,7 @@ export function CanvasProjectCard({ project, projectName, variant = "library", r
                                     </button>
                                 </ShadcnDropdownMenuTrigger>
                                 <ShadcnDropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
-                                    <ShadcnDropdownMenuItem onSelect={() => void exportCanvasProjects([project], project.title || "画布")}>
+                                    <ShadcnDropdownMenuItem disabled={exporting || !canTransfer} title={transferHint} onSelect={() => void exportProjects(async () => [project], project.title || "画布")}>
                                         <Download className="size-3.5" />
                                         <span>导出画布</span>
                                     </ShadcnDropdownMenuItem>

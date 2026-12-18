@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider, useTranslation } from "react-i18next";
 
@@ -19,6 +19,21 @@ import { useLocaleStore } from "@/stores/use-locale-store";
 import { useEffectiveSkin } from "@/stores/use-appearance-preferences-store";
 import { applyThemePackCanvas } from "@/themes/apply";
 import { ensureThemePackLoaded } from "@/themes/load";
+import { useCanvasTransferStore } from "@/stores/canvas/use-canvas-transfer-store";
+
+const CanvasTransferDialogs = lazy(() => import("@/components/canvas/canvas-transfer-dialogs"));
+const LegacyAntdScope = lazy(() => import("@/components/layout/legacy-antd-scope"));
+
+function CanvasTransferOverlay() {
+    const open = useCanvasTransferStore((state) => !!state.exportChoice || !!state.importRequest);
+    return open ? (
+        <Suspense fallback={null}>
+            <LegacyAntdScope workspace>
+                <CanvasTransferDialogs />
+            </LegacyAntdScope>
+        </Suspense>
+    ) : null;
+}
 
 const ClientRootInit = preloadableLazy<{ children: ReactNode }>(() => import("@/components/layout/client-root-init").then((module) => ({ default: module.ClientRootInit })));
 
@@ -101,7 +116,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
                         children
                     ) : (
                         <AuthSessionHydrator>
-                            <ClientRootBoundary>{children}</ClientRootBoundary>
+                            <ClientRootBoundary>
+                                {children}
+                                <CanvasTransferOverlay />
+                            </ClientRootBoundary>
                         </AuthSessionHydrator>
                     )}
                 </QueryClientProvider>

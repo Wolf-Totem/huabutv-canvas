@@ -10,8 +10,8 @@ import (
 )
 
 func TestHuabuSchemaPreservesOfficialMigrationContracts(t *testing.T) {
-	if CurrentSchemaVersion != 122 || huabuSchemaOffset != 1 {
-		t.Fatalf("local schema = %d, offset = %d, want 122 and 1", CurrentSchemaVersion, huabuSchemaOffset)
+	if CurrentSchemaVersion != 127 || huabuSchemaOffset != 1 {
+		t.Fatalf("local schema = %d, offset = %d, want 127 and 1", CurrentSchemaVersion, huabuSchemaOffset)
 	}
 	expected := map[int64]string{
 		92: "model_sync_text_cost_rules", 93: "drama_reference_controls",
@@ -28,7 +28,9 @@ func TestHuabuSchemaPreservesOfficialMigrationContracts(t *testing.T) {
 		116: "drama_episode_novel_dialogue_mode", 117: "drama_episode_source_windows",
 		118: "drama_settings_presets", 119: "drama_video_edit_points",
 		120: "creative_mcp_market_templates", 121: "drama_batch_pipeline",
-		122: "discover_canvases",
+		122: "discover_canvases", 123: "resource_objects",
+		124: "canvas_transfer", 125: "task_resource_references",
+		126: "payment_reconciliation_bill_import", 127: "database_backup_jobs",
 	}
 	expectedChecksums := map[int64]string{
 		92:  "sha256:model-sync-text-cost-rules-v92",
@@ -282,8 +284,8 @@ func TestHuabuSchemaUpgradePreservesApplied111(t *testing.T) {
 		if err := db.Order("version").Find(&all).Error; err != nil {
 			t.Fatal(err)
 		}
-		if len(all) != len(before)+11 || all[len(all)-1].Version != 122 {
-			t.Fatalf("expected eleven new receipts through 122, got %+v", all)
+		if len(all) != len(before)+16 || all[len(all)-1].Version != 127 {
+			t.Fatalf("expected sixteen new receipts through 127, got %+v", all)
 		}
 		if attempt == 0 {
 			firstUpgrade = all
