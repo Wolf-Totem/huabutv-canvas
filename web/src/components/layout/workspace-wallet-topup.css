@@ -2656,3 +2656,13 @@ html:not(.dark) .wallet-redeem-go-shop-btn {
         width: 100px;
     }
 }
+
+@media (max-height: 760px) {
+    .workspace-wallet-fullscreen .workspace-wallet-content.wallet-redeem-theater {
+        overflow-y: auto;
+    }
+    .wallet-redeem-shop {
+        flex: 1 0 420px;
+        min-height: 420px;
+    }
+}

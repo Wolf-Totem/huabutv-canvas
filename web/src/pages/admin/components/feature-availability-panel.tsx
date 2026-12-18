@@ -192,8 +192,8 @@ const featureGroups: FeatureGroup[] = [
             {
                 key: "redeemShopEnabled",
                 title: "联动小铺发卡支付",
-                location: "钱包中心 · 发卡购买",
-                description: "开启后前台钱包新增「发卡购买」独立支付页，直接同步联动小铺商品并支持站内支付宝/微信直付与自动兑换；关闭后隐藏该页，后台店铺链接与兑换码功能完整保留。",
+                location: "钱包中心 · 兑换页下方",
+                description: "开启后在前台钱包「兑换」页面下方展示联动小铺商品选购区，支持站内支付宝/微信直付与自动兑换；关闭后隐藏下方选购区，后台店铺链接与兑换码功能完整保留。",
                 icon: <Store className="size-4" aria-hidden="true" />,
                 link: { to: "/admin/payments?tab=redeem", label: "兑换码与店铺链接" },
             },

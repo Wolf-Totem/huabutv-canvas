@@ -225,7 +225,7 @@ export default function RedemptionCodesPanel({ createOpen, onCreateOpenChange, o
             setFeatureSetting(updatedRes.features);
             setGlobalFeatures(updatedRes.features);
             void refreshGlobalConfigBootstrap();
-            message.success(checked ? "已开启前台「发卡购买」联动小铺支付页" : "已隐藏前台「发卡购买」支付页（链接与兑换码功能已保留）");
+            message.success(checked ? "已开启「兑换」页下方的联动小铺发卡购买区" : "已隐藏「兑换」页下方的发卡购买区（链接与兑换码功能已保留）");
         } catch (error) {
             message.error(error instanceof Error ? error.message : "切换联动小铺前台开关失败");
         } finally {
@@ -559,7 +559,7 @@ export default function RedemptionCodesPanel({ createOpen, onCreateOpenChange, o
                         </Button>
                     ) : null}
                     <div className="flex items-center gap-2 rounded-lg border border-[var(--admin-card-border)] bg-[var(--admin-layer-2)] px-2.5 py-1.5">
-                        <span className="text-xs text-[var(--admin-text-secondary)]">前台「发卡购买」页</span>
+                        <span className="text-xs text-[var(--admin-text-secondary)]">兑换页下方「发卡购买」</span>
                         <Switch size="sm" checked={Boolean(featureSetting?.redeemShopEnabled)} loading={togglingRedeemShop || featureSetting === null} onChange={(checked) => void toggleRedeemShopVisible(checked)} />
                     </div>
                 </div>

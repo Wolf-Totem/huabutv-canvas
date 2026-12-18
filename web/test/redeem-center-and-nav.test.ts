@@ -59,8 +59,9 @@ test("wallet host and modal honor dual independent onlinePaymentEnabled and rede
     expect(hostSource).toContain('params.get("redeem")');
     expect(modalSource).toContain("{onlinePaymentEnabled ? (");
     expect(modalSource).toContain("{redeemShopEnabled ? (");
-    expect(modalSource).toContain('redeemShopEnabled && activeTab === "shop"');
+    expect(modalSource).toContain('open={open && activeTab === "redeem"}');
     expect(modalSource).toContain("WorkspaceRedeemShop");
+    expect(modalSource).not.toContain('activeTab === "shop"');
     expect(modalSource).toContain("一键粘贴并兑换");
     expect(modalSource).toContain("onPaste={handleRedeemPaste}");
     expect(modalSource).not.toContain("<iframe");

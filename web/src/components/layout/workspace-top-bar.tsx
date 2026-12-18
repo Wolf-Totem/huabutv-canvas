@@ -139,7 +139,7 @@ export function WorkspaceTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen:
                                 className="app-workspace-topbar-topup"
                                 onPointerEnter={() => prefetchWalletTopupConfig(queryClient, true)}
                                 onFocus={() => prefetchWalletTopupConfig(queryClient, true)}
-                                onClick={() => openWorkspaceWallet(onlinePaymentEnabled ? { tab: "topup", category: "credits" } : redeemShopEnabled ? { tab: "shop" } : { tab: "redeem" })}
+                                onClick={() => openWorkspaceWallet(onlinePaymentEnabled ? { tab: "topup", category: "credits" } : { tab: "redeem" })}
                             >
                                 {onlinePaymentEnabled ? t("account.wallet.tabTopup") : redeemShopEnabled ? "发卡购买" : t("account.wallet.tabRedeem")}
                             </button>
