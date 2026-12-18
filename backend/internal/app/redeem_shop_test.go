@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"sync/atomic"
 	"testing"
 
 	"huabutv/backend/internal/database"
 	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/platform"
 	"huabutv/backend/internal/repository"
 )
 
@@ -115,7 +117,11 @@ func TestRedeemShopCatalogOrderAndAutoRedeem(t *testing.T) {
 	if err := database.MigrateSchema(db); err != nil {
 		t.Fatal(err)
 	}
-	svc := New(repository.New(db), t.TempDir())
+	dataDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dataDir, ".settings-key"), []byte("0123456789abcdef0123456789abcdef"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	svc := New(repository.New(db), dataDir)
 	svc.redeemShopClient = srv.Client()
 
 	admin := &model.User{ID: "admin-shop", Username: "admin-shop", Role: model.UserRoleAdmin, Status: model.UserStatusActive}
@@ -141,6 +147,23 @@ func TestRedeemShopCatalogOrderAndAutoRedeem(t *testing.T) {
 
 	rawAppearance, _ := json.Marshal(map[string]any{"redeemPurchaseUrl": srv.URL + "/shop/9FSLSKTX"})
 	if err := db.Create(&model.SystemSetting{Key: "appearance", ValueJSON: string(rawAppearance)}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	// Default feature flag disables redeemShop storefront while preserving configured URL
+	if _, err := svc.RedeemShopCatalog(context.Background(), false); err == nil {
+		t.Fatal("expected RedeemShopCatalog to be forbidden when redeemShopEnabled=false")
+	}
+	if _, err := svc.CreateRedeemShopOrder(context.Background(), buyer, CreateRedeemShopOrderRequest{
+		GoodsKey: "97lyob", Quantity: 1, ChannelID: 1,
+	}, "127.0.0.1"); err == nil {
+		t.Fatal("expected CreateRedeemShopOrder to be forbidden when redeemShopEnabled=false")
+	}
+
+	// Enable redeemShop independently while leaving onlinePaymentEnabled untouched
+	flags := platform.DefaultFeatureAvailability()
+	flags.RedeemShopEnabled = true
+	if _, err := svc.UpdateFeatureAvailability(admin, flags); err != nil {
 		t.Fatal(err)
 	}
 

@@ -566,6 +566,8 @@ export function updateAdminFeatureAvailability(
             | "shortDramaEnabled"
             | "taskCenterEnabled"
             | "creditsEnabled"
+            | "onlinePaymentEnabled"
+            | "redeemShopEnabled"
             | "teamsEnabled"
             | "customChannelsEnabled"
             | "frontendModelsEnabled"

@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { packageDirectories } from "./package-directories.mjs";
+import { dashscopeHappywanVideoSpec } from "./dashscope-happywan-video/protocol.mjs";
 import { klingV4Spec } from "./kling-v4-official/protocol.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -95,6 +96,7 @@ function add(spec) {
 }
 
 add(klingV4Spec({ ref, omit, coalesce, addNumbers, multiply, map, filter, eq, ne, gt, gte, lte, and, len, trim, at, conditional, first, sorted }));
+add(dashscopeHappywanVideoSpec({ ref, omit, coalesce, map, filter, eq, ne, gt, gte, lte, and, len, trim, lower, at, conditional, sorted, bearer, jsonCreate, asyncResponse }));
 
 add({
   id: "openai-images", providerId: "openai-image", name: "OpenAI Images", vendor: "OpenAI", capability: "image",
@@ -543,6 +545,48 @@ add({
         mimeType: conditional(eq(ref("request.extra.audioFormat"), "wav"), "audio/wav", conditional(eq(ref("request.extra.audioFormat"), "pcm"), "audio/pcm", conditional(eq(ref("request.extra.audioFormat"), "ogg_opus"), "audio/ogg", "audio/mpeg")))
       })
     )
+  }
+});
+
+add({
+  id: "volcengine-ark-audio", version: "1.0.0", providerId: "volcengine-ark-audio", name: "火山方舟音频生成", vendor: "Volcengine", capability: "audio",
+  description: "火山方舟 Seed-Audio 1.5 同步音频生成接口，使用 Ark API Key。",
+  readmeIntro: "火山方舟 Seed-Audio 音频生成官方声明式协议插件；接口和凭证与 openspeech 豆包音频生成不同。",
+  baseUrl: "https://ark.cn-beijing.volces.com", auth: bearer, params: audioParams,
+  notes: "同步 POST /api/v3/contents/generations。content 第一项为 text；连接参考音频时追加 audio_url 内容块并标记 role=reference_audio，URL 和 data URL 都放在 audio_url.url。输出从 content.audios[0].url 读取，链接 24 小时有效；usage.final_duration_ms 只用于排查，不替代宿主实测时长。",
+  create: jsonCreate("/api/v3/contents/generations", {
+    model: ref("request.model"),
+    content: {
+      $concatArrays: [
+        [{ type: "text", text: ref("request.prompt") }],
+        map(ref("request.audios"), "media", {
+          type: "audio_url",
+          audio_url: { url: ref("media.value") },
+          role: "reference_audio"
+        })
+      ]
+    },
+    output_format: conditional(
+      eq(ref("request.extra.audioFormat"), "mp3"),
+      "mp3",
+      conditional(
+        eq(ref("request.extra.audioFormat"), "pcm"),
+        "pcm",
+        conditional({ $or: [eq(ref("request.extra.audioFormat"), "opus"), eq(ref("request.extra.audioFormat"), "ogg_opus")] }, "ogg_opus", "wav")
+      )
+    ),
+    audio_config: omit({
+      speech_rate: conditional(and(ref("request.extra.audioSpeed"), ne(toFloat(ref("request.extra.audioSpeed")), 0)), addNumbers(multiply(toFloat(ref("request.extra.audioSpeed")), 100), -100))
+    })
+  }),
+  response: {
+    errorPaths: ["error.code"],
+    messagePaths: ["error.message"],
+    status: "succeeded",
+    resultKind: "audio",
+    resultEphemeral: true,
+    audios: coalesce(ref("response.content.audios.0.url")),
+    usage: ref("response.usage")
   }
 });
 

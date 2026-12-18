@@ -34,6 +34,7 @@ export function WorkspaceTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen:
     const user = useUserStore((state) => state.user);
     const creditsEnabled = useUserStore((state) => state.features.creditsEnabled);
     const onlinePaymentEnabled = useUserStore((state) => state.features.onlinePaymentEnabled);
+    const redeemShopEnabled = useUserStore((state) => state.features.redeemShopEnabled);
     const teamsEnabled = useUserStore((state) => state.features.teamsEnabled);
     const BalanceMark = useThemePack()?.creditMark ?? Coins;
     const { pathname } = useLocation();
@@ -138,9 +139,9 @@ export function WorkspaceTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen:
                                 className="app-workspace-topbar-topup"
                                 onPointerEnter={() => prefetchWalletTopupConfig(queryClient, true)}
                                 onFocus={() => prefetchWalletTopupConfig(queryClient, true)}
-                                onClick={() => openWorkspaceWallet(onlinePaymentEnabled ? { tab: "topup", category: "credits" } : { tab: "redeem" })}
+                                onClick={() => openWorkspaceWallet(onlinePaymentEnabled ? { tab: "topup", category: "credits" } : redeemShopEnabled ? { tab: "shop" } : { tab: "redeem" })}
                             >
-                                {onlinePaymentEnabled ? t("account.wallet.tabTopup") : t("account.wallet.tabRedeem")}
+                                {onlinePaymentEnabled ? t("account.wallet.tabTopup") : redeemShopEnabled ? "发卡购买" : t("account.wallet.tabRedeem")}
                             </button>
                         )}
                     </div>

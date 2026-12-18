@@ -47,9 +47,15 @@ func TestHuifuReconciliationUsesSavedConfigAndCreditsOnce(t *testing.T) {
 	bill := []payment.BillRecord{{MerchantOrderNo: order.MerchantOrderNo, ProviderTradeNo: "trade-" + order.ID, AmountFen: order.ChargeAmountFen, Currency: "CNY", PaidAt: time.Now()}}
 	run := &model.PaymentReconciliationRun{ID: "run", ProviderID: order.ProviderID}
 	for i := 0; i < 2; i++ {
-		items, matched, recovered, failed, err := svc.comparePaymentReconciliation(context.Background(), provider, payment.Config{"huifuId": "new-merchant"}, run, time.Now(), bill, nil)
-		if err != nil || failed != 0 || len(items) != 1 || matched+recovered != 1 {
-			t.Fatalf("items=%+v matched=%d recovered=%d failed=%d err=%v", items, matched, recovered, failed, err)
+		items := paymentReconciliationBillItems(run, bill, nil)
+		if len(items) != 1 {
+			t.Fatalf("items=%+v", items)
+		}
+		if err := svc.checkPaymentReconciliationItem(context.Background(), svc.repo, &items[0]); err != nil {
+			t.Fatalf("checkPaymentReconciliationItem err=%v", err)
+		}
+		if items[0].Result != model.PaymentReconciliationRecovered && items[0].Result != model.PaymentReconciliationMatched {
+			t.Fatalf("unexpected item result: %+v", items[0])
 		}
 	}
 	var ledgers int64
@@ -125,9 +131,16 @@ func TestHuifuReconciliationNeverGrantsFromBillWithoutMatchingSignedQuery(t *tes
 				return result, nil
 			}}
 			svc.paymentRegistry, _ = payment.NewRegistry(provider)
-			_, _, recovered, failed, err := svc.comparePaymentReconciliation(context.Background(), provider, payment.Config{}, &model.PaymentReconciliationRun{ProviderID: paymentmeta.OverseasProvider}, time.Now(), []payment.BillRecord{{MerchantOrderNo: order.MerchantOrderNo, ProviderTradeNo: "trade", AmountFen: 1000, Currency: "CNY"}}, nil)
-			if err != nil || recovered != 0 || failed != 1 {
-				t.Fatalf("recovered=%d failed=%d err=%v", recovered, failed, err)
+			run := &model.PaymentReconciliationRun{ID: "run", ProviderID: paymentmeta.OverseasProvider}
+			items := paymentReconciliationBillItems(run, []payment.BillRecord{{MerchantOrderNo: order.MerchantOrderNo, ProviderTradeNo: "trade", AmountFen: 1000, Currency: "CNY", PaidAt: time.Now()}}, nil)
+			if len(items) != 1 {
+				t.Fatalf("items=%+v", items)
+			}
+			if err := svc.checkPaymentReconciliationItem(context.Background(), svc.repo, &items[0]); err != nil {
+				t.Fatalf("checkPaymentReconciliationItem err=%v", err)
+			}
+			if items[0].Result == model.PaymentReconciliationRecovered || items[0].Result == model.PaymentReconciliationMatched || items[0].Resolved {
+				t.Fatalf("expected non-granted result, got %+v", items[0])
 			}
 			actual, _ := svc.repo.PaymentOrder(order.ID)
 			if actual.Status != model.PaymentOrderClosing || actual.CreditedAt != nil {

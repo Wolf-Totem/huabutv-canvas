@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { App, Button, Skeleton } from "antd";
 import { Switch } from "@/pages/admin/ui/controls";
-import { AlertTriangle, ArrowUpRight, Boxes, Clapperboard, Coins, CornerDownRight, History, ImageIcon, LayoutGrid, MonitorCog, PlugZap, Quote, RadioTower, RefreshCw, ShieldCheck, ShoppingBag, SlidersHorizontal, Video, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Boxes, Clapperboard, Coins, CornerDownRight, History, ImageIcon, LayoutGrid, MonitorCog, PlugZap, Quote, RadioTower, RefreshCw, ShieldCheck, ShoppingBag, SlidersHorizontal, Store, Video, Wallet } from "lucide-react";
 
 import { Link } from "react-router";
 
@@ -18,6 +18,7 @@ type FeatureKey =
     | "taskCenterEnabled"
     | "creditsEnabled"
     | "onlinePaymentEnabled"
+    | "redeemShopEnabled"
     | "teamsEnabled"
     | "customChannelsEnabled"
     | "inspirationSourcesVisible"
@@ -58,6 +59,7 @@ const editableFeatureKeys: FeatureKey[] = [
     "taskCenterEnabled",
     "creditsEnabled",
     "onlinePaymentEnabled",
+    "redeemShopEnabled",
     "teamsEnabled",
     "customChannelsEnabled",
     "inspirationSourcesVisible",
@@ -180,11 +182,19 @@ const featureGroups: FeatureGroup[] = [
             },
             {
                 key: "onlinePaymentEnabled",
-                title: "在线支付与订单",
+                title: "原在线支付与我的订单",
                 location: "钱包中心 · 充值 / 我的订单",
-                description: "关闭后前台隐藏在线充值和「我的订单」页签，仅保留兑换码购买与兑换入口；支持随时重新开启。",
+                description: "关闭后仅在前台隐藏原有在线充值和「我的订单」页签，历史订单与支付渠道配置全部保留，随时打开即可恢复。",
                 icon: <Wallet className="size-4" aria-hidden="true" />,
                 link: { to: "/admin/payments", label: "支付与商品配置" },
+            },
+            {
+                key: "redeemShopEnabled",
+                title: "联动小铺发卡支付",
+                location: "钱包中心 · 发卡购买",
+                description: "开启后前台钱包新增「发卡购买」独立支付页，直接同步联动小铺商品并支持站内支付宝/微信直付与自动兑换；关闭后隐藏该页，后台店铺链接与兑换码功能完整保留。",
+                icon: <Store className="size-4" aria-hidden="true" />,
+                link: { to: "/admin/payments?tab=redeem", label: "兑换码与店铺链接" },
             },
         ],
     },
@@ -627,6 +637,7 @@ function toEditablePayload(features: FeatureAvailability) {
         taskCenterEnabled: features.taskCenterEnabled,
         creditsEnabled: features.creditsEnabled,
         onlinePaymentEnabled: features.onlinePaymentEnabled,
+        redeemShopEnabled: features.redeemShopEnabled,
         teamsEnabled: features.teamsEnabled,
         customChannelsEnabled: features.customChannelsEnabled,
         inspirationSourcesVisible: features.inspirationSourcesVisible,
@@ -653,7 +664,7 @@ function parseFeatureAvailability(value: unknown): FeatureAvailability {
     if (!value || typeof value !== "object") throw new Error("功能开放配置响应格式无效");
     const record = value as Record<string, unknown>;
     for (const key of editableFeatureKeys) {
-        if (key === "onlinePaymentEnabled") continue;
+        if (key === "onlinePaymentEnabled" || key === "redeemShopEnabled") continue;
         if (typeof record[key] !== "boolean") throw new Error("功能开放配置响应缺少有效开关状态");
     }
     return {
@@ -662,6 +673,7 @@ function parseFeatureAvailability(value: unknown): FeatureAvailability {
         taskCenterEnabled: record.taskCenterEnabled as boolean,
         creditsEnabled: record.creditsEnabled as boolean,
         onlinePaymentEnabled: typeof record.onlinePaymentEnabled === "boolean" ? record.onlinePaymentEnabled : true,
+        redeemShopEnabled: typeof record.redeemShopEnabled === "boolean" ? record.redeemShopEnabled : false,
         teamsEnabled: record.teamsEnabled as boolean,
         customChannelsEnabled: record.customChannelsEnabled as boolean,
         inspirationSourcesVisible: record.inspirationSourcesVisible as boolean,

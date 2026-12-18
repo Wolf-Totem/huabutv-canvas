@@ -27,6 +27,7 @@ const (
 	FeatureTaskCenter            = platform.FeatureTaskCenter
 	FeatureCredits               = platform.FeatureCredits
 	FeatureOnlinePayment         = platform.FeatureOnlinePayment
+	FeatureRedeemShop            = platform.FeatureRedeemShop
 	FeatureTeams                 = platform.FeatureTeams
 	FeatureCustomChannels        = platform.FeatureCustomChannels
 	FeatureFrontendModels        = platform.FeatureFrontendModels

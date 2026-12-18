@@ -7,10 +7,14 @@ import { PaginationBar } from "@/pages/admin/components/admin-ui";
 import { formatCredits } from "@/constant/credits";
 import { formatStorageCapacity, formatStorageDuration } from "@/lib/account-storage-usage";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { Switch } from "@/pages/admin/ui/controls";
 import { getAdminAppearance, updateAdminAppearance, type AdminAppearance } from "@/services/api/appearance";
+import { getAdminFeatureAvailability, updateAdminFeatureAvailability } from "@/services/api/auth";
 import { listAdminTopupProducts, type TopupProduct } from "@/services/api/payments";
 import { ApiError } from "@/services/api/request";
 import { listAdminUserGroups, type UserGroup } from "@/services/api/user-groups";
+import { refreshGlobalConfigBootstrap } from "@/stores/use-global-config-store";
+import { useUserStore, type FeatureAvailability } from "@/stores/use-user-store";
 import {
     createAdminRedeemBatch,
     disableAdminRedeemBatch,
@@ -138,6 +142,9 @@ export default function RedemptionCodesPanel({ createOpen, onCreateOpenChange, o
     const [appearanceSetting, setAppearanceSetting] = useState<AdminAppearance | null>(null);
     const [purchaseUrlDraft, setPurchaseUrlDraft] = useState("");
     const [savingPurchaseUrl, setSavingPurchaseUrl] = useState(false);
+    const [featureSetting, setFeatureSetting] = useState<FeatureAvailability | null>(null);
+    const [togglingRedeemShop, setTogglingRedeemShop] = useState(false);
+    const setGlobalFeatures = useUserStore((state) => state.setFeatures);
     const [form] = Form.useForm<RedeemFormValues>();
     const listRequestRef = useRef(0);
     const createInFlightRef = useRef(false);
@@ -192,10 +199,10 @@ export default function RedemptionCodesPanel({ createOpen, onCreateOpenChange, o
         }
     };
 
-    // 加载用户组（用于回显会员组名称与新建会员卡）与发卡购买链接。
+    // 加载用户组（用于回显会员组名称与新建会员卡）、发卡购买链接与前台显示开关。
     useEffect(() => {
         let active = true;
-        void Promise.allSettled([listAdminUserGroups(), getAdminAppearance(), listAdminTopupProducts()]).then(([groupsRes, appearanceRes, productsRes]) => {
+        void Promise.allSettled([listAdminUserGroups(), getAdminAppearance(), listAdminTopupProducts(), getAdminFeatureAvailability()]).then(([groupsRes, appearanceRes, productsRes, featuresRes]) => {
             if (!active) return;
             if (groupsRes.status === "fulfilled") setUserGroups(groupsRes.value.groups || []);
             if (appearanceRes.status === "fulfilled") {
@@ -203,11 +210,28 @@ export default function RedemptionCodesPanel({ createOpen, onCreateOpenChange, o
                 setPurchaseUrlDraft(appearanceRes.value.redeemPurchaseUrl || "");
             }
             if (productsRes.status === "fulfilled") setTopupProducts(productsRes.value.products || []);
+            if (featuresRes.status === "fulfilled") setFeatureSetting(featuresRes.value.features);
         });
         return () => {
             active = false;
         };
     }, []);
+
+    const toggleRedeemShopVisible = async (checked: boolean) => {
+        if (togglingRedeemShop) return;
+        setTogglingRedeemShop(true);
+        try {
+            const updatedRes = await updateAdminFeatureAvailability({ redeemShopEnabled: checked });
+            setFeatureSetting(updatedRes.features);
+            setGlobalFeatures(updatedRes.features);
+            void refreshGlobalConfigBootstrap();
+            message.success(checked ? "已开启前台「发卡购买」联动小铺支付页" : "已隐藏前台「发卡购买」支付页（链接与兑换码功能已保留）");
+        } catch (error) {
+            message.error(error instanceof Error ? error.message : "切换联动小铺前台开关失败");
+        } finally {
+            setTogglingRedeemShop(false);
+        }
+    };
 
     useEffect(() => {
         if (createOpen) {
@@ -510,14 +534,14 @@ export default function RedemptionCodesPanel({ createOpen, onCreateOpenChange, o
 
     return (
         <div className="admin-redemption-codes flex min-h-0 flex-1 flex-col gap-3">
-            {/* 发卡购买链接快捷设置条（与站点外观里的 redeemPurchaseUrl 实时同步） */}
+            {/* 联动小铺发卡支付开关 + 店铺链接快捷设置条 */}
             <section className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--admin-card-border)] bg-[var(--admin-layer-1)] px-4 py-3" aria-label="内置发卡购买链接配置">
                 <div className="flex items-center gap-2 text-xs font-medium text-[var(--admin-text-primary)] shrink-0">
                     <Link2 className="size-4 text-sky-400" aria-hidden="true" />
-                    <span>前台内置发卡购买链接</span>
+                    <span>联动小铺店铺链接</span>
                 </div>
                 <Input
-                    className="min-w-[260px] flex-1"
+                    className="min-w-[240px] flex-1"
                     value={purchaseUrlDraft}
                     maxLength={500}
                     allowClear
@@ -525,7 +549,7 @@ export default function RedemptionCodesPanel({ createOpen, onCreateOpenChange, o
                     onChange={(event) => setPurchaseUrlDraft(event.target.value)}
                     onPressEnter={() => void savePurchaseUrl()}
                 />
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <Button type="primary" loading={savingPurchaseUrl} disabled={!purchaseUrlDirty} onClick={() => void savePurchaseUrl()}>
                         保存链接
                     </Button>
@@ -534,6 +558,10 @@ export default function RedemptionCodesPanel({ createOpen, onCreateOpenChange, o
                             打开预览
                         </Button>
                     ) : null}
+                    <div className="flex items-center gap-2 rounded-lg border border-[var(--admin-card-border)] bg-[var(--admin-layer-2)] px-2.5 py-1.5">
+                        <span className="text-xs text-[var(--admin-text-secondary)]">前台「发卡购买」页</span>
+                        <Switch size="sm" checked={Boolean(featureSetting?.redeemShopEnabled)} loading={togglingRedeemShop || featureSetting === null} onChange={(checked) => void toggleRedeemShopVisible(checked)} />
+                    </div>
                 </div>
             </section>
 

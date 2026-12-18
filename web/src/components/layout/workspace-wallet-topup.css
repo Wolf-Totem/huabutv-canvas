@@ -2583,6 +2583,40 @@ html:not(.dark) .wallet-redeem-good-card:hover .wallet-redeem-good-buy {
     color: #ffffff;
 }
 
+.wallet-redeem-go-shop-btn {
+    margin-left: auto;
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.28) 0%, rgba(14, 165, 233, 0.24) 100%);
+    color: #e0f2fe;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        border-color 140ms ease,
+        background 140ms ease,
+        transform 140ms ease;
+}
+
+.wallet-redeem-go-shop-btn:hover {
+    border-color: rgba(125, 211, 252, 0.72);
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.42) 0%, rgba(14, 165, 233, 0.36) 100%);
+    color: #ffffff;
+}
+
+html:not(.dark) .wallet-redeem-go-shop-btn {
+    background: rgba(37, 99, 235, 0.1);
+    color: #1d4ed8;
+    border-color: rgba(37, 99, 235, 0.28);
+}
+
 .wallet-redeem-shop-empty {
     flex: 1 1 0;
     display: flex;

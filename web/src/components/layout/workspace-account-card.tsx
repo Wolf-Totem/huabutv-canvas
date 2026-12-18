@@ -15,6 +15,7 @@ export function WorkspaceAccountCard({ onWallet, onNavigate, onSpaceCredits }: {
     const user = useUserStore((state) => state.user);
     const creditsEnabled = useUserStore((state) => state.features.creditsEnabled);
     const onlinePaymentEnabled = useUserStore((state) => state.features.onlinePaymentEnabled);
+    const redeemShopEnabled = useUserStore((state) => state.features.redeemShopEnabled);
     const referralAvailable = useUserStore((state) => state.referralAvailable);
     const { availableMicrocredits, account, refreshing, refresh } = useWalletBalance(user?.id, creditsEnabled);
     const { handleLogout, loggingOut } = useWorkspaceLogout();
@@ -58,7 +59,7 @@ export function WorkspaceAccountCard({ onWallet, onNavigate, onSpaceCredits }: {
                         <span className="workspace-account-card-copy">
                             <strong className="workspace-account-card-balance">{balance ?? "—"}</strong>
                             <span className="workspace-account-card-meta">
-                                {balance === null ? t("shell.account.refreshBalance") : poolParts.length ? poolParts.join(" · ") : onlinePaymentEnabled ? t("shell.account.topup") : t("account.wallet.tabRedeem")}
+                                {balance === null ? t("shell.account.refreshBalance") : poolParts.length ? poolParts.join(" · ") : onlinePaymentEnabled ? t("shell.account.topup") : redeemShopEnabled ? "前往发卡购买" : t("account.wallet.tabRedeem")}
                             </span>
                         </span>
                         {balance === null ? <RefreshCw aria-hidden className={refreshing ? "motion-safe:animate-spin" : undefined} /> : <ChevronRight aria-hidden />}

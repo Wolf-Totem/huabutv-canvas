@@ -44,17 +44,22 @@ test("collapsed sidebar rail pins short drama (projects) directly in primary gro
     expect(toolsGroup).not.toContain('toolItem("projects", "/projects", t)');
 });
 
-test("wallet host and modal honor onlinePaymentEnabled toggle and native online-pay redeem shop", async () => {
-    const [hostSource, modalSource, shopSource, topbarSource] = await Promise.all([
+test("wallet host and modal honor dual independent onlinePaymentEnabled and redeemShopEnabled toggles", async () => {
+    const [hostSource, modalSource, shopSource, topbarSource, featureAdminSource, redeemAdminSource] = await Promise.all([
         Bun.file(new URL("../src/components/layout/workspace-wallet-host.tsx", import.meta.url)).text(),
         Bun.file(new URL("../src/components/layout/workspace-wallet-modal.tsx", import.meta.url)).text(),
         Bun.file(new URL("../src/components/layout/workspace-redeem-shop.tsx", import.meta.url)).text(),
         Bun.file(new URL("../src/components/layout/workspace-top-bar.tsx", import.meta.url)).text(),
+        Bun.file(new URL("../src/pages/admin/components/feature-availability-panel.tsx", import.meta.url)).text(),
+        Bun.file(new URL("../src/pages/admin/components/redemption-codes-panel.tsx", import.meta.url)).text(),
     ]);
     expect(hostSource).toContain("onlinePaymentEnabled={onlinePaymentEnabled}");
+    expect(hostSource).toContain("redeemShopEnabled={redeemShopEnabled}");
     expect(hostSource).toContain("initialRedeemCode={openDetail.redeemCode}");
     expect(hostSource).toContain('params.get("redeem")');
     expect(modalSource).toContain("{onlinePaymentEnabled ? (");
+    expect(modalSource).toContain("{redeemShopEnabled ? (");
+    expect(modalSource).toContain('redeemShopEnabled && activeTab === "shop"');
     expect(modalSource).toContain("WorkspaceRedeemShop");
     expect(modalSource).toContain("一键粘贴并兑换");
     expect(modalSource).toContain("onPaste={handleRedeemPaste}");
@@ -65,5 +70,8 @@ test("wallet host and modal honor onlinePaymentEnabled toggle and native online-
     expect(shopSource).toContain("立即支付并自动兑换");
     expect(shopSource).toContain("PaymentCheckoutCode");
     expect(shopSource).not.toContain("<iframe");
-    expect(topbarSource).toContain('onlinePaymentEnabled ? t("account.wallet.tabTopup") : t("account.wallet.tabRedeem")');
+    expect(topbarSource).toContain('onlinePaymentEnabled ? t("account.wallet.tabTopup") : redeemShopEnabled ? "发卡购买" : t("account.wallet.tabRedeem")');
+    expect(featureAdminSource).toContain('"onlinePaymentEnabled"');
+    expect(featureAdminSource).toContain('"redeemShopEnabled"');
+    expect(redeemAdminSource).toContain("redeemShopEnabled");
 });

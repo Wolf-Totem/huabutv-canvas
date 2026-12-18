@@ -50,6 +50,7 @@ export function WorkspaceWalletHost() {
     const queryClient = useQueryClient();
     const creditsEnabled = useUserStore((state) => state.features.creditsEnabled);
     const onlinePaymentEnabled = useUserStore((state) => state.features.onlinePaymentEnabled);
+    const redeemShopEnabled = useUserStore((state) => state.features.redeemShopEnabled);
     const loggedIn = useUserStore((state) => Boolean(state.user));
     const userId = useUserStore((state) => state.user?.id);
     const { pathname, search } = useLocation();
@@ -61,10 +62,10 @@ export function WorkspaceWalletHost() {
     useEffect(() => {
         if (!loggedIn || !userId) return;
         const timer = window.setTimeout(() => {
-            prefetchWalletTopupConfig(queryClient, !onlinePaymentEnabled);
+            prefetchWalletTopupConfig(queryClient, !onlinePaymentEnabled || redeemShopEnabled);
         }, 1200);
         return () => window.clearTimeout(timer);
-    }, [loggedIn, userId, onlinePaymentEnabled, queryClient]);
+    }, [loggedIn, userId, onlinePaymentEnabled, redeemShopEnabled, queryClient]);
 
     // 积分关闭时仍要能打开钱包兑换存储容量/会员卡或购买存储空间。
     const applyOpen = (detail: WorkspaceWalletOpenDetail = {}) => {
@@ -115,6 +116,7 @@ export function WorkspaceWalletHost() {
                     open={open}
                     creditsEnabled={creditsEnabled}
                     onlinePaymentEnabled={onlinePaymentEnabled}
+                    redeemShopEnabled={redeemShopEnabled}
                     initialTab={openDetail.tab}
                     initialCategory={openDetail.category}
                     initialRedeemCode={openDetail.redeemCode}

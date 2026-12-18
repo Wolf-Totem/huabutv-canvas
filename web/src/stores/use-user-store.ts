@@ -39,6 +39,7 @@ export type FeatureAvailability = {
     taskCenterEnabled: boolean;
     creditsEnabled: boolean;
     onlinePaymentEnabled: boolean;
+    redeemShopEnabled: boolean;
     teamsEnabled: boolean;
     customChannelsEnabled: boolean;
     frontendModelsEnabled: boolean;
@@ -61,6 +62,7 @@ export const defaultFeatureAvailability: FeatureAvailability = {
     taskCenterEnabled: true,
     creditsEnabled: true,
     onlinePaymentEnabled: true,
+    redeemShopEnabled: false,
     teamsEnabled: false,
     customChannelsEnabled: true,
     frontendModelsEnabled: false,

@@ -7,8 +7,8 @@ export type WorkspaceWalletOpenDetail = {
     paymentInvalid?: boolean;
     /** 若链接携带 ?redeem=32位码，打开弹窗后自动填入并触发兑换。 */
     redeemCode?: string;
-    /** 打开后所在的标签，默认“充值”（在线支付关闭时默认“兑换”）。 */
-    tab?: "topup" | "redeem" | "income" | "history" | "orders";
+    /** 打开后所在的标签，默认优先“充值”，关闭原在线支付且开启联动小铺时默认“发卡购买”，否则默认“兑换”。 */
+    tab?: "topup" | "shop" | "redeem" | "income" | "history" | "orders";
     /** 充值页的商品分类，默认“全部”。 */
     category?: "all" | "credits" | "storage";
 };

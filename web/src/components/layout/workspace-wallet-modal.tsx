@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Input, Skeleton, type InputRef } from "antd";
-import { CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, ClipboardPaste, Coins, CreditCard, Crown, HardDrive, History, RefreshCw, TicketCheck, WalletCards } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, ClipboardPaste, Coins, CreditCard, Crown, HardDrive, History, RefreshCw, Store, TicketCheck, WalletCards } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -26,7 +26,7 @@ import { getWallet, redeemCredits, type RedeemShopOrderView, type WalletHistoryT
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { useUserStore } from "@/stores/use-user-store";
 
-type WalletModalTab = "topup" | "redeem" | "income" | "history" | "orders";
+type WalletModalTab = "topup" | "shop" | "redeem" | "income" | "history" | "orders";
 
 const storageGrantsQueryKey = ["account-storage-grants"] as const;
 
@@ -35,6 +35,7 @@ export function WorkspaceWalletModal({
     onClose,
     creditsEnabled = true,
     onlinePaymentEnabled = true,
+    redeemShopEnabled = false,
     initialTab,
     initialCategory,
     initialRedeemCode,
@@ -45,6 +46,7 @@ export function WorkspaceWalletModal({
     onClose: () => void;
     creditsEnabled?: boolean;
     onlinePaymentEnabled?: boolean;
+    redeemShopEnabled?: boolean;
     initialTab?: WalletModalTab;
     initialCategory?: TopupCategory;
     initialRedeemCode?: string;
@@ -56,7 +58,7 @@ export function WorkspaceWalletModal({
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const redeemPurchaseUrl = useAppearanceStore((state) => state.appearance.redeemPurchaseUrl);
-    const defaultTab: WalletModalTab = onlinePaymentEnabled ? "topup" : "redeem";
+    const defaultTab: WalletModalTab = onlinePaymentEnabled ? "topup" : redeemShopEnabled ? "shop" : "redeem";
     const [tab, setTab] = useState<WalletModalTab>(defaultTab);
     const [focusKind, setFocusKind] = useState<TopupProductKind | undefined>();
     const [focusToken, setFocusToken] = useState(0);
@@ -98,24 +100,23 @@ export function WorkspaceWalletModal({
     const grantsQuery = useQuery({ queryKey: storageGrantsQueryKey, queryFn: listMyStorageGrants, enabled: open, staleTime: 60_000 });
     const storageMeter = accountStorageMeter(storageQuery.data);
     const activeTab: WalletModalTab = useMemo(() => {
-        if (!onlinePaymentEnabled) {
-            if (tab === "income" || tab === "history") return creditsEnabled ? tab : "redeem";
-            return "redeem";
-        }
-        if (creditsEnabled || tab === "orders" || tab === "redeem") return tab;
-        return "topup";
-    }, [onlinePaymentEnabled, creditsEnabled, tab]);
+        if ((tab === "topup" || tab === "orders") && !onlinePaymentEnabled) return defaultTab;
+        if (tab === "shop" && !redeemShopEnabled) return defaultTab;
+        if ((tab === "income" || tab === "history") && !creditsEnabled) return defaultTab;
+        return tab;
+    }, [onlinePaymentEnabled, redeemShopEnabled, creditsEnabled, tab, defaultTab]);
 
     const selectedProduct = useMemo(() => products.find((item) => item.id === selectedProductId), [products, selectedProductId]);
     const selectedOption = useMemo(() => paymentOptions.find((item) => item.key === selectedOptionKey), [paymentOptions, selectedOptionKey]);
 
     useEffect(() => {
-        if (!open || activeTab !== "redeem") return;
+        if (!open || (activeTab !== "redeem" && activeTab !== "shop")) return;
         const onWindowFocus = () => {
             if (!awaitingShopReturnRef.current) return;
             awaitingShopReturnRef.current = false;
+            setTab("redeem");
             setPasteAttention(true);
-            redeemInputRef.current?.focus();
+            window.requestAnimationFrame(() => redeemInputRef.current?.focus());
             window.setTimeout(() => setPasteAttention(false), 6000);
         };
         window.addEventListener("focus", onWindowFocus);
@@ -194,7 +195,14 @@ export function WorkspaceWalletModal({
 
     useEffect(() => {
         if (!open) return;
-        const resolvedInitial: WalletModalTab = !onlinePaymentEnabled ? (initialTab === "income" || initialTab === "history" ? initialTab : "redeem") : initialTab || "topup";
+        const isTabAllowed = (candidate?: WalletModalTab): candidate is WalletModalTab => {
+            if (!candidate) return false;
+            if ((candidate === "topup" || candidate === "orders") && !onlinePaymentEnabled) return false;
+            if (candidate === "shop" && !redeemShopEnabled) return false;
+            if ((candidate === "income" || candidate === "history") && !creditsEnabled) return false;
+            return true;
+        };
+        const resolvedInitial: WalletModalTab = initialRedeemCode ? "redeem" : isTabAllowed(initialTab) ? initialTab : defaultTab;
         setTab(resolvedInitial);
         setFocusKind(initialCategory && initialCategory !== "all" ? initialCategory : undefined);
         setPage(1);
@@ -205,7 +213,7 @@ export function WorkspaceWalletModal({
             void redeemByCode(initialRedeemCode);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [open, onlinePaymentEnabled, initialRedeemCode]);
+    }, [open, onlinePaymentEnabled, redeemShopEnabled, initialRedeemCode]);
 
     useEffect(() => {
         if (!open || !onlinePaymentEnabled || !topupConfigQuery.data) return;
@@ -322,9 +330,13 @@ export function WorkspaceWalletModal({
         await payment.start(targetProduct.id, resolvedOption.providerId, resolvedOption.method, targetProduct.kind === "membership" ? targetProduct.updatedAt : undefined);
     };
 
-    // 定位到某类套餐：在线支付关闭时直接聚焦兑换输入框。
+    // 定位到某类套餐：优先原有在线充值，其次联动小铺发卡购买，最后聚焦兑换输入框。
     const focusProducts = (kind: TopupProductKind) => {
         if (!onlinePaymentEnabled) {
+            if (redeemShopEnabled) {
+                setTab("shop");
+                return;
+            }
             setTab("redeem");
             window.requestAnimationFrame(() => redeemInputRef.current?.focus());
             return;
@@ -405,6 +417,12 @@ export function WorkspaceWalletModal({
                                     </button>
                                 </>
                             ) : null}
+                            {redeemShopEnabled ? (
+                                <button type="button" role="tab" aria-selected={activeTab === "shop"} onClick={() => setTab("shop")}>
+                                    <Store />
+                                    发卡购买
+                                </button>
+                            ) : null}
                             <button type="button" role="tab" aria-selected={activeTab === "redeem"} onClick={() => setTab("redeem")}>
                                 <TicketCheck />
                                 {t("account.wallet.tabRedeem")}
@@ -449,6 +467,43 @@ export function WorkspaceWalletModal({
                                 navigate("/assets");
                             }}
                         />
+                    ) : redeemShopEnabled && activeTab === "shop" ? (
+                        <div className="workspace-wallet-content is-redeem wallet-redeem-theater">
+                            {lastRedeemNotice ? (
+                                <div className="wallet-redeem-success-banner" role="status">
+                                    <CheckCircle2 className="size-4 shrink-0" />
+                                    <span>{lastRedeemNotice}</span>
+                                </div>
+                            ) : null}
+                            <WorkspaceRedeemShop
+                                open={open && activeTab === "shop"}
+                                redeemPurchaseUrl={redeemPurchaseUrl}
+                                onAwaitingExternalReturn={() => {
+                                    awaitingShopReturnRef.current = true;
+                                }}
+                                onFillCode={(nextCode) => {
+                                    setCode(nextCode);
+                                    setTab("redeem");
+                                    window.requestAnimationFrame(() => redeemInputRef.current?.focus());
+                                }}
+                                onOrderAutoRedeemed={async (order: RedeemShopOrderView) => {
+                                    const redeemedCards = (order.cards || []).filter((item) => item.redeemed);
+                                    if (redeemedCards.length > 0) {
+                                        const summary = redeemedCards.length === 1 ? formatRedeemSuccessMessage(redeemedCards[0].reward) : `支付成功！已自动为您兑换 ${redeemedCards.length} 张卡密并实时到账`;
+                                        setLastRedeemNotice(summary);
+                                        await Promise.allSettled([
+                                            announceWalletUpdated(),
+                                            queryClient.invalidateQueries({ queryKey: accountFileStorageUsageQueryKey }),
+                                            queryClient.invalidateQueries({ queryKey: storageGrantsQueryKey }),
+                                            membership.refetch(),
+                                            refreshMembershipAccess(),
+                                            queryClient.invalidateQueries({ queryKey: ["drama-models"] }),
+                                        ]);
+                                        message.success(summary);
+                                    }
+                                }}
+                            />
+                        </div>
                     ) : activeTab === "redeem" ? (
                         <div className="workspace-wallet-content is-redeem wallet-redeem-theater">
                             <section className="wallet-redeem-hero" aria-label="兑换码核销区">
@@ -479,17 +534,31 @@ export function WorkspaceWalletModal({
                                 </div>
 
                                 <div className="wallet-redeem-steps" role="note" aria-label="兑换使用步骤提示">
-                                    <span className="wallet-redeem-step is-highlight">
-                                        <i>1</i>
-                                        下方选套餐 → 选支付宝/微信在线支付，付完自动兑换到账
-                                    </span>
-                                    <span className="wallet-redeem-step-arrow" aria-hidden="true">
-                                        ·
-                                    </span>
-                                    <span className="wallet-redeem-step">
-                                        <i>2</i>
-                                        已有卡密？直接粘贴到下方输入框或点「一键粘贴并兑换」即刻秒兑
-                                    </span>
+                                    {redeemShopEnabled ? (
+                                        <>
+                                            <span className="wallet-redeem-step is-highlight">
+                                                <i>1</i>
+                                                还没有兑换码？点右侧「前往发卡购买」可在线直付并自动兑换到账
+                                            </span>
+                                            <span className="wallet-redeem-step-arrow" aria-hidden="true">
+                                                ·
+                                            </span>
+                                            <span className="wallet-redeem-step">
+                                                <i>2</i>
+                                                已有卡密直接粘贴到下方输入框或点「一键粘贴并兑换」即刻秒兑
+                                            </span>
+                                            <button type="button" className="wallet-redeem-go-shop-btn" onClick={() => setTab("shop")}>
+                                                <Store className="size-3.5" />
+                                                <span>前往发卡购买</span>
+                                                <ArrowRight className="size-3.5" />
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <span className="wallet-redeem-step is-highlight">
+                                            <i>1</i>
+                                            获取 32 位兑换码后，在此直接按 Ctrl+V 粘贴或点「一键粘贴并兑换」即可自动提取并实时到账
+                                        </span>
+                                    )}
                                 </div>
 
                                 <div className="wallet-redeem-input-bar">
@@ -499,7 +568,7 @@ export function WorkspaceWalletModal({
                                         allowClear
                                         value={code}
                                         maxLength={128}
-                                        placeholder="购买完兑换码后，在此输入或直接 Ctrl+V 粘贴（自动提取 32 位卡密并立即兑换）"
+                                        placeholder="输入或直接 Ctrl+V 粘贴 32 位兑换码（支持积分 / 容量 / 会员卡自动识别秒兑）"
                                         onPaste={handleRedeemPaste}
                                         onChange={(event) => {
                                             const raw = event.target.value;
@@ -532,34 +601,6 @@ export function WorkspaceWalletModal({
                                     </div>
                                 ) : null}
                             </section>
-
-                            <WorkspaceRedeemShop
-                                open={open && activeTab === "redeem"}
-                                redeemPurchaseUrl={redeemPurchaseUrl}
-                                onAwaitingExternalReturn={() => {
-                                    awaitingShopReturnRef.current = true;
-                                }}
-                                onFillCode={(nextCode) => {
-                                    setCode(nextCode);
-                                    redeemInputRef.current?.focus();
-                                }}
-                                onOrderAutoRedeemed={async (order: RedeemShopOrderView) => {
-                                    const redeemedCards = (order.cards || []).filter((item) => item.redeemed);
-                                    if (redeemedCards.length > 0) {
-                                        const summary = redeemedCards.length === 1 ? formatRedeemSuccessMessage(redeemedCards[0].reward) : `支付成功！已自动为您兑换 ${redeemedCards.length} 张卡密并实时到账`;
-                                        setLastRedeemNotice(summary);
-                                        await Promise.allSettled([
-                                            announceWalletUpdated(),
-                                            queryClient.invalidateQueries({ queryKey: accountFileStorageUsageQueryKey }),
-                                            queryClient.invalidateQueries({ queryKey: storageGrantsQueryKey }),
-                                            membership.refetch(),
-                                            refreshMembershipAccess(),
-                                            queryClient.invalidateQueries({ queryKey: ["drama-models"] }),
-                                        ]);
-                                        message.success(summary);
-                                    }
-                                }}
-                            />
                         </div>
                     ) : (
                         <div className="workspace-wallet-content is-history">

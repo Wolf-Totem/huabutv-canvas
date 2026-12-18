@@ -849,6 +849,7 @@ var yingceSchemaMigrations = []migration{
 	{version: 4, name: "official_recommendation_consent", checksum: "sha256:official-recommendation-consent-v64-20261031", apply: func(tx *gorm.DB) error { return tx.AutoMigrate(&model.OfficialAssetRecommendation{}) }},
 	{version: 5, name: "membership_cards", checksum: "sha256:yingce-membership-cards-v1", apply: migrateMembershipCards},
 	{version: 6, name: "redeem_code_multi_rewards", checksum: "sha256:yingce-redeem-code-multi-rewards-v1", apply: migrateRedeemCodeMultiRewards},
+	{version: 7, name: "payment_reconciliation_bill_import", checksum: "sha256:yingce-payment-reconciliation-bill-import-v1", apply: migratePaymentReconciliationBillImport},
 }
 
 // migrateDramaCastVoiceLooks 为短剧设定补角色声音（声音库条目与样本音频）和造型（所属角色、造型名、默认适用章节）。

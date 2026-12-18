@@ -373,6 +373,9 @@ func (s *Service) redeemShopHTTPClient() *http.Client {
 }
 
 func (s *Service) RedeemShopCatalog(ctx context.Context, forceRefresh bool) (*RedeemShopCatalog, error) {
+	if err := s.RequireFeature(FeatureRedeemShop); err != nil {
+		return nil, err
+	}
 	appearance, err := s.Appearance()
 	if err != nil {
 		return nil, err
@@ -438,6 +441,9 @@ func (s *Service) RedeemShopCatalog(ctx context.Context, forceRefresh bool) (*Re
 func (s *Service) CreateRedeemShopOrder(ctx context.Context, user *model.User, req CreateRedeemShopOrderRequest, clientIP string) (*RedeemShopOrderView, error) {
 	if user == nil {
 		return nil, Unauthorized("请先登录")
+	}
+	if err := s.RequireFeature(FeatureRedeemShop); err != nil {
+		return nil, err
 	}
 	goodsKey := strings.TrimSpace(req.GoodsKey)
 	if !wzypTokenPattern.MatchString(goodsKey) {
