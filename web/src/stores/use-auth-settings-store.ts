@@ -34,17 +34,10 @@ export const useAuthSettingsStore = create<AuthSettingsStore>((set, get) => ({
         if (status === "ready" && settings && Date.now() - loadedAt <= maxAgeMs) return Promise.resolve(settings);
         if (inflight) return inflight;
         set({ status: "loading" });
-        inflight = import("@/stores/use-global-config-store")
-            .then(({ refreshGlobalConfigBootstrap, useGlobalConfigStore }) => refreshGlobalConfigBootstrap().then((boot) => boot?.auth || useGlobalConfigStore.getState().auth))
-            .then((bootAuth) => {
-                if (bootAuth) {
-                    set({ settings: bootAuth, status: "ready", loadedAt: Date.now() });
-                    return bootAuth;
-                }
-                return getAuthSettings().then((value) => {
-                    set({ settings: value, status: "ready", loadedAt: Date.now() });
-                    return value;
-                });
+        inflight = getAuthSettings()
+            .then((value) => {
+                set({ settings: value, status: "ready", loadedAt: Date.now() });
+                return value;
             })
             .catch((error: unknown) => {
                 // 只记录失败态，由调用方决定降级方式：登录表单隐藏验证码与第三方入口，注册表单提示重新读取。

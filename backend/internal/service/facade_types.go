@@ -411,7 +411,7 @@ type (
 	PublicRegistrationSetting                 = app.PublicRegistrationSetting
 	PublicRuntimeLimits                       = app.PublicRuntimeLimits
 	PublicRuntimePolicySetting                = app.PublicRuntimePolicySetting
-	PublicTurnstileSetting                    = app.PublicTurnstileSetting
+	PublicCaptchaSetting                      = app.PublicCaptchaSetting
 	PublicUserGroup                           = app.PublicUserGroup
 	PublicWechatSetting                       = app.PublicWechatSetting
 	PublishRequestProtocolRequest             = app.PublishRequestProtocolRequest
@@ -554,7 +554,8 @@ type (
 	ToolMutationRequest                       = app.ToolMutationRequest
 	ToolSummary                               = app.ToolSummary
 	TopupProductRequest                       = app.TopupProductRequest
-	TurnstileSettingRequest                   = app.TurnstileSettingRequest
+	CaptchaSettingRequest                     = app.CaptchaSettingRequest
+	EmailCodeRequest                          = app.EmailCodeRequest
 	UpdateAnnouncementRequest                 = app.UpdateAnnouncementRequest
 	UpdateAssetFolderRequest                  = app.UpdateAssetFolderRequest
 	UpdateBannerAnnouncementRequest           = app.UpdateBannerAnnouncementRequest

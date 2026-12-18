@@ -34,7 +34,7 @@ export default function AdminPluginsPage() {
     const [savingId, setSavingId] = useState("");
     const [uploadOpen, setUploadOpen] = useState(false);
     const [search, setSearch] = useState("");
-    const [kind, setKind] = useState<"all" | "application" | "protocol" | "payment" | "uploaded">("all");
+    const [kind, setKind] = useState<"all" | "application" | "protocol" | "payment" | "sms" | "uploaded">("all");
     const [availability, setAvailability] = useState<"all" | "available" | "unavailable">("all");
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
@@ -212,6 +212,11 @@ export default function AdminPluginsPage() {
             fixed: screens.md ? "right" : undefined,
             render: (_, item) => (
                 <div className="flex items-center justify-end gap-1">
+                    {item.management.kind === "sms" && (
+                        <Button size="small" onClick={() => navigate("/admin/settings/sms")}>
+                            配置渠道
+                        </Button>
+                    )}
                     <Button size="small" aria-label={`查看 ${item.manifest.name} 详情`} onClick={() => setDetailId(item.manifest.id)}>
                         查看
                     </Button>
@@ -270,6 +275,7 @@ export default function AdminPluginsPage() {
                                 { value: "application", label: "官方应用插件" },
                                 { value: "protocol", label: "系统协议插件" },
                                 { value: "payment", label: "支付协议插件" },
+                                { value: "sms", label: "短信服务插件" },
                                 { value: "uploaded", label: "上传的自定义插件" },
                             ]}
                         />
@@ -386,5 +392,6 @@ function managementLabel(value?: PluginManagement) {
     if (!value) return "系统协议";
     if (value.origin === "uploaded") return "自定义插件";
     if (value.kind === "application") return "官方应用";
+    if (value.kind === "sms") return "系统短信服务";
     return value.kind === "payment" ? "系统支付协议" : "系统协议";
 }

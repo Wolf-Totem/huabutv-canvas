@@ -43,12 +43,14 @@ func (s *Service) SaveSMSChannel(actor *model.User, id string, req SMSChannelReq
 	if err := s.appendAdminAudit(actor, "sms.channel.save", "sms_channel", result.ID, "保存短信渠道", map[string]any{"provider": result.Provider, "enabled": result.Enabled}); err != nil {
 		return nil, err
 	}
+	s.invalidateGlobalConfigBootstrap()
 	return result, nil
 }
 func (s *Service) DeleteSMSChannel(actor *model.User, id string) error {
 	if err := s.smsDomain().DeleteChannel(actor, id); err != nil {
 		return err
 	}
+	s.invalidateGlobalConfigBootstrap()
 	return s.appendAdminAudit(actor, "sms.channel.delete", "sms_channel", id, "删除短信渠道", nil)
 }
 func (s *Service) AdminSMSRecords(actor *model.User, channel, state string, page, size int) (*sms.RecordPage, error) {
@@ -75,6 +77,7 @@ func (s *Service) UpdateVerificationPolicy(actor *model.User, p VerificationPoli
 	if err := s.appendAdminAudit(actor, "auth.policy.update", "setting", "auth_verification_policy", "更新验证码登录注册策略", nil); err != nil {
 		return nil, err
 	}
+	s.invalidateGlobalConfigBootstrap()
 	return result, nil
 }
 func (s *Service) StartVerification(ctx context.Context, actor *model.User, req VerificationRequest) (*auth.VerificationTicket, error) {
