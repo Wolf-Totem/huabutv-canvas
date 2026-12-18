@@ -1688,29 +1688,474 @@ html:not(.dark) .wallet-redeem-shop-btn {
     border-color: rgba(15, 23, 42, 0.14);
 }
 
-/* 精准裁切容器：默认隐藏外部发卡站的顶部导航与店铺头部（~196px），只展示红框内的核心卡密商品卡 */
-.wallet-redeem-shop-viewport {
-    position: relative;
+/* 原生暗黑卡密选购模块（1:1 抓包还原发卡店铺分类 + 商品卡，告别突兀白底 iframe 与裁切偏差） */
+.wallet-redeem-paste-btn.is-attention {
+    border-color: rgba(56, 189, 248, 0.72) !important;
+    background: rgba(56, 189, 248, 0.16) !important;
+    color: #e0f2fe !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+}
+
+.wallet-redeem-shop-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    color: #7dd3fc;
+    font-style: normal;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.wallet-redeem-shop-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--user-ink-muted);
+    transition: border-color 140ms ease;
+}
+
+.wallet-redeem-shop-search:focus-within {
+    border-color: rgba(56, 189, 248, 0.5);
+}
+
+.wallet-redeem-shop-search input {
+    width: 132px;
+    border: 0;
+    background: transparent;
+    color: var(--user-ink);
+    font-size: 12px;
+    outline: none;
+}
+
+.wallet-redeem-shop-search input::placeholder {
+    color: var(--user-ink-muted);
+    opacity: 0.75;
+}
+
+html:not(.dark) .wallet-redeem-shop-search {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.14);
+}
+
+.wallet-redeem-catalog-body {
     flex: 1 1 0;
     min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 18px 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+/* 分类标签卡片区（复刻 div.fl_box 分类网格） */
+.wallet-redeem-cats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+    gap: 10px;
+}
+
+.wallet-redeem-cat-card {
+    appearance: none;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(255, 255, 255, 0.03);
+    text-align: left;
+    cursor: pointer;
     overflow: hidden;
-    background: #f5f7fb;
-}
-
-.wallet-redeem-shop-iframe {
-    display: block;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    background: #f5f7fb;
     transition:
-        margin-top 200ms ease,
-        height 200ms ease;
+        border-color 150ms ease,
+        background-color 150ms ease,
+        transform 150ms ease,
+        box-shadow 150ms ease;
 }
 
-.wallet-redeem-shop-viewport.is-cropped .wallet-redeem-shop-iframe {
-    margin-top: -196px;
-    height: calc(100% + 196px);
+.wallet-redeem-cat-card:hover {
+    border-color: rgba(56, 189, 248, 0.38);
+    background: rgba(56, 189, 248, 0.07);
+    transform: translateY(-1px);
+}
+
+.wallet-redeem-cat-card.is-active {
+    border-color: rgba(56, 189, 248, 0.7);
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.34) 0%, rgba(14, 165, 233, 0.22) 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(186, 230, 253, 0.28),
+        0 10px 24px -14px rgba(56, 189, 248, 0.65);
+}
+
+.wallet-redeem-cat-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--user-ink);
+    line-height: 1.3;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wallet-redeem-cat-meta {
+    font-size: 11.5px;
+    color: var(--user-ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.wallet-redeem-cat-card.is-active .wallet-redeem-cat-name {
+    color: #ffffff;
+}
+
+.wallet-redeem-cat-card.is-active .wallet-redeem-cat-meta {
+    color: #bae6fd;
+}
+
+.wallet-redeem-cat-check {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: #38bdf8;
+    color: #08121d;
+}
+
+html:not(.dark) .wallet-redeem-cat-card {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.1);
+}
+
+html:not(.dark) .wallet-redeem-cat-card.is-active {
+    background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+    border-color: #2563eb;
+}
+
+html:not(.dark) .wallet-redeem-cat-check {
+    background: rgba(255, 255, 255, 0.26);
+    color: #ffffff;
+}
+
+/* 商品卡片网格（复刻 div.fl_box 选择商品区） */
+.wallet-redeem-goods-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.wallet-redeem-goods-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.wallet-redeem-goods-heading span {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--user-ink);
+}
+
+.wallet-redeem-goods-heading small {
+    font-size: 12px;
+    color: var(--user-ink-muted);
+}
+
+.wallet-redeem-goods-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+    gap: 14px;
+}
+
+.wallet-redeem-good-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: linear-gradient(180deg, rgba(24, 30, 44, 0.88) 0%, rgba(16, 20, 30, 0.94) 100%);
+    text-decoration: none;
+    color: inherit;
+    transition:
+        transform 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms ease,
+        background-color 160ms ease;
+}
+
+.wallet-redeem-good-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.55);
+    box-shadow:
+        inset 0 1px 0 rgba(186, 230, 253, 0.2),
+        0 14px 32px -18px rgba(14, 165, 233, 0.55);
+}
+
+.wallet-redeem-good-card.is-soldout {
+    opacity: 0.6;
+}
+
+html:not(.dark) .wallet-redeem-good-card {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.1);
+    box-shadow: 0 4px 16px -12px rgba(15, 23, 42, 0.14);
+}
+
+html:not(.dark) .wallet-redeem-good-card:hover {
+    border-color: rgba(37, 99, 235, 0.45);
+    box-shadow: 0 12px 28px -16px rgba(37, 99, 235, 0.35);
+}
+
+.wallet-redeem-good-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.wallet-redeem-good-cat {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--user-ink-muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.wallet-redeem-good-stock {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.wallet-redeem-good-stock.is-ok {
+    background: rgba(34, 197, 94, 0.14);
+    color: #86efac;
+}
+
+.wallet-redeem-good-stock.is-low {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+}
+
+.wallet-redeem-good-stock.is-empty {
+    background: rgba(148, 163, 184, 0.14);
+    color: #94a3b8;
+}
+
+html:not(.dark) .wallet-redeem-good-stock.is-ok {
+    background: rgba(34, 197, 94, 0.12);
+    color: #15803d;
+}
+
+html:not(.dark) .wallet-redeem-good-stock.is-low {
+    background: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+}
+
+.wallet-redeem-good-name {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--user-ink);
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.wallet-redeem-good-desc {
+    margin: -4px 0 0;
+    font-size: 12px;
+    color: var(--user-ink-muted);
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.wallet-redeem-good-foot {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.wallet-redeem-good-price {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2px;
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+}
+
+.wallet-redeem-good-price i {
+    font-style: normal;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.wallet-redeem-good-price strong {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+}
+
+.wallet-redeem-good-price s {
+    margin-left: 5px;
+    font-size: 12px;
+    color: var(--user-ink-muted);
+    opacity: 0.7;
+}
+
+html:not(.dark) .wallet-redeem-good-price {
+    color: #2563eb;
+}
+
+.wallet-redeem-good-buy {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 9px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    color: #bae6fd;
+    font-size: 12px;
+    font-weight: 600;
+    transition:
+        background-color 140ms ease,
+        color 140ms ease;
+}
+
+.wallet-redeem-good-card:hover .wallet-redeem-good-buy {
+    background: #0ea5e9;
+    border-color: #0ea5e9;
+    color: #ffffff;
+}
+
+html:not(.dark) .wallet-redeem-good-buy {
+    background: rgba(37, 99, 235, 0.08);
+    border-color: rgba(37, 99, 235, 0.22);
+    color: #1d4ed8;
+}
+
+html:not(.dark) .wallet-redeem-good-card:hover .wallet-redeem-good-buy {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+}
+
+/* 加载骨架与兜底卡片 */
+.wallet-redeem-catalog-loading {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.wallet-redeem-cat-skeleton,
+.wallet-redeem-good-skeleton {
+    border-radius: 12px;
+    background: rgba(148, 163, 184, 0.1);
+    animation: pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.wallet-redeem-cat-skeleton {
+    height: 62px;
+}
+
+.wallet-redeem-good-skeleton {
+    height: 136px;
+}
+
+.wallet-redeem-catalog-empty,
+.wallet-redeem-catalog-fallback {
+    flex: 1 1 0;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 28px 20px;
+    text-align: center;
+    color: var(--user-ink-muted);
+}
+
+.wallet-redeem-catalog-empty strong,
+.wallet-redeem-catalog-fallback strong {
+    font-size: 15px;
+    color: var(--user-ink);
+}
+
+.wallet-redeem-catalog-empty p,
+.wallet-redeem-catalog-fallback p {
+    margin: 0;
+    max-width: 480px;
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.wallet-redeem-fallback-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.wallet-redeem-fallback-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: opacity 140ms ease;
+}
+
+.wallet-redeem-fallback-cta:hover {
+    opacity: 0.92;
+    color: #ffffff;
 }
 
 .wallet-redeem-shop-empty {
@@ -1748,8 +2193,7 @@ html:not(.dark) .wallet-redeem-shop-btn {
     .wallet-redeem-input-bar .ant-input-affix-wrapper {
         flex: 1 1 100%;
     }
-    .wallet-redeem-shop-viewport.is-cropped .wallet-redeem-shop-iframe {
-        margin-top: -164px;
-        height: calc(100% + 164px);
+    .wallet-redeem-shop-search input {
+        width: 100px;
     }
 }

@@ -53,6 +53,19 @@ func RegisterFinanceRoutes(r *gin.RouterGroup, svc *service.Service) {
 		}
 		ok(c, gin.H{"account": result.Account, "reward": result.Reward})
 	})
+	r.GET("/wallet/redeem-shop", func(c *gin.Context) {
+		if _, err := currentUser(c, svc); err != nil {
+			failService(c, err)
+			return
+		}
+		refresh := c.Query("refresh") == "1" || c.Query("refresh") == "true"
+		catalog, err := svc.RedeemShopCatalog(c.Request.Context(), refresh)
+		if err != nil {
+			failService(c, err)
+			return
+		}
+		ok(c, gin.H{"catalog": catalog})
+	})
 	r.POST("/wallet/checkin", func(c *gin.Context) {
 		user, err := currentUser(c, svc)
 		if err != nil {

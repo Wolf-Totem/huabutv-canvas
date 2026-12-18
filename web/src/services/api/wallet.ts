@@ -703,6 +703,44 @@ export function resolveAdminBillingOrder(id: string, input: { action: "settle" |
     return http.post<{ order: BillingOrder }>(`/admin/billing-orders/${encodeURIComponent(id)}/resolve`, input);
 }
 
+export type RedeemShopCategory = {
+    id: number;
+    name: string;
+    goodsCount: number;
+};
+
+export type RedeemShopGood = {
+    key: string;
+    name: string;
+    price: number;
+    marketPrice?: number;
+    description?: string;
+    categoryId: number;
+    categoryName?: string;
+    stockCount: number;
+    stockLabel: string;
+    inStock: boolean;
+    link: string;
+};
+
+export type RedeemShopCatalog = {
+    supported: boolean;
+    provider?: string;
+    shopUrl: string;
+    shopName?: string;
+    totalGoods: number;
+    categories: RedeemShopCategory[];
+    goods: RedeemShopGood[];
+    fetchedAt?: string;
+};
+
+export function getRedeemShopCatalog(refresh = false) {
+    return http.get<{ catalog: RedeemShopCatalog }>("/wallet/redeem-shop", {
+        params: refresh ? { refresh: 1 } : undefined,
+        timeout: 15_000,
+    });
+}
+
 export function resolveAdminBillingOrders(input: { ids: string[]; action: "settle" | "refund"; note: string }) {
     return http.post<{ resolvedCount: number; failed: Array<{ id: string; message: string }> }>("/admin/billing-orders/batch-resolve", input);
 }

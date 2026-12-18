@@ -44,7 +44,7 @@ test("collapsed sidebar rail pins short drama (projects) directly in primary gro
     expect(toolsGroup).not.toContain('toolItem("projects", "/projects", t)');
 });
 
-test("wallet host and modal honor onlinePaymentEnabled toggle and embedded cropped shop", async () => {
+test("wallet host and modal honor onlinePaymentEnabled toggle and native redeem shop catalog", async () => {
     const [hostSource, modalSource, topbarSource] = await Promise.all([
         Bun.file(new URL("../src/components/layout/workspace-wallet-host.tsx", import.meta.url)).text(),
         Bun.file(new URL("../src/components/layout/workspace-wallet-modal.tsx", import.meta.url)).text(),
@@ -54,9 +54,11 @@ test("wallet host and modal honor onlinePaymentEnabled toggle and embedded cropp
     expect(hostSource).toContain("initialRedeemCode={openDetail.redeemCode}");
     expect(hostSource).toContain('params.get("redeem")');
     expect(modalSource).toContain("{onlinePaymentEnabled ? (");
-    expect(modalSource).toContain("wallet-redeem-shop-viewport");
-    expect(modalSource).toContain("查看完整页（含订单查询）");
+    expect(modalSource).toContain("getRedeemShopCatalog");
+    expect(modalSource).toContain("wallet-redeem-goods-grid");
+    expect(modalSource).toContain("新窗口购买");
     expect(modalSource).toContain("一键粘贴并兑换");
     expect(modalSource).toContain("onPaste={handleRedeemPaste}");
+    expect(modalSource).not.toContain("<iframe");
     expect(topbarSource).toContain('onlinePaymentEnabled ? t("account.wallet.tabTopup") : t("account.wallet.tabRedeem")');
 });
