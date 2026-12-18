@@ -59,7 +59,7 @@ export function WorkspaceAccountCard({ onWallet, onNavigate, onSpaceCredits }: {
                         <span className="workspace-account-card-copy">
                             <strong className="workspace-account-card-balance">{balance ?? "—"}</strong>
                             <span className="workspace-account-card-meta">
-                                {balance === null ? t("shell.account.refreshBalance") : poolParts.length ? poolParts.join(" · ") : onlinePaymentEnabled ? t("shell.account.topup") : redeemShopEnabled ? "前往发卡购买" : t("account.wallet.tabRedeem")}
+                                {balance === null ? t("shell.account.refreshBalance") : poolParts.length ? poolParts.join(" · ") : onlinePaymentEnabled || redeemShopEnabled ? t("shell.account.topup") : t("account.wallet.tabRedeem")}
                             </span>
                         </span>
                         {balance === null ? <RefreshCw aria-hidden className={refreshing ? "motion-safe:animate-spin" : undefined} /> : <ChevronRight aria-hidden />}

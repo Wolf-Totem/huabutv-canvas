@@ -141,7 +141,7 @@ export function WorkspaceTopBar({ sidebarOpen, onToggleSidebar }: { sidebarOpen:
                                 onFocus={() => prefetchWalletTopupConfig(queryClient, true)}
                                 onClick={() => openWorkspaceWallet(onlinePaymentEnabled ? { tab: "topup", category: "credits" } : { tab: "redeem" })}
                             >
-                                {onlinePaymentEnabled ? t("account.wallet.tabTopup") : redeemShopEnabled ? "发卡购买" : t("account.wallet.tabRedeem")}
+                                {onlinePaymentEnabled || redeemShopEnabled ? t("account.wallet.tabTopup") : t("account.wallet.tabRedeem")}
                             </button>
                         )}
                     </div>

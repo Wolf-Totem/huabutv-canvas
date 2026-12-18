@@ -71,7 +71,8 @@ test("wallet host and modal honor dual independent onlinePaymentEnabled and rede
     expect(shopSource).toContain("立即支付并自动兑换");
     expect(shopSource).toContain("PaymentCheckoutCode");
     expect(shopSource).not.toContain("<iframe");
-    expect(topbarSource).toContain('onlinePaymentEnabled ? t("account.wallet.tabTopup") : redeemShopEnabled ? "发卡购买" : t("account.wallet.tabRedeem")');
+    expect(topbarSource).toContain('onlinePaymentEnabled || redeemShopEnabled ? t("account.wallet.tabTopup") : t("account.wallet.tabRedeem")');
+    expect(topbarSource).not.toContain('"发卡购买"');
     expect(featureAdminSource).toContain('"onlinePaymentEnabled"');
     expect(featureAdminSource).toContain('"redeemShopEnabled"');
     expect(redeemAdminSource).toContain("redeemShopEnabled");
