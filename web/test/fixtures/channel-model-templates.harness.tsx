@@ -1017,7 +1017,7 @@ test("价卡分页保留全部 48 档，定位隐藏错误并支持模板跨页�
     try {
         await tab("积分定价");
         expect(document.querySelectorAll(".admin-price-tier-card")).toHaveLength(4);
-        const lastPage = document.querySelector<HTMLElement>('.ant-pagination-item[title="12"]')!;
+        const lastPage = document.querySelector<HTMLElement>('.ant-pagination-item[title="12"] a') ?? document.querySelector<HTMLElement>('.ant-pagination-item[title="12"]')!;
         await act(async () => lastPage.dispatchEvent(new dom.KeyboardEvent("keydown", { key: "Enter", keyCode: 13, bubbles: true })));
         expect(document.activeElement?.getAttribute("aria-label")).toBe("价格档 45");
         await click("将当前配置保存为模板");
