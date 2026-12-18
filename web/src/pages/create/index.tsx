@@ -24,7 +24,8 @@ import { useExternalAssetSources } from "@/hooks/use-external-asset-sources";
 import { LEGACY_TEXT_THINKING_CONFIG, isThinkingLevel, resolveThinkingLevel, thinkingLevelsFor, type ThinkingLevel, type ThinkingRequest } from "@/lib/text-thinking";
 import { modelCapabilityConfigFor, videoDurationAllowed, videoDurationOptions } from "@/lib/model-capabilities";
 import { preserveImageSettings as normalizeImageValue, mediaSettingIssues } from "@/lib/media-settings";
-import { audioReferenceCapacity, inferVideoOperation, modelGroupReferenceLimits, resolveCompatibleModel, mergedImageCapabilityConfig, type ModelRequirements } from "@/lib/model-selection";
+import { audioReferenceLimitsForModel, inferVideoOperation, modelCompatibilityError, modelGroupReferenceLimits, resolveCompatibleModel, mergedImageCapabilityConfig, type ModelRequirements } from "@/lib/model-selection";
+import { audioProtocolProfileForConfig, isDoubaoAudioConfig, normalizeAudioFormatForConfig, normalizeAudioSpeedForConfig, normalizeAudioVoiceForConfig, resolveAudioModeForConfig } from "@/lib/audio-generation";
 import { defaultVideoGenerationOperation, resolveEffectiveVideoSubmissionOperation, videoGenerationModeOptionsForModel } from "@/lib/video-generation-mode";
 import type { BackendGenerationResult } from "@/services/api/generation-task";
 import type { Skill } from "@/services/api/skills";
@@ -318,13 +319,19 @@ export default function CreatePage() {
     // 同名逻辑模型可能把文生视频、图生视频和全模态参考拆到不同路由。
     // 入口需要展示整个模型组的引用能力，添加素材后再由兼容路由选择具体模型。
     const videoReferenceLimits = useMemo(() => (mode === "video" ? modelGroupReferenceLimits(config, preferredModel || selectedModel, "video") || { maxImages: 0, maxVideos: 0, maxAudios: 0 } : undefined), [config, mode, preferredModel, selectedModel]);
+    const audioReferenceLimits = useMemo(() => (mode === "audio" ? audioReferenceLimitsForModel(config, selectedModel) : undefined), [config, mode, selectedModel]);
+    const activeMediaReferenceLimits = mode === "video" ? videoReferenceLimits : mode === "audio" ? audioReferenceLimits : undefined;
     const maxReferences =
         mode === "video"
             ? (videoReferenceLimits?.maxImages || 0) + (videoReferenceLimits?.maxVideos || 0) + (videoReferenceLimits?.maxAudios || 0)
             : mode === "image"
               ? imageProfile.references.maxImages
               : mode === "audio"
-                ? Math.max(3, audioReferenceCapacity(config, selectedModel))
+                ? audioReferenceLimits
+                    ? audioReferenceLimits.allowMixedImageAndAudio
+                        ? audioReferenceLimits.maxAudios + audioReferenceLimits.maxImages
+                        : Math.max(audioReferenceLimits.maxAudios, audioReferenceLimits.maxImages)
+                    : 0
                 : 6;
     const referenceImageSize = useMemo(() => {
         const imageAttachments = attachments.filter(isImageAttachment);
@@ -834,9 +841,9 @@ export default function CreatePage() {
         () =>
             externalAssetSources.items.map((item) => ({
                 ...item,
-                disabledReason: creationLibraryDisabledReason(mode, item.external?.item.kind, videoReferenceLimits),
+                disabledReason: creationLibraryDisabledReason(mode, item.external?.item.kind, activeMediaReferenceLimits),
             })),
-        [externalAssetSources.items, mode, videoReferenceLimits],
+        [activeMediaReferenceLimits, externalAssetSources.items, mode],
     );
     const libraryItems = useMemo<AssetLibraryPickerItem[]>(
         () => [
@@ -850,11 +857,11 @@ export default function CreatePage() {
                     archived: asset.status === "archived",
                     asset,
                     searchText: (asset.tags || []).join(" "),
-                    disabledReason: creationLibraryDisabledReason(mode, asset.kind, videoReferenceLimits, Boolean(workspaceTeamId)),
+                    disabledReason: creationLibraryDisabledReason(mode, asset.kind, activeMediaReferenceLimits, Boolean(workspaceTeamId)),
                 })),
             ...externalLibraryItems,
         ],
-        [assets, externalLibraryItems, mode, videoReferenceLimits],
+        [activeMediaReferenceLimits, assets, externalLibraryItems, mode],
     );
     const uploadCreationAsset = async (file: File) => {
         const { uploadImage, uploadMediaFile } = await loadCreationRuntime();
@@ -884,7 +891,7 @@ export default function CreatePage() {
     };
     const uploadLibraryAssets = async (files: FileList | File[]) => {
         if (!requireCreationLogin()) return [];
-        const next = Array.from(files).filter((file) => creationFileAccepted(mode, file));
+        const next = Array.from(files).filter((file) => creationFileAccepted(mode, file, audioReferenceLimits));
         if (!next.length) return [];
         const settled = await Promise.allSettled(
             next.map(async (file) => {
@@ -913,7 +920,7 @@ export default function CreatePage() {
             setLibraryOpen(false);
             return;
         }
-        const next = creationLibrarySelectionToAttachments(selectedIds, pickedItems, mode, videoReferenceLimits);
+        const next = creationLibrarySelectionToAttachments(selectedIds, pickedItems, mode, activeMediaReferenceLimits);
         if (!next.length) return;
         const selected = new Set(selectedIds);
         const cachedIds = new Set(useAssetStore.getState().assets.map((asset) => asset.id));
@@ -921,8 +928,13 @@ export default function CreatePage() {
         if (uncachedAssetIds.length) await loadAssetsForUse(uncachedAssetIds);
         setAttachments((current) => {
             const candidates = [...current.filter((item) => !next.some((candidate) => candidate.id === item.id)), ...next];
-            const reconciled = mode === "video" && videoReferenceLimits ? reconcileCreationAttachmentLimits(candidates, [], videoReferenceLimits) : reconcileCreationAttachmentLimit(candidates, [], maxReferences);
+            const reconciled = activeMediaReferenceLimits ? reconcileCreationAttachmentLimits(candidates, [], activeMediaReferenceLimits) : reconcileCreationAttachmentLimit(candidates, [], maxReferences);
             if (reconciled.attachments.length < candidates.length) toast.warning(t("create.page.referenceLimitExceeded"));
+            if (mode === "audio" && audioReferenceLimits && !audioReferenceLimits.allowMixedImageAndAudio) {
+                const hasImage = reconciled.attachments.some((item) => creationAttachmentKind(item) === "image");
+                const hasAudio = reconciled.attachments.some((item) => creationAttachmentKind(item) === "audio");
+                if (hasImage && hasAudio) toast.warning("当前音频模型不支持同时使用参考图片和参考音频，提交前请只保留其中一种");
+            }
             return reconciled.attachments;
         });
         setLibraryOpen(false);
@@ -930,8 +942,8 @@ export default function CreatePage() {
 
     const addComposerReferences = async (drop: CreationReferenceDrop) => {
         if (!requireCreationLogin() || busy || referenceReplacementBusy || referenceDropLock.current) return;
-        const maxImages = mode === "video" ? videoReferenceLimits?.maxImages || 0 : maxReferences;
-        const maxAttachments = mode === "video" ? Infinity : maxReferences;
+        const maxImages = mode === "video" ? videoReferenceLimits?.maxImages || 0 : mode === "audio" ? audioReferenceLimits?.maxImages || 0 : maxReferences;
+        const maxAttachments = mode === "video" || mode === "audio" ? Infinity : maxReferences;
         if (maxImages <= 0) {
             toast.warning("当前模型或模式不支持参考图");
             return;
@@ -1108,12 +1120,43 @@ export default function CreatePage() {
             releaseSubmitGate();
             return;
         }
-        const reconciledAttachments = mode === "video" && videoReferenceLimits ? reconcileCreationAttachmentLimits(attachments, mentionReferences, videoReferenceLimits) : reconcileCreationAttachmentLimit(attachments, mentionReferences, maxReferences);
+        const reconciledAttachments = activeMediaReferenceLimits ? reconcileCreationAttachmentLimits(attachments, mentionReferences, activeMediaReferenceLimits) : reconcileCreationAttachmentLimit(attachments, mentionReferences, maxReferences);
         if (reconciledAttachments.attachments !== attachments) {
             toast.warning(t("create.page.referencesAdjusting"));
             releaseRetryLock();
             releaseSubmitGate();
             return;
+        }
+        const split = splitCreationAttachments(attachments);
+        const audioProfileForSubmit = mode === "audio" ? audioProtocolProfileForConfig(generationConfig) : null;
+        const resolvedAudioMode = mode === "audio" ? resolveAudioModeForConfig(generationConfig, audioMode, split.referenceAudios.length) : audioMode;
+        const normalizedAudioFormat = mode === "audio" ? normalizeAudioFormatForConfig(generationConfig, audioFormat) : audioFormat;
+        const normalizedAudioVoice = mode === "audio" ? normalizeAudioVoiceForConfig(generationConfig, audioVoice) : audioVoice;
+        const normalizedAudioSpeed = mode === "audio" ? normalizeAudioSpeedForConfig(generationConfig, audioSpeed) : audioSpeed;
+        const normalizedAudioInstructions = mode === "audio" && audioProfileForSubmit?.supportsInstructions ? audioInstructions : "";
+        if (mode === "audio") {
+            const audioIssue = modelCompatibilityError(config, selectedModel, {
+                capability: "audio",
+                input: {
+                    textCount: 1,
+                    imageCount: split.referenceImages.length,
+                    videoCount: split.referenceVideos.length,
+                    audioCount: split.referenceAudios.length,
+                    characterCount: 0,
+                },
+            });
+            if (audioIssue) {
+                toast.warning(audioIssue);
+                releaseRetryLock();
+                releaseSubmitGate();
+                return;
+            }
+            if (audioProfileForSubmit?.requiresReferenceAudioInUnifiedEdit && resolvedAudioMode === "unified_edit" && split.referenceAudios.length === 0) {
+                toast.warning("参考配音模式请先上传至少 1 段参考音频，或切换为人声朗读");
+                releaseRetryLock();
+                releaseSubmitGate();
+                return;
+            }
         }
         const settings: CreationSettings = {
             ratio,
@@ -1122,11 +1165,10 @@ export default function CreatePage() {
             videoQuality,
             count,
             ...(mode === "video" ? { videoMode: effectiveVideoMode } : {}),
-            ...(mode === "audio" ? { audioMode, audioFormat, audioVoice, audioSpeed } : {}),
+            ...(mode === "audio" ? { audioMode: resolvedAudioMode, audioFormat: normalizedAudioFormat, audioVoice: normalizedAudioVoice, audioSpeed: normalizedAudioSpeed } : {}),
         };
         const references = selectedCreationReferences(text, mentionReferences);
         // 后端对图片和视频使用不同的参考字段；这里先拆分，避免媒体类型在写入任务时被误判。
-        const split = splitCreationAttachments(attachments);
         const referenceImages =
             mode === "video" && effectiveVideoModeOption?.textOnly ? [] : mode === "video" && effectiveVideoModeOption?.usesFrames ? split.referenceImages.slice(0, videoProfile.modeLimits?.image_to_video?.maxImages === 1 ? 1 : 2) : split.referenceImages;
         const referenceVideos = mode === "video" && (effectiveVideoModeOption?.textOnly || effectiveVideoModeOption?.usesFrames) ? [] : split.referenceVideos;
@@ -1241,7 +1283,15 @@ export default function CreatePage() {
             audioModel: selectedModel,
             textModel: selectedModel,
             ...(mode === "image" ? { size: normalizedImage?.size || ratio, quality: normalizedImage?.quality || quality, count: normalizedImage?.count || count, videoSeconds: config.videoSeconds } : {}),
-            ...(mode === "audio" ? { audioMode, audioFormat, audioVoice, audioSpeed, audioInstructions } : {}),
+            ...(mode === "audio"
+                ? {
+                      audioMode: resolvedAudioMode,
+                      audioFormat: normalizedAudioFormat,
+                      audioVoice: normalizedAudioVoice,
+                      audioSpeed: normalizedAudioSpeed,
+                      audioInstructions: normalizedAudioInstructions,
+                  }
+                : {}),
         };
         let handedOverToRecovery = false;
         try {
@@ -1351,15 +1401,19 @@ export default function CreatePage() {
                     ...(resultStorageKeys.length ? { resultStorageKeys: Array.from(new Set([...(item.resultStorageKeys || []), ...resultStorageKeys])) } : {}),
                 }));
             } else if (mode === "audio") {
+                const audioPrompt =
+                    isDoubaoAudioConfig(requestConfig) && resolvedAudioMode !== "tts" && referenceAudios.length > 0
+                        ? expandedPrompt.replace(/@音频(\d+)/g, "@Audio$1")
+                        : expandedPrompt;
                 const result = await runtime.runGenerationOperationOnce(retryContext?.clientOperationId, () =>
                     runtime.runBackendGenerationTask({
                         mode: "audio",
-                        prompt: expandedPrompt,
+                        prompt: audioPrompt,
                         config: requestConfig,
                         referenceImages,
                         referenceAudios,
                         signal: requestLifecycle.signal,
-                        metadata: { source: "create-page", conversationId: activeConversation.id, messageId: assistantMessage.id, audioMode, ...referenceMetadata },
+                        metadata: { source: "create-page", conversationId: activeConversation.id, messageId: assistantMessage.id, audioMode: resolvedAudioMode, ...referenceMetadata },
                         onTaskUpdate: bindTask,
                         ...retryContext,
                     }),
@@ -2082,7 +2136,7 @@ export default function CreatePage() {
                             remoteKind={workspaceTeamId ? "text" : undefined}
                             confirmLabel={workspaceTeamId ? (count) => `插入文本（${count}）` : undefined}
                             acceptRemoteItems
-                            remoteItemDisabledReason={(asset) => creationLibraryDisabledReason(mode, asset.kind, videoReferenceLimits, Boolean(workspaceTeamId))}
+                            remoteItemDisabledReason={(asset) => creationLibraryDisabledReason(mode, asset.kind, activeMediaReferenceLimits, Boolean(workspaceTeamId))}
                             open={libraryOpen}
                             items={libraryItems}
                             categoryLabels={{ ...creationAssetCategoryLabels, ...externalAssetSources.categoryLabels }}
@@ -2092,8 +2146,17 @@ export default function CreatePage() {
                                 workspaceTeamId
                                     ? undefined
                                     : {
-                                          accept: creationUploadAccept(mode),
-                                          description: mode === "text" ? t("create.page.uploadHintText") : mode === "video" ? t("create.page.uploadHintVideo") : mode === "audio" ? t("create.page.uploadHintAudio") : t("create.page.uploadHintImage"),
+                                          accept: creationUploadAccept(mode, audioReferenceLimits),
+                                          description:
+                                              mode === "text"
+                                                  ? t("create.page.uploadHintText")
+                                                  : mode === "video"
+                                                    ? t("create.page.uploadHintVideo")
+                                                    : mode === "audio"
+                                                      ? audioReferenceLimits?.maxImages === 0
+                                                          ? "当前音频模型仅支持上传参考音频（MP3/WAV 等），不支持参考图片"
+                                                          : t("create.page.uploadHintAudio")
+                                                      : t("create.page.uploadHintImage"),
                                           onUpload: uploadLibraryAssets,
                                           external: {
                                               accept: "image/*",

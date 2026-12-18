@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { AudioSettingsPanel } from "@/components/audio-settings-panel";
-import { audioFormatLabelForConfig, audioSpeedLabel, canvasAudioSource } from "@/lib/audio-generation";
+import { audioFormatLabelForConfig, audioSpeedLabel, canvasAudioSource, normalizeAudioSpeedForConfig } from "@/lib/audio-generation";
 import { canvasThemes } from "@/lib/canvas-theme";
 import { useActiveTheme } from "@/stores/canvas/use-canvas-theme-store";
 import type { AiConfig } from "@/stores/use-config-store";
@@ -40,8 +40,9 @@ export function CanvasAudioSettingsPopover({ config, referenceAudioLabels = [], 
     const { t } = useTranslation();
     const theme = canvasThemes[useActiveTheme()];
     const source = canvasAudioSource(config, referenceAudioLabels);
-    const hideSpeed = source.mode === "music" || (source.mode === "unified_edit" && referenceAudioLabels.length > 0);
-    const parts = [source.label, audioFormatLabelForConfig(config, config.audioFormat), ...(hideSpeed ? [] : [audioSpeedLabel(config.audioSpeed)])];
+    const hideSpeed = source.mode === "music";
+    const speed = normalizeAudioSpeedForConfig(config, config.audioSpeed);
+    const parts = [source.label, audioFormatLabelForConfig(config, config.audioFormat), ...(hideSpeed ? [] : [audioSpeedLabel(speed)])];
     return (
         <CanvasSettingsPopover {...popover} label={t("canvasA.audioSettings.label")} summary={parts.join(" · ")}>
             <AudioSettingsPanel config={{ ...config, audioMode: source.mode }} referenceAudioLabels={referenceAudioLabels} references={references} onBindingsChange={onBindingsChange} onConfigChange={onConfigChange} theme={theme} className="space-y-4" />

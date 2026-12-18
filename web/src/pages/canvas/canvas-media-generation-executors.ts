@@ -11,7 +11,7 @@ import { getGenerationResourceNodes } from "@/lib/canvas/canvas-resource-referen
 import { mediaVersionFieldsBeforeReplace } from "@/lib/canvas/canvas-media-versions";
 import { restoreVideoDraftAfterUpgradeFailure } from "@/lib/canvas/canvas-task-state";
 import { producedModelCandidateForGeneration } from "@/lib/canvas/produced-model";
-import { isDoubaoAudioConfig, isEvoLinkSeedAudioConfig } from "@/lib/audio-generation";
+import { isDoubaoAudioConfig } from "@/lib/audio-generation";
 import { formatVideoResolutionLabel } from "@/lib/video-generation-options";
 import { CanvasNodeType, type CanvasNodeData } from "@/types/canvas";
 
@@ -325,12 +325,6 @@ export function canvasAudioTaskInput(config: CanvasGenerationExecution["generati
 }
 
 function doubaoAudioPrompt(config: CanvasGenerationExecution["generationConfig"], prompt: string, audioCount: number, imageCount: number) {
-    if (isEvoLinkSeedAudioConfig(config)) {
-        if (audioCount <= 0) return prompt;
-        const next = prompt.replace(/@(音频|Audio|audio)(\d+)/g, "@audio$2");
-        const missing = Array.from({ length: audioCount }, (_, index) => `@audio${index + 1}`).filter((marker) => !next.includes(marker));
-        return missing.length ? `${missing.join(" ")} ${next}` : next;
-    }
     if (config.audioMode === "tts") return prompt;
     if (!isDoubaoAudioConfig(config)) return prompt;
     // 参考图片模式的 text_prompt 只保留要合成的文本，图片走 references。

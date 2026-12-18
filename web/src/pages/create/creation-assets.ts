@@ -32,17 +32,27 @@ export type CreationAssetIdentity = {
     resultIndex?: number;
 };
 
-export function creationUploadAccept(mode: CreationMode) {
+export function creationUploadAccept(mode: CreationMode, audioLimits?: { maxImages: number; maxAudios: number }) {
     if (mode === "video") return "image/*,video/*,audio/*";
-    if (mode === "audio") return "audio/*,image/*";
+    if (mode === "audio") {
+        if (!audioLimits) return "audio/*,image/*";
+        const accepts: string[] = [];
+        if (audioLimits.maxAudios > 0) accepts.push("audio/*");
+        if (audioLimits.maxImages > 0) accepts.push("image/*");
+        return accepts.join(",") || "audio/*";
+    }
     if (mode === "text") return `image/*,video/*,audio/*,${textDocumentExtensions.join(",")}`;
     return "image/*";
 }
 
-export function creationFileAccepted(mode: CreationMode, file: Pick<File, "type" | "name">) {
+export function creationFileAccepted(mode: CreationMode, file: Pick<File, "type" | "name">, audioLimits?: { maxImages: number; maxAudios: number }) {
+    if (mode === "audio") {
+        if (file.type.startsWith("audio/")) return !audioLimits || audioLimits.maxAudios > 0;
+        if (file.type.startsWith("image/")) return !audioLimits || audioLimits.maxImages > 0;
+        return false;
+    }
     if (file.type.startsWith("image/")) return true;
     if (mode === "video") return file.type.startsWith("video/") || file.type.startsWith("audio/");
-    if (mode === "audio") return file.type.startsWith("audio/");
     if (mode !== "text") return false;
     const name = file.name.toLowerCase();
     return file.type.startsWith("video/") || file.type.startsWith("audio/") || file.type.startsWith("text/") || textDocumentExtensions.some((extension) => name.endsWith(extension));

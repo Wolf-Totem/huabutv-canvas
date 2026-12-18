@@ -63,13 +63,15 @@ import type { PromptOptimizerProvider } from "@/lib/plugins/plugin-types";
 import {
     audioFormatLabelForConfig,
     audioFormatOptionsForConfig,
+    audioProtocolProfileForConfig,
     audioSpeedLabel,
     audioVoiceLabelForConfig,
     audioVoiceOptionsForConfig,
     musicStylePresets,
     normalizeAudioFormatForConfig,
-    normalizeAudioSpeedValue,
+    normalizeAudioSpeedForConfig,
     normalizeAudioVoiceForConfig,
+    resolveAudioModeForConfig,
 } from "@/lib/audio-generation";
 import type { VideoGenerationModeOption } from "@/lib/video-generation-mode";
 import { type CreationReference } from "./creation-references";
@@ -343,13 +345,28 @@ export function CreationComposer(props: ComposerProps) {
     const isVideoFramesMode = props.mode === "video" && Boolean(activeVideoModeOption?.usesFrames);
     const isVideoTextOnlyMode = props.mode === "video" && Boolean(activeVideoModeOption?.textOnly);
     const frameImages = useMemo(() => props.attachments.filter((item) => creationAttachmentKind(item) === "image"), [props.attachments]);
+    const audioReferenceCount = useMemo(() => props.attachments.filter((item) => creationAttachmentKind(item) === "audio").length, [props.attachments]);
+    const audioProfile = useMemo(() => (props.mode === "audio" ? audioProtocolProfileForConfig(props.config) : null), [props.config, props.mode]);
+    const effectiveAudioMode = useMemo(() => (props.mode === "audio" ? resolveAudioModeForConfig(props.config, props.audioMode, audioReferenceCount) : "music"), [audioReferenceCount, props.audioMode, props.config, props.mode]);
+    const audioPlaceholder =
+        audioProfile?.protocol === "openai-audio" || audioProfile?.protocol === "minimax-speech"
+            ? "输入要合成朗读的台词或旁白文本，可在下方选择音色与语速"
+            : audioProfile?.protocol === "doubao-streaming-tts"
+              ? "写清语气和要说的台词；上传参考音频可用 @Audio1 引用，或传 1 张参考图"
+              : audioProfile?.protocol === "volcengine-ark-audio"
+                ? "输入要合成的台词与语气描述，可上传最多 3 段参考音频复刻音色"
+                : effectiveAudioMode === "tts"
+                  ? "输入要朗读的台词或旁白文本，可在下方调整音色、格式与语速"
+                  : effectiveAudioMode === "unified_edit"
+                    ? "上传参考音频并输入台词，系统将参考音频音色为你配音"
+                    : "描述想要的音乐风格、情绪、乐器、节奏或歌词，也可用于人声配音";
     const placeholder =
         props.mode === "text"
             ? "描述你的故事、角色或想继续讨论的创意"
             : props.mode === "image"
               ? "描述画面、人物、场景、构图与风格"
               : props.mode === "audio"
-                ? "描述想要的音乐风格、情绪、乐器、节奏或歌词，也可用于人声配音"
+                ? audioPlaceholder
                 : isVideoFramesMode
                   ? "描述首帧到尾帧之间的镜头运动、画面过渡与光影节奏"
                   : isVideoTextOnlyMode
@@ -357,7 +374,9 @@ export function CreationComposer(props: ComposerProps) {
                     : "描述镜头内容，可上传或 @引用图片、视频、音频进行全能参考";
     const emptyPlaceholder =
         props.mode === "audio"
-            ? "描述你想创作的音乐风格、情绪、乐器或歌词，例如：温暖治愈的电影感钢琴与弦乐配乐"
+            ? audioProfile?.protocol
+                ? audioPlaceholder
+                : "描述你想创作的音乐风格、情绪、乐器或歌词，例如：温暖治愈的电影感钢琴与弦乐配乐"
             : isVideoFramesMode
               ? "上传首尾帧图片，描述两帧之间的镜头运动与画面演变"
               : isVideoTextOnlyMode
@@ -366,7 +385,15 @@ export function CreationComposer(props: ComposerProps) {
     const imageReferencesSupported = props.imageProfile.references.maxImages > 0;
     const referencesSupported = props.mode === "image" ? imageReferencesSupported : props.mode === "video" ? !isVideoTextOnlyMode && props.maxReferences > 0 : props.mode === "audio" ? props.maxReferences > 0 : true;
     const canAddMoreReferences = referencesSupported && props.attachments.length < props.maxReferences;
-    const addReferenceLabel = interactionBusy ? (props.referenceReplacementBusy ? "正在替换参考图" : "生成中暂不能添加参考内容") : canAddMoreReferences ? "添加更多参考内容" : `已达到当前模型的参考内容上限（${props.maxReferences} 个）`;
+    const addReferenceLabel = interactionBusy
+        ? props.referenceReplacementBusy
+            ? "正在替换参考图"
+            : "生成中暂不能添加参考内容"
+        : canAddMoreReferences
+          ? props.mode === "audio" && audioProfile?.referenceHint
+              ? audioProfile.referenceHint
+              : "添加更多参考内容"
+          : `已达到当前模型的参考内容上限（${props.maxReferences} 个）`;
     const handlePromptContentSizeChange = useCallback((naturalHeight: number) => {
         const nextHeight = clampCreationPromptHeight(naturalHeight);
         setPromptHeight((currentHeight) => (currentHeight === nextHeight ? currentHeight : nextHeight));
@@ -1040,10 +1067,19 @@ function VideoModeMenu({ value, options, disabled, onChange }: { value: string; 
     );
 }
 
+const AUDIO_CREATION_MODE_LABELS = {
+    music: "音乐 / 配乐",
+    tts: "人声朗读",
+    unified_edit: "参考配音",
+} as const;
+
 function AudioSettingsMenu(props: ComposerProps) {
     const [open, setOpen] = useState(false);
-    const audioMode = props.audioMode ?? "music";
-    const audioFormat = props.audioFormat ?? "mp3";
+    const [voiceSearch, setVoiceSearch] = useState("");
+    const profile = audioProtocolProfileForConfig(props.config);
+    const referenceAudioCount = props.attachments.filter((item) => creationAttachmentKind(item) === "audio").length;
+    const audioMode = resolveAudioModeForConfig(props.config, props.audioMode, referenceAudioCount);
+    const audioFormat = props.audioFormat ?? profile.defaultFormat;
     const audioVoice = props.audioVoice ?? "";
     const audioSpeed = props.audioSpeed ?? "1";
     const audioInstructions = props.audioInstructions ?? "";
@@ -1051,14 +1087,34 @@ function AudioSettingsMenu(props: ComposerProps) {
     const format = normalizeAudioFormatForConfig(props.config, audioFormat);
     const voices = audioVoiceOptionsForConfig(props.config);
     const voice = normalizeAudioVoiceForConfig(props.config, audioVoice);
-    const speed = normalizeAudioSpeedValue(audioSpeed);
-    const modeLabel = audioMode === "tts" ? "人声朗读" : audioMode === "unified_edit" ? "音色配音" : "音乐 / 配乐";
-    const summary = `${modeLabel} · ${audioFormatLabelForConfig(props.config, format)}`;
+    const speed = normalizeAudioSpeedForConfig(props.config, audioSpeed);
+    const modeLabel = AUDIO_CREATION_MODE_LABELS[audioMode];
+    const voiceLabel = audioVoiceLabelForConfig(props.config, voice);
+    const isDoubao = profile.protocol === "doubao-streaming-tts";
+    const isVolcengineArk = profile.protocol === "volcengine-ark-audio";
+    const showVoiceSection = !isVolcengineArk && !(isDoubao && referenceAudioCount >= 3);
+    const filteredVoices = useMemo(() => {
+        const keyword = voiceSearch.trim().toLowerCase();
+        if (!keyword) return voices.slice(0, 24);
+        return voices.filter((item) => item.label.toLowerCase().includes(keyword) || item.value.toLowerCase().includes(keyword)).slice(0, 48);
+    }, [voiceSearch, voices]);
+    const summaryPrimary = isVolcengineArk
+        ? referenceAudioCount > 0
+            ? `参考音频 ${referenceAudioCount} 段`
+            : "参考音频 / 提示词"
+        : audioMode === "music"
+          ? "音乐 / 配乐"
+          : audioMode === "unified_edit" && referenceAudioCount > 0
+            ? `参考配音 ${referenceAudioCount} 段`
+            : voiceLabel || modeLabel;
+    const summaryParts = [summaryPrimary, audioFormatLabelForConfig(props.config, format), ...(audioMode === "music" ? [] : [audioSpeedLabel(speed)])];
+    const summary = summaryParts.join(" · ");
     const appendStyleTag = (tag: string) => {
         const next = props.prompt.trim() ? `${props.prompt.trim()}，${tag}` : tag;
         props.setPrompt(next);
-        if (!audioInstructions.trim()) props.setAudioInstructions?.(tag);
+        if (profile.supportsInstructions && !audioInstructions.trim()) props.setAudioInstructions?.(tag);
     };
+    const quickSpeeds = ["0.75", "1", "1.25", "1.5"].filter((item) => Number(item) >= profile.speedMin && Number(item) <= profile.speedMax);
     return (
         <ShadcnPopover open={open} onOpenChange={setOpen}>
             <ShadcnPopoverTrigger asChild>
@@ -1069,22 +1125,27 @@ function AudioSettingsMenu(props: ComposerProps) {
                 </button>
             </ShadcnPopoverTrigger>
             <ShadcnPopoverContent align="start" side="bottom" className="creation-control-popover creation-control-popover-surface w-auto p-3">
-                <div className="creation-parameter-menu w-[320px] space-y-3">
-                    <SettingSection title="创作用途" value={modeLabel}>
-                        <div className="creation-choice-grid is-resolution">
-                            {(
-                                [
-                                    { value: "music", label: "音乐 / 配乐" },
-                                    { value: "tts", label: "人声朗读" },
-                                    { value: "unified_edit", label: "参考配音" },
-                                ] as const
-                            ).map((option) => (
-                                <button key={option.value} type="button" aria-pressed={audioMode === option.value} className={audioMode === option.value ? "is-selected" : ""} onClick={() => props.setAudioMode?.(option.value)}>
-                                    {option.label}
-                                </button>
-                            ))}
+                <div className="creation-parameter-menu w-[348px] max-w-[calc(100vw-32px)] space-y-3">
+                    {profile.protocol ? (
+                        <div className="rounded-lg border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] px-2.5 py-2 text-[11px] leading-4 text-[var(--user-ink-muted)]">
+                            <div className="font-medium text-[var(--user-ink)]">{profile.label}</div>
+                            {profile.referenceHint ? <div className="mt-0.5">{profile.referenceHint}</div> : null}
                         </div>
-                    </SettingSection>
+                    ) : null}
+                    {profile.supportedModes.length > 1 ? (
+                        <SettingSection title="创作用途" value={modeLabel}>
+                            <div
+                                className="creation-choice-grid is-resolution"
+                                style={profile.supportedModes.length === 2 ? { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" } : undefined}
+                            >
+                                {profile.supportedModes.map((optionValue) => (
+                                    <button key={optionValue} type="button" aria-pressed={audioMode === optionValue} className={audioMode === optionValue ? "is-selected" : ""} onClick={() => props.setAudioMode?.(optionValue)}>
+                                        {AUDIO_CREATION_MODE_LABELS[optionValue]}
+                                    </button>
+                                ))}
+                            </div>
+                        </SettingSection>
+                    ) : null}
                     {audioMode === "music" ? (
                         <SettingSection title="快捷曲风灵感" value="点击追加">
                             <div className="flex flex-wrap gap-1.5">
@@ -1110,37 +1171,116 @@ function AudioSettingsMenu(props: ComposerProps) {
                             ))}
                         </div>
                     </SettingSection>
-                    {audioMode === "tts" && voices.length ? (
-                        <>
-                            <SettingSection title="音色" value={audioVoiceLabelForConfig(props.config, voice)}>
-                                <div className="flex max-h-[120px] flex-wrap gap-1.5 overflow-y-auto">
-                                    {voices.slice(0, 12).map((option) => (
+                    {isVolcengineArk ? (
+                        <SettingSection title="音色来源" value={referenceAudioCount > 0 ? `已选 ${referenceAudioCount} 段参考音频` : "按提示词生成"}>
+                            <p className="text-xs leading-5 text-[var(--user-ink-muted)]">
+                                火山方舟音频无需填写音色 ID；可在左下角上传最多 3 段参考音频复刻音色，不传参考音频时直接按提示词生成。
+                            </p>
+                        </SettingSection>
+                    ) : showVoiceSection ? (
+                        <SettingSection title="音色" value={voiceLabel || (isDoubao ? "按提示词生成" : "默认")}>
+                            <div className="space-y-2">
+                                <div className="flex items-center gap-1.5">
+                                    <input
+                                        type="text"
+                                        aria-label="输入音色 ID 或搜索音色"
+                                        value={voiceSearch || (voices.some((item) => item.value === voice) ? "" : voice)}
+                                        placeholder={voices.length > 24 ? `搜索 ${voices.length} 种音色，或直接输入复刻音色 ID` : profile.voiceInputPlaceholder || "输入音色 ID"}
+                                        className="w-full rounded-lg border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] px-2.5 py-1.5 text-xs text-[var(--user-ink)] placeholder:text-[var(--user-ink-muted)] focus:border-[var(--jm-accent-border)] focus:outline-none"
+                                        onChange={(event) => {
+                                            const raw = event.target.value;
+                                            setVoiceSearch(raw);
+                                            const trimmed = raw.trim();
+                                            if (!trimmed) {
+                                                if (isDoubao) props.setAudioVoice?.("");
+                                                else if (!voices.some((item) => item.value === voice)) props.setAudioVoice?.(profile.normalizeVoice(""));
+                                                return;
+                                            }
+                                            // 中文关键词只用于筛选预设音色列表，避免搜索词覆盖真实音色 ID；
+                                            // 输入英文/数字/下划线等音色 ID 时直接作为自定义或复刻音色生效。
+                                            if (!/[\u4e00-\u9fa5]/.test(trimmed)) {
+                                                props.setAudioVoice?.(trimmed);
+                                            }
+                                        }}
+                                    />
+                                    {(voiceSearch || (isDoubao && voice) || (!isDoubao && voice && !voices.some((item) => item.value === voice))) ? (
                                         <button
-                                            key={option.value}
                                             type="button"
-                                            aria-pressed={voice === option.value}
-                                            className={`rounded-lg border px-2 py-1 text-xs transition cursor-pointer ${
-                                                voice === option.value
-                                                    ? "border-[var(--jm-accent-border)] bg-[var(--jm-surface-hover)] text-[var(--user-ink)]"
-                                                    : "border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink-muted)] hover:text-[var(--user-ink)]"
-                                            }`}
-                                            onClick={() => props.setAudioVoice?.(option.value)}
+                                            className="shrink-0 rounded-lg border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] px-2 py-1.5 text-xs text-[var(--user-ink-muted)] hover:text-[var(--user-ink)] cursor-pointer"
+                                            onClick={() => {
+                                                setVoiceSearch("");
+                                                props.setAudioVoice?.(isDoubao ? "" : profile.normalizeVoice(""));
+                                            }}
                                         >
-                                            {option.label}
+                                            清空
                                         </button>
-                                    ))}
+                                    ) : null}
                                 </div>
-                            </SettingSection>
-                            <SettingSection title="语速" value={audioSpeedLabel(speed)}>
-                                <div className="creation-choice-grid is-count">
-                                    {["0.75", "1", "1.25", "1.5"].map((value) => (
-                                        <button key={value} type="button" aria-pressed={speed === value} className={speed === value ? "is-selected" : ""} onClick={() => props.setAudioSpeed?.(value)}>
-                                            {audioSpeedLabel(value)}
-                                        </button>
-                                    ))}
-                                </div>
-                            </SettingSection>
-                        </>
+                                {filteredVoices.length ? (
+                                    <div className="flex max-h-[136px] flex-wrap gap-1.5 overflow-y-auto pr-0.5">
+                                        {filteredVoices.map((option) => (
+                                            <button
+                                                key={option.value}
+                                                type="button"
+                                                aria-pressed={voice === option.value}
+                                                className={`rounded-lg border px-2 py-1 text-xs transition cursor-pointer ${
+                                                    voice === option.value
+                                                        ? "border-[var(--jm-accent-border)] bg-[var(--jm-surface-hover)] text-[var(--user-ink)]"
+                                                        : "border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] text-[var(--user-ink-muted)] hover:text-[var(--user-ink)]"
+                                                }`}
+                                                onClick={() => {
+                                                    setVoiceSearch("");
+                                                    props.setAudioVoice?.(option.value);
+                                                }}
+                                            >
+                                                {option.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-[11px] text-[var(--user-ink-muted)]">未匹配到预设音色，将直接使用你输入的自定义音色 ID。</p>
+                                )}
+                                {!voiceSearch && voices.length > 24 ? (
+                                    <p className="text-[11px] text-[var(--user-ink-muted)]">当前展示前 24 个常用音色，输入关键词可搜索全部 {voices.length} 个音色或直接填复刻 ID。</p>
+                                ) : null}
+                            </div>
+                        </SettingSection>
+                    ) : null}
+                    <SettingSection title={`语速（${profile.speedMin}x ~ ${profile.speedMax}x）`} value={audioSpeedLabel(speed)}>
+                        <div className="space-y-2">
+                            <div className="creation-choice-grid is-count">
+                                {quickSpeeds.map((value) => (
+                                    <button key={value} type="button" aria-pressed={speed === value} className={speed === value ? "is-selected" : ""} onClick={() => props.setAudioSpeed?.(value)}>
+                                        {audioSpeedLabel(value)}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="range"
+                                    aria-label="自定义语速滑块"
+                                    min={profile.speedMin}
+                                    max={profile.speedMax}
+                                    step={0.05}
+                                    value={Number(speed)}
+                                    className="flex-1 accent-[var(--jm-accent)] cursor-pointer"
+                                    onChange={(event) => props.setAudioSpeed?.(normalizeAudioSpeedForConfig(props.config, event.target.value))}
+                                />
+                                <span className="w-11 text-right text-xs tabular-nums text-[var(--user-ink-muted)]">{audioSpeedLabel(speed)}</span>
+                            </div>
+                        </div>
+                    </SettingSection>
+                    {profile.supportsInstructions ? (
+                        <SettingSection title="声音指令（可选）" value={audioInstructions.trim() ? "已填写" : "不限制"}>
+                            <textarea
+                                aria-label="声音情绪与风格指令"
+                                rows={2}
+                                value={audioInstructions}
+                                placeholder="例如：温暖沉稳的纪录片旁白，语气自然克制，停顿简短"
+                                className="w-full resize-none rounded-lg border border-[var(--jm-border)] bg-[var(--jm-surface-elevated)] px-2.5 py-1.5 text-xs text-[var(--user-ink)] placeholder:text-[var(--user-ink-muted)] focus:border-[var(--jm-accent-border)] focus:outline-none"
+                                onChange={(event) => props.setAudioInstructions?.(event.target.value)}
+                            />
+                        </SettingSection>
                     ) : null}
                 </div>
             </ShadcnPopoverContent>

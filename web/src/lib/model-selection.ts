@@ -4,6 +4,7 @@ import { videoResolutionComparisonKey } from "@/lib/video-generation-options";
 import { imageParameterRequest, imageParameterDefaults, imageParameterAccepts } from "./image-parameters";
 import { imageSizePresets } from "@/lib/image-size-presets";
 import { currentGenerationBatchLimit } from "./generation-batch-limit";
+import { audioProtocolProfileForProtocol } from "@/lib/audio-generation";
 import { modelOptionName, PUBLIC_MODEL_CATALOG_ID, resolveModelChannel, resolveModelRequestConfig, selectableModelsByCapability, type AiConfig, type ModelCapability } from "@/stores/use-config-store";
 
 export type ModelInputSummary = {
@@ -41,17 +42,41 @@ export type ModelReferenceLimits = {
 };
 
 /**
- * 普通音频模型只接受文本或音色 ID。豆包音频生成可以连接最多 3 段参考音频，
- * 或 1 张参考图片，两者不能同时使用。
+ * 返回指定音频模型支持的参考素材上限：
+ * - openai-audio / minimax-speech：不支持参考图片与参考音频；
+ * - volcengine-ark-audio：最多 3 段参考音频，不支持参考图片；
+ * - doubao-streaming-tts：最多 3 段参考音频或 1 张参考图，不能同时使用。
  */
-export function audioReferenceCapacity(config: AiConfig, model: string) {
+export function audioReferenceLimitsForModel(config: AiConfig, model: string): ModelReferenceLimits & { allowMixedImageAndAudio: boolean } {
+    if (!String(model || "").trim()) {
+        return { maxImages: 1, maxVideos: 0, maxAudios: 3, allowMixedImageAndAudio: false };
+    }
     const protocol = audioProtocol(config, model);
-    return protocol === "doubao-streaming-tts" || protocol === "evolink-seed-audio" ? 3 : 0;
+    if (protocol) {
+        const profile = audioProtocolProfileForProtocol(protocol);
+        return {
+            maxImages: profile.maxReferenceImages,
+            maxVideos: 0,
+            maxAudios: profile.maxReferenceAudios,
+            allowMixedImageAndAudio: profile.allowMixedImageAndAudio,
+        };
+    }
+    if (modelOptionName(model).toLowerCase().startsWith("seed-audio")) {
+        return { maxImages: 1, maxVideos: 0, maxAudios: 3, allowMixedImageAndAudio: false };
+    }
+    return { maxImages: 0, maxVideos: 0, maxAudios: 0, allowMixedImageAndAudio: false };
+}
+
+export function audioReferenceCapacity(config: AiConfig, model: string) {
+    return audioReferenceLimitsForModel(config, model).maxAudios;
 }
 
 export function isDoubaoAudioModel(config: AiConfig, model: string) {
     if (!String(model || "").trim()) return false;
-    if (audioProtocol(config, model) === "doubao-streaming-tts") return true;
+    const protocol = audioProtocol(config, model);
+    if (protocol === "doubao-streaming-tts") return true;
+    // 明确属于其他已登记音频协议（如火山方舟 Seed-Audio 1.5）时不能按模型名前缀误判为豆包流式协议。
+    if (protocol) return false;
     // seed-audio-1.0 与 seed-audio-1.0-multilingual 共用同一套 references 合同。
     return modelOptionName(model).toLowerCase().startsWith("seed-audio");
 }
@@ -178,11 +203,14 @@ export function modelCompatibilityError(config: AiConfig, model: string, require
     }
 
     if (isDoubaoAudioModel(config, model)) return doubaoAudioInputError(input);
-    if (input.imageCount > 0 || input.videoCount > 0) return "音频模型不能连接参考图片或参考视频";
+    if (input.videoCount > 0) return "音频模型不能连接参考视频";
+    const audioLimits = audioReferenceLimitsForModel(config, model);
+    if (input.imageCount > audioLimits.maxImages) {
+        return audioLimits.maxImages > 0 ? `当前音频模型最多支持 ${audioLimits.maxImages} 张参考图片` : "当前音频模型不支持参考图片";
+    }
     if (input.characterCount > 1) return "角色配音一次只能引用一个角色卡";
-    const maxAudios = audioReferenceCapacity(config, model);
-    if (input.audioCount > maxAudios) {
-        return maxAudios > 0 ? `当前音频模型最多支持 ${maxAudios} 个参考音频` : "当前音频模型不支持参考音频";
+    if (input.audioCount > audioLimits.maxAudios) {
+        return audioLimits.maxAudios > 0 ? `当前音频模型最多支持 ${audioLimits.maxAudios} 个参考音频` : "当前音频模型不支持参考音频";
     }
     return "";
 }

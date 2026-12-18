@@ -1,7 +1,7 @@
 import { assertMediaSettings, resolvedMediaConfig } from "@/lib/media-settings";
 import type { ThinkingRequest } from "@/lib/text-thinking";
 import { createClientUUID } from "@/lib/client-id";
-import { normalizeAudioFormatForConfig, normalizeAudioVoiceForConfig } from "@/lib/audio-generation";
+import { audioProtocolProfileForConfig, normalizeAudioFormatForConfig, normalizeAudioSpeedForConfig, normalizeAudioVoiceForConfig, resolveAudioModeForConfig } from "@/lib/audio-generation";
 import { imageParameterRequest } from "@/lib/image-parameters";
 import { getMediaBlob } from "@/services/file-storage";
 import { getImageBlob } from "@/services/image-storage";
@@ -274,11 +274,13 @@ async function prepareGenerationReferences({
     }
     // asset:// 仅视频生成可用；Agent Plan Seedream 与 Seedance 共用 /api/plan/v3，不能按 BaseURL 误判。
     const preferArkAssetUrl = mode === "video" && usesArkVideoAssetReference(config);
-    const requiresAudioReference = mode === "audio" && (config.audioMode === "unified_edit" || (config.audioMode !== "tts" && referenceAudios.length > 0));
-    if (requiresAudioReference && referenceAudios.length === 0) throw new Error("全能配音需要连接参考音频；请检查音频是否已连接，或切换为文本朗读");
+    const audioProfile = mode === "audio" ? audioProtocolProfileForConfig(config) : null;
+    const effectiveAudioMode = mode === "audio" ? resolveAudioModeForConfig(config, config.audioMode, referenceAudios.length) : "";
+    const requiresAudioReference = mode === "audio" && Boolean(audioProfile?.requiresReferenceAudioInUnifiedEdit) && effectiveAudioMode === "unified_edit";
+    if (requiresAudioReference && referenceAudios.length === 0) throw new Error("全能配音需要连接参考音频；请先上传或连接音频，或切换为人声朗读");
     const preparedImages = await Promise.all(referenceImages.map((image) => prepareBackendImageReference(image, preferArkAssetUrl)));
     const preparedVideos = await Promise.all(referenceVideos.map(prepareBackendMediaReference));
-    const effectiveAudios = mode === "audio" && config.audioMode === "tts" ? [] : referenceAudios;
+    const effectiveAudios = mode === "audio" && effectiveAudioMode === "tts" && audioProfile?.protocol === "doubao-streaming-tts" ? [] : referenceAudios;
     const preparedAudios = await Promise.all(effectiveAudios.map(prepareBackendMediaReference));
     const preparedMask = mask ? await prepareBackendImageReference(mask, false) : undefined;
     return { referenceImages: preparedImages, referenceVideos: preparedVideos, referenceAudios: preparedAudios, mask: preparedMask };
@@ -446,6 +448,7 @@ export function backendProviderConfig(config: AiConfig, mode: BackendGenerationM
     const workflow = resolveGenerationWorkflowExecution(config, mode);
     if (workflow) return workflowProviderConfig(config, requestConfig, workflow);
     const profile = modelCapabilityConfigFor(config, config.model);
+    const audioProfile = audioProtocolProfileForConfig(config);
     const generationOptions = {
         ...(mode === "image" ? { imageParameters: imageParameterRequest(profile.image!, config, true) } : {}),
         size: (mode === "image" && profile.image?.size.parameter === "none") || (mode === "video" && !profile.video?.ratios.length) ? undefined : config.size,
@@ -458,13 +461,13 @@ export function backendProviderConfig(config: AiConfig, mode: BackendGenerationM
         videoGenerateAudio: mode === "video" && !profile.video?.generateAudio.supported ? undefined : config.videoGenerateAudio,
         videoWatermark: mode === "video" && !profile.video?.watermark.supported ? undefined : config.videoWatermark,
         videoArkPrivateAssetUpload: config.videoArkPrivateAssetUpload,
-        audioMode: config.audioMode,
+        audioMode: resolveAudioModeForConfig(config, config.audioMode),
         audioVoice: normalizeAudioVoiceForConfig(config, config.audioVoice),
         audioFormat: normalizeAudioFormatForConfig(config, config.audioFormat),
-        audioSpeed: config.audioSpeed,
+        audioSpeed: normalizeAudioSpeedForConfig(config, config.audioSpeed),
         audioLanguage: config.audioLanguage,
         audioDialect: config.audioDialect,
-        audioInstructions: config.audioInstructions,
+        audioInstructions: audioProfile.supportsInstructions ? config.audioInstructions : "",
         systemPrompt: config.systemPrompt,
     };
     if (logicalModelIDForConfig(config)) return generationOptions;
@@ -503,13 +506,13 @@ function workflowProviderConfig(config: AiConfig, requestConfig: ReturnType<type
         videoGenerateAudio: config.videoGenerateAudio,
         videoWatermark: config.videoWatermark,
         videoArkPrivateAssetUpload: config.videoArkPrivateAssetUpload,
-        audioMode: config.audioMode,
+        audioMode: resolveAudioModeForConfig(config, config.audioMode),
         audioVoice: normalizeAudioVoiceForConfig(config, config.audioVoice),
         audioFormat: normalizeAudioFormatForConfig(config, config.audioFormat),
-        audioSpeed: config.audioSpeed,
+        audioSpeed: normalizeAudioSpeedForConfig(config, config.audioSpeed),
         audioLanguage: config.audioLanguage,
         audioDialect: config.audioDialect,
-        audioInstructions: config.audioInstructions,
+        audioInstructions: audioProtocolProfileForConfig(config).supportsInstructions ? config.audioInstructions : "",
         workflowId: workflow.workflowId,
         webappId: workflow.webappId,
         workflowJson: workflow.workflowJson,

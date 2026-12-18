@@ -20,7 +20,7 @@ import { modelQuoteDescription, modelQuoteRequest } from "@/lib/model-pricing";
 import { modelCompatibilityError, modelRequestOptions, type ModelRequirements } from "@/lib/model-selection";
 import { canvasVideoFrameIssue, canvasVideoOperation, canvasVideoReferenceMode, usesProjectedVideoReferences, videoMediaMentionIssue, videoReferenceOperation } from "@/lib/canvas/canvas-video-reference-mode";
 import { defaultVideoGenerationOperation, videoGenerationModeOptionsForModel, type VideoGenerationModeOption } from "@/lib/video-generation-mode";
-import { musicStylePresets } from "@/lib/audio-generation";
+import { musicStylePresets, resolveAudioModeForConfig } from "@/lib/audio-generation";
 import { videoRemakeInputIssue } from "@/lib/canvas/canvas-video-regeneration";
 import { useGenerationBatchLimit, batchQuoteTotal } from "@/lib/generation-batch-limit";
 import { getGenerationCount } from "@/lib/canvas/canvas-project-generation";
@@ -1016,7 +1016,7 @@ export function CanvasNodePromptPanel({
                         )}
                     </div>
                 )}
-                {mode === "audio" && (config.audioMode === "music" || !config.audioMode || config.audioMode === "auto") ? (
+                {mode === "audio" && resolveAudioModeForConfig(config, config.audioMode, activeReferences.filter((reference) => reference.kind === "audio").length) === "music" ? (
                     <div className="flex flex-wrap items-center gap-1.5 px-1 pt-1" role="group" aria-label="快捷音乐风格">
                         {musicStylePresets.slice(0, 5).map((preset) => (
                             <button

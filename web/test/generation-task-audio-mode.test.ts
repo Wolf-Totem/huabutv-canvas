@@ -55,4 +55,27 @@ describe("audio mode reference delivery", () => {
             }),
         ).rejects.toThrow("全能配音需要连接参考音频");
     });
+    test("volcengine-ark-audio allows prompt-only generation and delivers reference audios when attached", async () => {
+        const channel = createModelChannel({ id: "ark-audio", name: "Ark Audio", baseUrl: "https://ark.cn-beijing.volces.com", apiKey: "test-key", interfaceType: "volcengine-ark-audio", models: ["seed-audio-1.5"] });
+        const model = encodeChannelModel(channel.id, "seed-audio-1.5");
+        const promptOnly = await prepareBackendGenerationTask({
+            mode: "audio",
+            prompt: "用温和自然的语气朗读这一段",
+            config: { ...defaultConfig, channels: [channel], model, audioModel: model, audioMode: "music", audioFormat: "flac", audioSpeed: "3.5", audioVoice: "alloy" },
+        });
+        const promptOnlyConfig = (promptOnly.input as { config: Record<string, unknown> }).config;
+        expect(promptOnlyConfig.audioFormat).toBe("wav");
+        expect(promptOnlyConfig.audioVoice).toBe("");
+        expect(promptOnlyConfig.audioSpeed).toBe("2");
+        expect(promptOnlyConfig.audioInstructions).toBe("");
+        expect((promptOnly.input as { referenceAudios: unknown[] }).referenceAudios).toHaveLength(0);
+
+        const withRef = await prepareBackendGenerationTask({
+            mode: "audio",
+            prompt: "参考音色播报天气",
+            config: { ...defaultConfig, channels: [channel], model, audioModel: model, audioMode: "tts" },
+            referenceAudios: [{ id: "ref-1", name: "voice.mp3", type: "audio/mpeg", storageKey: "resource:ref-1" }],
+        });
+        expect((withRef.input as { referenceAudios: unknown[] }).referenceAudios).toHaveLength(1);
+    });
 });

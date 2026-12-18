@@ -20,9 +20,6 @@ export async function requestAudioGeneration(config: AiConfig, prompt: string, o
     if (requestConfig.interfaceType === "minimax-speech") {
         return requestMiniMaxSpeech(requestConfig, model, prompt, options);
     }
-    if (requestConfig.interfaceType === "evolink-seed-audio" || requestConfig.interfaceType === "evolink-qwen-audio-tts") {
-        return requestEvoLinkAudio(requestConfig, model, prompt, requestConfig.interfaceType === "evolink-qwen-audio-tts", options);
-    }
     const format = normalizeAudioFormatValue(config.audioFormat);
     const instructions = config.audioInstructions.trim();
     const payload = {
@@ -70,42 +67,6 @@ async function requestMiniMaxSpeech(config: AiConfig, model: string, text: strin
         return new Blob([bytes], { type: audioMimeType(format) });
     } catch (error) {
         throw new Error(readAxiosError(error, "MiniMax 语音合成失败"));
-    }
-}
-
-async function requestEvoLinkAudio(config: AiConfig, model: string, prompt: string, qwenTTS: boolean, options?: RequestOptions): Promise<Blob> {
-    const format = normalizeAudioFormatForConfig(config, config.audioFormat);
-    const speed = Math.max(0.5, Math.min(2, Number(normalizeAudioSpeedValue(config.audioSpeed))));
-    const instructions = config.audioInstructions.trim();
-    const payload = qwenTTS
-        ? {
-              model,
-              prompt,
-              voice: normalizeAudioVoiceForConfig(config, config.audioVoice),
-              response_format: format,
-              speech_rate: speed,
-              sample_rate: 24000,
-              ...(instructions ? { instruction: instructions } : {}),
-          }
-        : { model, prompt, format, speech_rate: speed };
-    try {
-        const created = await audioTransport(config).postJson<Record<string, unknown>>(aiApiUrl(config, "/audios/generations"), payload, options);
-        const taskId = asyncAudioTaskId(created);
-        if (!taskId) throw new Error("EvoLink 未返回任务 ID");
-        for (let attempt = 0; attempt < 120; attempt += 1) {
-            await waitForAudioPoll(options?.signal);
-            const state = await audioTransport(config).get<Record<string, unknown>>(aiApiUrl(config, `/tasks/${encodeURIComponent(taskId)}`), options);
-            if (asyncAudioSucceeded(state)) {
-                if (!asyncAudioResultUrl(state)) throw new Error("EvoLink 已完成任务，但未返回音频地址");
-                return downloadAsyncAudio(config, taskId, state, format, options);
-            }
-            if (["failed", "cancelled", "canceled", "expired", "error"].includes(String(state.status || "").toLowerCase())) {
-                throw new Error(asyncAudioError(state));
-            }
-        }
-        throw new Error(`EvoLink 音频生成超时（任务 ${taskId}）`);
-    } catch (error) {
-        throw new Error(readAxiosError(error, "EvoLink 音频生成失败"));
     }
 }
 

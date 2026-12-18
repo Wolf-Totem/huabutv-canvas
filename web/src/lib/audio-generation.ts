@@ -31,17 +31,6 @@ export const miniMaxAudioVoiceOptions = [
     { value: "female-tianmei", label: "甜美女性" },
 ];
 
-export const qwenAudioVoiceOptions = [
-    { value: "longanhuan_v3.1", label: "龙安欢 · 女 · 多语种" },
-    { value: "xunanchuan_v3.1", label: "许南川 · 男 · 多语种" },
-    { value: "anmingyuan_v3.1", label: "安明远 · 男 · 自然旁白" },
-    { value: "yuxiaoyun_v3.1", label: "于小云 · 女 · 亲切自然" },
-    { value: "huozhuoshi_v3.1", label: "霍拙石 · 男 · 清亮旁白" },
-    { value: "longsanshu_v3.1", label: "龙三叔 · 男 · 沉稳有声书" },
-];
-
-export const qwenDefaultAudioVoice = "longanhuan_v3.1";
-
 export const doubaoAudioLanguageOptions = [
     { value: "", label: "自动识别" },
     { value: "zh-cn", label: "中文（普通话）" },
@@ -112,62 +101,175 @@ export const miniMaxAudioFormatOptions = [
     { value: "pcm", label: "PCM" },
 ];
 
-export const qwenAudioFormatOptions = openAIAudioFormatOptions.filter((item) => ["mp3", "wav", "opus"].includes(item.value));
+export const volcengineArkAudioFormatOptions = [
+    { value: "wav", label: "WAV" },
+    { value: "mp3", label: "MP3" },
+    { value: "ogg_opus", label: "OGG Opus" },
+    { value: "pcm", label: "PCM" },
+];
 
 export type AudioOptionItem = { value: string; label: string };
+export type AudioModeValue = "tts" | "unified_edit" | "music";
 
 export type AudioProtocolProfile = {
+    protocol: string;
+    label: string;
     voiceOptions: AudioOptionItem[];
-    formatOptions: AudioOptionItem[];
+    allowCustomVoice: boolean;
+    voiceInputPlaceholder?: string;
     fixedVoiceLabel?: string;
+    formatOptions: AudioOptionItem[];
+    defaultFormat: string;
+    supportedModes: readonly AudioModeValue[];
+    defaultMode: AudioModeValue;
+    requiresReferenceAudioInUnifiedEdit: boolean;
+    speedMin: number;
+    speedMax: number;
+    supportsInstructions: boolean;
+    maxReferenceAudios: number;
+    maxReferenceImages: number;
+    allowMixedImageAndAudio: boolean;
+    referenceHint?: string;
     normalizeVoice: (normalized: string) => string;
 };
 
 const defaultAudioProtocolProfile: AudioProtocolProfile = {
+    protocol: "",
+    label: "通用音频 / 音乐",
     voiceOptions: openAIAudioVoiceOptions,
+    allowCustomVoice: true,
+    voiceInputPlaceholder: "选择音色或输入渠道音色 ID",
     formatOptions: openAIAudioFormatOptions,
+    defaultFormat: "mp3",
+    supportedModes: ["music", "tts", "unified_edit"],
+    defaultMode: "music",
+    requiresReferenceAudioInUnifiedEdit: true,
+    speedMin: 0.25,
+    speedMax: 4,
+    supportsInstructions: true,
+    maxReferenceAudios: 3,
+    maxReferenceImages: 1,
+    allowMixedImageAndAudio: false,
     normalizeVoice: (normalized) => (openAIAudioVoiceOptions.some((item) => item.value === normalized) ? normalized : normalized || "alloy"),
 };
 
 /**
- * 音频协议能力声明表：按接口协议集中声明可选音色、音频格式与默认值归一化规则，
- * 避免业务函数层层嵌套三元分支，后续接入新音频协议只需追加一条声明。
+ * 音频协议能力声明表：按接口协议集中声明音色、音频格式、语速范围、声音指令、
+ * 模式和参考素材能力，首页创作框、自由画布和任务提交全部读取同一份声明。
  */
 export const AUDIO_PROTOCOL_PROFILES: Record<string, AudioProtocolProfile> = {
-    "doubao-streaming-tts": {
-        voiceOptions: doubaoAudioVoiceOptions,
-        formatOptions: doubaoAudioFormatOptions,
-        normalizeVoice: (normalized) => (!normalized || normalized === "alloy" ? "" : normalized),
-    },
-    "minimax-speech": {
-        voiceOptions: miniMaxAudioVoiceOptions,
-        formatOptions: miniMaxAudioFormatOptions,
-        normalizeVoice: (normalized) => (normalized && normalized !== "alloy" ? normalized : "male-qn-qingse"),
-    },
-    "evolink-seed-audio": {
-        voiceOptions: [],
-        formatOptions: doubaoAudioFormatOptions,
-        fixedVoiceLabel: "参考音频 / 提示词",
-        normalizeVoice: () => "",
-    },
-    "evolink-qwen-audio-tts": {
-        voiceOptions: qwenAudioVoiceOptions,
-        formatOptions: qwenAudioFormatOptions,
+    "openai-audio": {
+        protocol: "openai-audio",
+        label: "OpenAI 语音",
+        voiceOptions: openAIAudioVoiceOptions,
+        allowCustomVoice: true,
+        voiceInputPlaceholder: "选择预设音色，或输入自定义音色 ID",
+        formatOptions: openAIAudioFormatOptions,
+        defaultFormat: "mp3",
+        supportedModes: ["tts"],
+        defaultMode: "tts",
+        requiresReferenceAudioInUnifiedEdit: false,
+        speedMin: 0.25,
+        speedMax: 4,
+        supportsInstructions: true,
+        maxReferenceAudios: 0,
+        maxReferenceImages: 0,
+        allowMixedImageAndAudio: false,
+        referenceHint: "OpenAI 语音按提示词、音色与声音指令合成，不支持上传参考音频或图片",
         normalizeVoice: (normalized) => {
-            if (!normalized || openAIAudioVoiceOptions.some((item) => item.value === normalized) || miniMaxAudioVoiceOptions.some((item) => item.value === normalized) || doubaoAudioVoiceOptions.some((item) => item.value === normalized)) {
-                return qwenDefaultAudioVoice;
+            if (!normalized || miniMaxAudioVoiceOptions.some((item) => item.value === normalized) || doubaoAudioVoiceOptions.some((item) => item.value === normalized)) {
+                return "alloy";
             }
             return normalized;
         },
     },
+    "minimax-speech": {
+        protocol: "minimax-speech",
+        label: "MiniMax 语音",
+        voiceOptions: miniMaxAudioVoiceOptions,
+        allowCustomVoice: true,
+        voiceInputPlaceholder: "选择系统音色，或填写账号已有的复刻音色 ID",
+        formatOptions: miniMaxAudioFormatOptions,
+        defaultFormat: "mp3",
+        supportedModes: ["tts"],
+        defaultMode: "tts",
+        requiresReferenceAudioInUnifiedEdit: false,
+        speedMin: 0.5,
+        speedMax: 2,
+        supportsInstructions: false,
+        maxReferenceAudios: 0,
+        maxReferenceImages: 0,
+        allowMixedImageAndAudio: false,
+        referenceHint: "MiniMax 语音按文本与音色 ID 合成，不支持上传参考音频或图片；复刻音色请直接填写音色 ID",
+        normalizeVoice: (normalized) => {
+            if (!normalized || openAIAudioVoiceOptions.some((item) => item.value === normalized) || doubaoAudioVoiceOptions.some((item) => item.value === normalized)) {
+                return "male-qn-qingse";
+            }
+            return normalized;
+        },
+    },
+    "doubao-streaming-tts": {
+        protocol: "doubao-streaming-tts",
+        label: "豆包音频",
+        voiceOptions: doubaoAudioVoiceOptions,
+        allowCustomVoice: true,
+        voiceInputPlaceholder: "留空按提示词生成，或搜索/输入已开通的音色 ID",
+        formatOptions: doubaoAudioFormatOptions,
+        defaultFormat: "mp3",
+        supportedModes: ["tts", "unified_edit"],
+        defaultMode: "tts",
+        requiresReferenceAudioInUnifiedEdit: true,
+        speedMin: 0.5,
+        speedMax: 2,
+        supportsInstructions: false,
+        maxReferenceAudios: 3,
+        maxReferenceImages: 1,
+        allowMixedImageAndAudio: false,
+        referenceHint: "支持最多 3 段参考音频（提示词用 @Audio1 引用）或 1 张参考图，图片和音频不能同时使用",
+        normalizeVoice: (normalized) => {
+            if (!normalized || openAIAudioVoiceOptions.some((item) => item.value === normalized) || miniMaxAudioVoiceOptions.some((item) => item.value === normalized)) {
+                return "";
+            }
+            return normalized;
+        },
+    },
+    "volcengine-ark-audio": {
+        protocol: "volcengine-ark-audio",
+        label: "火山方舟音频",
+        voiceOptions: [],
+        allowCustomVoice: false,
+        fixedVoiceLabel: "参考音频 / 提示词",
+        formatOptions: volcengineArkAudioFormatOptions,
+        defaultFormat: "wav",
+        supportedModes: ["unified_edit"],
+        defaultMode: "unified_edit",
+        requiresReferenceAudioInUnifiedEdit: false,
+        speedMin: 0.5,
+        speedMax: 2,
+        supportsInstructions: false,
+        maxReferenceAudios: 3,
+        maxReferenceImages: 0,
+        allowMixedImageAndAudio: false,
+        referenceHint: "支持最多 3 段参考音频复刻音色，不传参考音频时按提示词直接生成；不支持参考图片",
+        normalizeVoice: () => "",
+    },
 };
 
-function resolveAudioInterfaceType(config: AiConfig): string {
+export function resolveAudioInterfaceType(config: AiConfig): string {
     return resolveModelRequestConfig(config, config.model || config.audioModel).interfaceType || "";
 }
 
+export function audioProtocolProfileForProtocol(protocol?: string): AudioProtocolProfile {
+    const normalized = String(protocol || "").trim();
+    return AUDIO_PROTOCOL_PROFILES[normalized] ?? defaultAudioProtocolProfile;
+}
+
 export function audioProtocolProfileForConfig(config: AiConfig): AudioProtocolProfile {
-    return AUDIO_PROTOCOL_PROFILES[resolveAudioInterfaceType(config)] ?? defaultAudioProtocolProfile;
+    return audioProtocolProfileForProtocol(resolveAudioInterfaceType(config));
+}
+
+export function isOpenAIAudioConfig(config: AiConfig) {
+    return resolveAudioInterfaceType(config) === "openai-audio";
 }
 
 export function isDoubaoAudioConfig(config: AiConfig) {
@@ -178,12 +280,8 @@ export function isMiniMaxSpeechConfig(config: AiConfig) {
     return resolveAudioInterfaceType(config) === "minimax-speech";
 }
 
-export function isEvoLinkSeedAudioConfig(config: AiConfig) {
-    return resolveAudioInterfaceType(config) === "evolink-seed-audio";
-}
-
-export function isEvoLinkQwenAudioConfig(config: AiConfig) {
-    return resolveAudioInterfaceType(config) === "evolink-qwen-audio-tts";
+export function isVolcengineArkAudioConfig(config: AiConfig) {
+    return resolveAudioInterfaceType(config) === "volcengine-ark-audio";
 }
 
 export function audioVoiceOptionsForConfig(config: AiConfig) {
@@ -194,14 +292,35 @@ export function audioFormatOptionsForConfig(config: AiConfig) {
     return audioProtocolProfileForConfig(config).formatOptions;
 }
 
+export function resolveAudioModeForConfig(config: AiConfig, mode?: string, referenceAudioCount = 0): AudioModeValue {
+    const profile = audioProtocolProfileForConfig(config);
+    if (profile.supportedModes.length === 1) return profile.supportedModes[0];
+    if (referenceAudioCount > 0 && profile.supportedModes.includes("unified_edit")) {
+        if (mode === "tts" && profile.protocol === "doubao-streaming-tts") return "tts";
+        return "unified_edit";
+    }
+    if (mode === "music" || mode === "tts" || mode === "unified_edit") {
+        if (profile.supportedModes.includes(mode)) return mode;
+    }
+    return profile.defaultMode;
+}
+
 export function normalizeAudioVoiceForConfig(config: AiConfig, value: string) {
     const profile = audioProtocolProfileForConfig(config);
     return profile.normalizeVoice(String(value || "").trim());
 }
 
 export function normalizeAudioFormatForConfig(config: AiConfig, value: string) {
-    const options = audioFormatOptionsForConfig(config);
-    return options.some((item) => item.value === value) ? value : "mp3";
+    const profile = audioProtocolProfileForConfig(config);
+    return profile.formatOptions.some((item) => item.value === value) ? value : profile.defaultFormat;
+}
+
+export function normalizeAudioSpeedForConfig(config: AiConfig, value: string) {
+    const profile = audioProtocolProfileForConfig(config);
+    if (!String(value ?? "").trim()) return "1";
+    const speed = Number(value);
+    if (!Number.isFinite(speed)) return "1";
+    return String(Math.max(profile.speedMin, Math.min(profile.speedMax, Number(speed.toFixed(2)))));
 }
 
 export function audioVoiceLabelForConfig(config: AiConfig, value: string) {
@@ -221,9 +340,16 @@ export const musicStylePresets = [
 ] as const;
 
 export function canvasAudioSource(config: AiConfig, referenceLabels: string[]) {
-    const mode = config.audioMode === "music" || config.audioMode === "tts" || config.audioMode === "unified_edit" ? config.audioMode : referenceLabels.length ? "unified_edit" : "music";
+    const profile = audioProtocolProfileForConfig(config);
+    const mode = resolveAudioModeForConfig(config, config.audioMode, referenceLabels.length);
     if (mode === "music") {
         return { mode, label: referenceLabels.length ? `音乐创作 · 参考 ${referenceLabels.length} 段` : "音乐 / 配乐" };
+    }
+    if (profile.protocol === "volcengine-ark-audio") {
+        return {
+            mode,
+            label: referenceLabels.length ? (referenceLabels.length === 1 ? `参考音色：${referenceLabels[0]}` : `参考音色：${referenceLabels.length} 段`) : profile.fixedVoiceLabel || "参考音频 / 提示词",
+        };
     }
     if (mode === "unified_edit" && referenceLabels.length) {
         return { mode, label: referenceLabels.length === 1 ? `参考音色：${referenceLabels[0]}` : `参考音色：${referenceLabels.length} 段` };
@@ -271,6 +397,7 @@ export function audioSpeedLabel(value: string) {
 export function audioMimeType(format: string) {
     if (format === "wav") return "audio/wav";
     if (format === "opus") return "audio/opus";
+    if (format === "ogg_opus") return "audio/ogg";
     if (format === "aac") return "audio/aac";
     if (format === "flac") return "audio/flac";
     if (format === "pcm") return "audio/pcm";
