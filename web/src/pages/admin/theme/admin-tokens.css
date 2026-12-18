@@ -1,10 +1,23 @@
 /* Admin console tokens. Scoped only to admin roots.
  * Never alias --workspace-*, --user-*, or --skin-* from the product UI.
- * Light/dark follow the page theme class; product skins are ignored. */
+ * Fixed MaomaoTV (MMT) neutral light palette; product dark skins are firewalled out. */
 
-:is([data-admin-root], body.admin-overlays, .admin-drawer, .admin-secondary-drawer, .admin-modal-root, .admin-channel-modal-root, .admin-mobile-navigation-menu) {
-    --admin-font: ui-sans-serif, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
-    --admin-font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+:is([data-admin-root], body.admin-overlays, .admin-drawer, .admin-secondary-drawer, .admin-modal-root, .admin-channel-modal-root, .admin-mobile-navigation-menu, .channel-nova-popover),
+.dark :is([data-admin-root], .admin-drawer, .admin-secondary-drawer, .admin-modal-root, .admin-channel-modal-root, .admin-mobile-navigation-menu, .channel-nova-popover),
+.dark body.admin-overlays {
+    --admin-font: "Inter Variable", ui-sans-serif, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+    --admin-font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --admin-font-size: 14px;
+    --admin-font-size-small: 12px;
+    --admin-font-line-height: 20px;
+    --admin-font-weight-medium: 500;
+    --admin-page-title-font: var(--admin-font);
+    --admin-page-title-size: 1rem;
+    --admin-page-title-size-desktop: 1.125rem;
+    --admin-page-title-weight: 700;
+    --admin-page-title-line-height: 1.5rem;
+    --admin-page-title-line-height-desktop: 1.75rem;
+    --admin-page-title-tracking: -0.025em;
     --admin-space: 8px;
     --admin-radius-sm: 4px;
     --admin-radius: 6px;
@@ -14,42 +27,53 @@
     --admin-row-h: 36px;
     --admin-row-padding: 4px;
     --admin-head-h: 32px;
-    --admin-sidebar-width: 236px;
-    --admin-sidebar-collapsed: 68px;
-    --admin-motion: 140ms ease;
+    --admin-table-heading-size: 14px;
+    --admin-table-heading-weight: 500;
+    --admin-table-heading-line-height: 20px;
+    --admin-sidebar-width: 212px;
+    --admin-sidebar-collapsed: 64px;
+    --admin-content-max-width: 1200px;
+    --admin-content-gutter: 24px;
+    --admin-motion: 120ms ease;
     --admin-shadow-overlay: 0 16px 40px rgba(15, 23, 42, 0.16);
-    --admin-card-shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --admin-accent-cyan: #0891b2;
-    --admin-accent-cyan-soft: rgba(8, 145, 178, 0.1);
-    --admin-accent-cyan-border: rgba(8, 145, 178, 0.24);
+    --admin-card-shadow-soft: none;
 
-    --admin-canvas: #f7f8fa;
-    --admin-sidebar: #f7f8fa;
+    /* MaomaoTV MMT neutral light surfaces */
+    --admin-canvas: oklch(1 0 0);
+    --admin-sidebar: oklch(0.975 0 0);
     --admin-surface: #ffffff;
-    --admin-surface-2: #f2f4f7;
-    --admin-surface-3: #ececec;
-    --admin-text: #111111;
+    --admin-surface-2: oklch(0.97 0 0);
+    --admin-surface-3: oklch(0.95 0 0);
+    --admin-text: oklch(0.145 0 0);
     --admin-text-secondary: #525252;
-    --admin-text-muted: #737373;
+    --admin-text-muted: oklch(0.49 0 0);
     --admin-text-placeholder: #a3a3a3;
-    --admin-border: rgba(17, 17, 17, 0.1);
-    --admin-border-strong: rgba(17, 17, 17, 0.16);
+    --admin-border: oklch(0.93 0 0);
+    --admin-border-strong: oklch(0.88 0 0);
     --admin-divider: rgba(17, 17, 17, 0.08);
     --admin-row-border: rgba(17, 17, 17, 0.06);
-    --admin-row-hover: #f0f0f0;
+    --admin-row-hover: oklch(0.97 0 0);
     --admin-nav-hover: rgba(17, 17, 17, 0.05);
-    --admin-nav-active: #ececec;
+    --admin-nav-active: oklch(0.92 0 0);
     --admin-nav-active-border: transparent;
-    --admin-accent: #111111;
-    --admin-accent-fg: #ffffff;
+    --admin-accent: oklch(0.13 0 0);
+    --admin-accent-fg: oklch(0.985 0 0);
+    --admin-accent-cyan: #111111;
+    --admin-accent-cyan-soft: oklch(0.92 0 0);
+    --admin-accent-cyan-border: oklch(0.88 0 0);
     --admin-focus: rgba(17, 17, 17, 0.28);
+    --admin-input-focus-border: #a3a3a3;
+    --admin-input-focus-shadow: 0 0 0 1px rgba(17, 17, 17, 0.06);
     --admin-status-success: #15803d;
     --admin-status-warning: #b45309;
     --admin-status-error: #dc2626;
     --admin-status-info: #2563eb;
     --admin-switch-on: #16a34a;
+    --control-switch-off-bg: #888888;
+    --control-switch-off-hover-bg: #757575;
     --admin-chart-primary: #0f172a;
     --admin-chart-secondary: #0f766e;
+    --admin-chart-tertiary: #3b68c8;
     --admin-chart-warning: #b45309;
     --admin-card-shadow: none;
 
@@ -62,16 +86,60 @@
     --admin-control-border: var(--admin-border-strong);
     --admin-card-border: var(--admin-border);
 
-    /* Firewall: leftover product/skin variables must resolve to admin values inside this tree. */
+    /* Firewall: leftover product/skin variables must resolve to admin light values inside this tree. */
     --background: var(--admin-canvas);
     --foreground: var(--admin-text);
+    --card: var(--admin-surface);
+    --card-foreground: var(--admin-text);
+    --primary: var(--admin-accent);
+    --primary-foreground: var(--admin-accent-fg);
+    --secondary: var(--admin-surface-3);
+    --secondary-foreground: var(--admin-text);
+    --muted-foreground: var(--admin-text-muted);
+    --accent: var(--admin-surface-3);
+    --accent-foreground: var(--admin-text);
+    --input: var(--admin-border);
+    --destructive: var(--admin-status-error);
+    --destructive-foreground: var(--admin-accent-fg);
     --color-surface: var(--admin-surface);
     --color-border: var(--admin-border);
     --border: var(--admin-border);
     --muted: var(--admin-surface-2);
     --popover: var(--admin-surface);
+    --popover-foreground: var(--admin-text);
     --ring: var(--admin-focus);
+    --surface: var(--admin-surface);
+    --surface-hover: var(--admin-surface-2);
+    --surface-strong: var(--admin-surface-3);
+    --surface-tertiary: var(--admin-surface-2);
+    --admin-bg: var(--admin-canvas);
+    --btn-solid-bg: var(--admin-accent);
+    --btn-solid-fg: var(--admin-accent-fg);
+    --button-primary-bg: var(--admin-accent);
+    --button-primary-fg: var(--admin-accent-fg);
+    --button-primary-hover-bg: #303030;
+    --button-primary-active-bg: #404040;
+    --button-primary-shadow: none;
+    --button-primary-active-shadow: none;
+    --button-secondary-bg: var(--admin-surface);
+    --button-secondary-fg: var(--admin-text);
+    --button-secondary-border: var(--admin-border);
+    --button-secondary-hover-border: var(--admin-border-strong);
+    --button-secondary-hover-bg: var(--admin-surface-2);
+    --button-secondary-active-bg: var(--admin-surface-3);
+    --button-secondary-shadow: none;
+    --button-ghost-fg: var(--admin-text-secondary);
+    --button-ghost-hover-fg: var(--admin-text);
+    --button-ghost-hover-bg: var(--admin-surface-2);
+    --button-ghost-active-bg: var(--admin-surface-3);
     --font-sans: var(--admin-font);
+    --font-body: var(--admin-font);
+    --font-heading: var(--admin-font);
+    --font-mono: var(--admin-font-mono);
+    --fs-ui: var(--admin-font-size);
+    --fs-body: var(--admin-font-size);
+    --fs-label: var(--admin-font-size-small);
+    --fs-caption: var(--admin-font-size-small);
     --workspace-content: var(--admin-canvas);
     --workspace-surface: var(--admin-surface);
     --workspace-navigation: var(--admin-sidebar);
@@ -94,49 +162,16 @@
     --motion-ease-out: ease;
 
     color: var(--admin-text);
+    color-scheme: light;
     font-family: var(--admin-font);
-    font-size: 13px;
-    line-height: 1.45;
-    font-feature-settings:
-        "ss01" 0,
-        "cv11" 0;
-}
-
-.dark :is([data-admin-root], .admin-drawer, .admin-secondary-drawer, .admin-modal-root, .admin-channel-modal-root, .admin-mobile-navigation-menu),
-.dark body.admin-overlays {
-    --admin-canvas: #111317;
-    --admin-sidebar: #111317;
-    --admin-surface: #191c21;
-    --admin-surface-2: #23272e;
-    --admin-surface-3: #2a2a2a;
-    --admin-text: #f5f5f5;
-    --admin-text-secondary: #c4c4c4;
-    --admin-text-muted: #8a8a8a;
-    --admin-text-placeholder: #737373;
-    --admin-border: rgba(245, 245, 245, 0.1);
-    --admin-border-strong: rgba(245, 245, 245, 0.16);
-    --admin-divider: rgba(245, 245, 245, 0.08);
-    --admin-row-border: rgba(245, 245, 245, 0.06);
-    --admin-row-hover: #1c1c1c;
-    --admin-nav-hover: rgba(245, 245, 245, 0.05);
-    --admin-nav-active: #222222;
-    --admin-nav-active-border: transparent;
-    --admin-accent: #f5f5f5;
-    --admin-accent-fg: #0f0f0f;
-    --admin-focus: rgba(245, 245, 245, 0.28);
-    --admin-status-success: #4ade80;
-    --admin-status-warning: #fbbf24;
-    --admin-status-error: #f87171;
-    --admin-status-info: #60a5fa;
-    --admin-switch-on: #22c55e;
-    --admin-chart-primary: #e8eef6;
-    --admin-chart-secondary: #2dd4bf;
-    --admin-chart-warning: #fbbf24;
-    --admin-shadow-overlay: 0 22px 56px rgba(0, 0, 0, 0.48);
-    --admin-card-shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.22);
-    --admin-accent-cyan: #22d3ee;
-    --admin-accent-cyan-soft: rgba(6, 214, 232, 0.13);
-    --admin-accent-cyan-border: rgba(6, 214, 232, 0.3);
+    font-size: var(--admin-font-size);
+    font-weight: 400;
+    line-height: var(--admin-font-line-height);
+    letter-spacing: normal;
+    font-feature-settings: normal;
+    font-variant-numeric: normal;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
 }
 
 [data-admin-root][data-admin-density="comfortable"] {

@@ -35,9 +35,11 @@ function Page() {
     return (
         <>
             <AdminGlobalSearch
+                open
+                onClose={() => {}}
                 entries={[
-                    { path: "/admin/settings/email", label: "邮件服务", group: "系统设置", keywords: "SMTP" },
-                    { path: "/admin/users", label: "用户管理", group: "用户与运营" },
+                    { path: "/admin/settings/email", label: "邮件服务", group: "登录与认证", keywords: "SMTP" },
+                    { path: "/admin/users", label: "用户管理", group: "用户中心" },
                 ]}
             />
             <output>{location.pathname}</output>
@@ -45,7 +47,7 @@ function Page() {
     );
 }
 
-test("搜索并点击跳转，输入被清空；无结果不会跳转；Enter 选择结果", async () => {
+test("搜索并点击跳转，无结果不会跳转，Enter 选择高亮结果", async () => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
@@ -57,7 +59,8 @@ test("搜索并点击跳转，输入被清空；无结果不会跳转；Enter �
                 </MemoryRouter>,
             ),
         );
-        const input = host.querySelector<HTMLInputElement>('[aria-label="搜索后台页面"]')!;
+        const input = document.querySelector<HTMLInputElement>('[aria-label="搜索后台页面"]')!;
+        expect(input).not.toBeNull();
         const type = async (value: string) => {
             await act(async () => {
                 input.focus();
@@ -66,18 +69,15 @@ test("搜索并点击跳转，输入被清空；无结果不会跳转；Enter �
             });
         };
         await type("smtp");
-        const result = [...document.querySelectorAll<HTMLElement>(".ant-select-item-option")].find((item) => item.textContent?.includes("邮件服务"));
+        const result = [...document.querySelectorAll<HTMLElement>(".admin-search-result")].find((item) => item.textContent?.includes("邮件服务"));
         expect(result).toBeDefined();
         await act(async () => result!.click());
         expect(host.querySelector("output")?.textContent).toBe("/admin/settings/email");
-        expect(input.value).toBe("");
         await type("没有这个功能");
         expect(document.body.textContent).toContain("未找到对应后台页面");
         await act(async () => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, which: 13, bubbles: true })));
-        await act(async () => input.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", keyCode: 13, bubbles: true })));
         expect(host.querySelector("output")?.textContent).toBe("/admin/settings/email");
         await type("用户");
-        await act(async () => input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", keyCode: 40, bubbles: true })));
         await act(async () => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, which: 13, bubbles: true })));
         expect(host.querySelector("output")?.textContent).toBe("/admin/users");
     } finally {

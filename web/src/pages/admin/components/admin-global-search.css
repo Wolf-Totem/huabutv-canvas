@@ -1,74 +1,98 @@
-[data-admin-root] .admin-page-actions {
-    min-width: 0;
+.admin-search-dialog .ant-modal-body {
+    scrollbar-gutter: auto;
 }
 
-[data-admin-root] .admin-page-actions .admin-global-search {
+.admin-search-bar {
     display: flex;
-    min-width: 12rem;
     align-items: center;
-    flex: 1 1 auto;
-    width: auto;
-    max-width: 44rem;
+    gap: 12px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--admin-divider);
 }
 
-[data-admin-root] .admin-page-actions .admin-global-search .ant-select {
-    width: 100%;
-}
-
-[data-admin-root] .admin-page-actions .admin-global-search .ant-select-selector,
-[data-admin-root] .admin-page-actions .admin-global-search .ant-input-affix-wrapper {
-    min-height: var(--admin-control-h);
-    height: var(--admin-control-h);
-}
-
-[data-admin-root] .admin-page-actions .admin-global-search .ant-input {
-    height: calc(var(--admin-control-h) - 2px);
-}
-
-@media (min-width: 1024px) {
-    [data-admin-root] .admin-page-actions {
-        flex: 1 1 auto;
-        flex-wrap: nowrap;
-        justify-content: flex-end;
-    }
-}
-
-@media (max-width: 1023px) {
-    [data-admin-root] .admin-page-header {
-        gap: 10px;
-    }
-
-    [data-admin-root] .admin-page-actions {
-        width: 100%;
-        flex: 1 1 auto;
-        justify-content: flex-end;
-    }
-
-    [data-admin-root] .admin-page-actions .admin-global-search {
-        flex-basis: 100%;
-        width: 100%;
-        max-width: none;
-        order: 10;
-    }
-}
-
-[data-admin-root] .admin-page-actions .admin-page-theme-toggle {
-    width: var(--admin-control-h);
-    height: var(--admin-control-h);
-    min-height: var(--admin-control-h);
-}
-
-.admin-global-search-result {
+.admin-search-dialog .admin-search-field {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+    flex: 1;
     min-width: 0;
+    height: 44px;
+    align-items: center;
+    gap: 8px;
+    color: var(--admin-text-muted);
+    cursor: text;
 }
 
-.admin-global-search-result strong {
-    font-weight: 500;
+.admin-search-field:focus-within > svg {
+    color: var(--admin-text);
 }
 
-.admin-global-search-result small {
-    color: var(--admin-text-secondary);
+.admin-search-dismiss {
+    padding: 2px 5px;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius-sm);
+    background: var(--admin-surface);
+    color: var(--admin-text-muted);
+    font: 11px/16px var(--admin-font);
+    cursor: pointer;
+}
+
+.admin-search-dismiss:hover {
+    background: var(--admin-row-hover);
+}
+
+.admin-search-dismiss:focus-visible {
+    outline: 2px solid var(--admin-focus);
+}
+
+.admin-modal-root .admin-search-field input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    height: 100%;
+    padding: 0;
+    outline: none;
+    background: transparent;
+    color: var(--admin-text);
+    font: inherit;
+}
+
+.admin-modal-root .admin-search-results {
+    max-height: min(45dvh, 320px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+.admin-search-results:not(:empty) {
+    padding: 4px;
+}
+
+.admin-modal-root .admin-search-result {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: var(--admin-radius);
+    background: transparent;
+    color: var(--admin-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.admin-modal-root .admin-search-result[data-highlighted] {
+    background: var(--admin-row-hover);
+}
+
+.admin-modal-root .admin-search-result small,
+.admin-modal-root .admin-search-empty {
+    color: var(--admin-text-muted);
+    font-size: var(--admin-font-size-small);
+}
+
+.admin-modal-root .admin-search-empty:not(:empty) {
+    padding: 16px 12px;
+    text-align: center;
 }

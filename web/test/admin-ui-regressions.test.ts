@@ -418,8 +418,8 @@ test("admin console tokens and shell stay isolated from the user workspace", asy
         Promise.resolve(readGlobalStyles()),
     ]);
 
-    expect(tokens).toContain("--admin-canvas: #f7f8fa;");
-    expect(tokens).toContain("--admin-canvas: #111317;");
+    expect(tokens).toContain("--admin-canvas: oklch(1 0 0);");
+    expect(tokens).toContain("color-scheme: light;");
     expect(tokens).not.toContain("--admin-layer-0: var(--workspace-");
     expect(tokens).not.toContain("--admin-layer-0: var(--skin-admin-");
     expect(shell).toContain("data-admin-root");

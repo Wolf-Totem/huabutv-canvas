@@ -9755,84 +9755,84 @@
     font-weight: 400;
 }
 
-:root:not(.dark) .admin-model-editor-drawer .ant-drawer-header,
-:root:not(.dark) .admin-model-editor-drawer .ant-drawer-footer {
+.admin-model-editor-drawer .ant-drawer-header,
+.admin-model-editor-drawer .ant-drawer-footer {
     border-color: rgba(17, 17, 17, 0.15);
     background: #ffffff;
 }
 
-:root:not(.dark) .admin-model-editor-drawer .ant-drawer-body,
-:root:not(.dark) .admin-drawer.admin-model-editor-drawer .ant-drawer-footer {
+.admin-model-editor-drawer .ant-drawer-body,
+.admin-drawer.admin-model-editor-drawer .ant-drawer-footer {
     background: #f6f6f6;
 }
 
-:root:not(.dark) .admin-model-editor-section {
+.admin-model-editor-section {
     border: 0;
     background: transparent;
     box-shadow: none;
 }
 
-:root:not(.dark) .admin-model-editor-section + .admin-model-editor-section {
+.admin-model-editor-section + .admin-model-editor-section {
     border-top: 0;
     padding-top: 8px;
 }
 
-:root:not(.dark) .admin-model-editor-drawer :is(.admin-capability-group, .admin-capability-boolean-field, .admin-capability-parameter-field),
-:root:not(.dark) .admin-model-editor-drawer .admin-capability-reference-card,
-:root:not(.dark) .admin-model-editor-drawer .admin-capability-protocol-card,
-:root:not(.dark) .admin-price-tier-toggle,
-:root:not(.dark) .admin-price-tier-mode-control .ant-segmented,
-:root:not(.dark) .admin-price-tier-billing-mode .ant-segmented {
+.admin-model-editor-drawer :is(.admin-capability-group, .admin-capability-boolean-field, .admin-capability-parameter-field),
+.admin-model-editor-drawer .admin-capability-reference-card,
+.admin-model-editor-drawer .admin-capability-protocol-card,
+.admin-price-tier-toggle,
+.admin-price-tier-mode-control .ant-segmented,
+.admin-price-tier-billing-mode .ant-segmented {
     border-color: rgba(17, 17, 17, 0.18);
     background: #ffffff;
 }
 
-:root:not(.dark) .admin-price-tier-card {
+.admin-price-tier-card {
     border-color: rgba(17, 17, 17, 0.1);
     background: #ffffff;
 }
 
-:root:not(.dark) .admin-price-tier-panel {
+.admin-price-tier-panel {
     background: #f8f8f8;
 }
 
-:root:not(.dark) .admin-model-editor-drawer .admin-capability-reference-card,
-:root:not(.dark) .admin-model-editor-drawer .admin-capability-protocol-card {
+.admin-model-editor-drawer .admin-capability-reference-card,
+.admin-model-editor-drawer .admin-capability-protocol-card {
     border-color: rgba(17, 17, 17, 0.18);
     background: #f7f7f7;
 }
 
-:root:not(.dark) .admin-model-editor-drawer [role="radio"] {
+.admin-model-editor-drawer [role="radio"] {
     border-color: rgba(17, 17, 17, 0.25);
     background: #ffffff;
 }
 
-:root:not(.dark) .admin-model-editor-drawer [role="radio"]:hover {
+.admin-model-editor-drawer [role="radio"]:hover {
     border-color: rgba(17, 17, 17, 0.4);
     background: #f8fafc;
 }
 
-:root:not(.dark) .admin-model-editor-drawer [role="radio"][aria-checked="true"] {
+.admin-model-editor-drawer [role="radio"][aria-checked="true"] {
     border-color: rgba(17, 17, 17, 0.7);
     background: #ececec;
     box-shadow: inset 0 0 0 1px rgb(17 17 17 / 0.08);
 }
 
-:root:not(.dark) .admin-model-editor-drawer :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector, .ant-segmented) {
+.admin-model-editor-drawer :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector, .ant-segmented) {
     background: #ffffff;
 }
 
-:root:not(.dark) .admin-model-editor-section-heading h2 {
+.admin-model-editor-section-heading h2 {
     color: #1f1f1f;
 }
 
-:root:not(.dark) .admin-model-editor-drawer .ant-form-item-label > label {
+.admin-model-editor-drawer .ant-form-item-label > label {
     color: rgba(17, 17, 17, 0.72);
     font-weight: 500;
 }
 
-:root:not(.dark) .admin-price-tier-mode-control .ant-segmented-item-selected,
-:root:not(.dark) .admin-price-tier-billing-mode .ant-segmented-item-selected {
+.admin-price-tier-mode-control .ant-segmented-item-selected,
+.admin-price-tier-billing-mode .ant-segmented-item-selected {
     background: #ececec;
     box-shadow: 0 1px 2px rgb(17 17 17 / 0.08);
 }
