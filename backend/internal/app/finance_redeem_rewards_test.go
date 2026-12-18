@@ -1,14 +1,31 @@
 package app
 
 import (
+	"path/filepath"
 	"testing"
 	"time"
 
+	"huabutv/backend/internal/database"
 	"huabutv/backend/internal/model"
+	"huabutv/backend/internal/repository"
 )
 
 func TestRedeemStorageAndMembershipRewards(t *testing.T) {
-	svc, db := newFeatureAvailabilityTestService(t)
+	db, err := database.Open(database.Config{Driver: "sqlite", DSN: filepath.Join(t.TempDir(), "redeem-rewards-app.db")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sqlDB, err := db.DB(); err == nil {
+		sqlDB.SetMaxOpenConns(1)
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if err := database.MigrateSchema(db); err != nil {
+		t.Fatal(err)
+	}
+	svc := New(repository.New(db), t.TempDir())
+	if err := svc.EnsureDefaultUserGroup(); err != nil {
+		t.Fatal(err)
+	}
 	admin := &model.User{ID: "admin-redeem", Username: "admin-redeem", Role: model.UserRoleAdmin, Status: model.UserStatusActive}
 	user := &model.User{ID: "user-redeem", Username: "user-redeem", Role: model.UserRoleUser, Status: model.UserStatusActive, UserGroup: "default"}
 	vipGroup := &model.UserGroup{ID: "grp-vip", Code: "vip", Name: "VIP 会员", RatioBasisPoints: 8000, SortOrder: 10}
